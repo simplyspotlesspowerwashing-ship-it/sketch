@@ -1,5 +1,6 @@
 // All art is original SVG authored here: flat paper cut-out shapes with a dark outline.
 import type { ComponentChildren } from 'preact';
+import { NEW_ART } from './art-new.ts';
 import { GROUPS } from '../engine/types.ts';
 import type { Effects, GroupId } from '../engine/types.ts';
 
@@ -16,13 +17,14 @@ export const NAMES: Record<string, string> = {
   reginald: 'Reginald, a tortoise (crossing since 1987)', gary: 'Gary, a vending machine, your opponent',
   cheese: 'The Cheese (since 1987)', clive: 'Clive, a traffic cone, your opponent', kevin: 'Kevin, a pothole', nutkins: 'Mr Nutkins, Squirrel Bank', biscuit: 'Inspector Biscuit',
   mayor: 'You, the Mayor',
+  pip: 'Pip, a baby dragon (age 8, dragon years)', bounce: 'Coach Bounce (a beach ball)', cloudia: 'Cloudia, a rain cloud (news & weather)', finn: 'Finn, a goldfish with a startup', drawers: 'Ms Drawers, Head of Records (a filing cabinet)', pinchy: "Chef Pinchy, a crab (Fine Dining & Tyres)",
   moira: 'Moira, a mole (under City Hall since 1903)', gloria: 'Gloria, a camel (crossed the desert)', zambini: 'The Great Zambini (a magician rabbit)', barry: 'Big Barry, a yeti (shy)',
   pebbles: 'Councillor Pebbles (a goat)', flaps: 'Mr Flaps, Postmaster (a pelican)', wendy: 'Wendy, a ghost (union rep)', carl: 'Big Carl, Lifeguard', lorraine: 'Lorraine (a seagull)', hoot: 'Professor Hoot, Headteacher', trevor: 'Trevor (a moth)', toby: 'Toby (an oak tree)',
   randy: 'Deputy Randy (a raccoon)', bev: 'Bev, 97, oldest resident', brayden: 'Brayden, Head of Innovation', nora: 'Dr Nora, Town Scientist',
   whiskers: 'Mr Whiskers, Esq. (a cat)', marcel: 'Marcel, Town Mime', sal: "Sal, Sal's Fine Dining & Tyres", coach: 'Coach Dunk', sheila: 'Psychic Sheila', linda: 'Linda, Librarian', doug: 'Doug, Treasurer', steve: 'Stormy Steve', timmy: 'Timmy, age 8', stranger: 'The Stranger',
 };
 /** The oddballs: the first time a player meets one, the card marks them as a new face, and the scrapbook collects them. */
-export const ODDBALLS = ['randy', 'gerald', 'whiskers', 'marcel', 'cheese', 'kevin', 'nutkins', 'biscuit', 'reginald', 'clive', 'gary', 'pebbles', 'flaps', 'wendy', 'carl', 'lorraine', 'hoot', 'trevor', 'toby'];
+export const ODDBALLS = ['randy', 'gerald', 'whiskers', 'marcel', 'cheese', 'kevin', 'nutkins', 'biscuit', 'reginald', 'clive', 'gary', 'pebbles', 'flaps', 'wendy', 'carl', 'lorraine', 'hoot', 'trevor', 'toby', 'pip', 'bounce', 'cloudia', 'finn', 'drawers', 'pinchy'];
 /** Secret characters: one per week, found by answering the morning and the law the secret way three days running. */
 export const SECRETS = ['moira', 'gloria', 'zambini', 'barry'];
 export type Mood = 'neutral' | 'pleased' | 'annoyed';
@@ -462,6 +464,8 @@ const CAST: Record<string, (mood: Mood) => ComponentChildren> = {
 };
 
 /** A character's head-and-shoulders drawing in a 100x100 box, for the full-body puppets. */
+// the six newer oddballs, drawn from SVG markup (see art-new.ts)
+for (const [who, moods] of Object.entries(NEW_ART)) CAST[who] = (mood: Mood) => <g dangerouslySetInnerHTML={{ __html: moods[mood] }} />;
 export const drawCast = (who: string, mood: Mood): ComponentChildren => (CAST[who] ?? CAST.doug!)(mood);
 
 /** Characters with a drawn portrait (anyone else falls back to Doug's face). */

@@ -11,7 +11,7 @@ export const COMMON_ENDINGS: Record<string, Ending> = {
   'out:people_2': { title: 'Replaced by a Duck', text: 'The town held a recount and found they preferred the duck from the park pond. The duck has already fixed three potholes. Not Kevin.' },
   'out:people_3': { title: 'Booed into a Record Deal', text: 'The town booed you so beautifully the Bin Lids recorded it. It went to number one. You are on the cover. Retired.' },
   'out:business_2': { title: 'Valued at £14', text: 'Chad had you valued. You came to £14 and a coat. He bought you anyway. He wanted the coat.' },
-  'out:business_3': { title: 'Replaced by an App', text: "Brayden's app does your job now. It says no to everything. Business has never been better. Nobody can find the off switch." },
+  'out:business_3': { title: 'Replaced by an App', text: "Finn's app does your job now. It says no to everything. Business has never been better. Nobody can find the off switch." },
   'out:law_2': { title: 'Lost in Form 7B', text: "Barb found a form you hadn't filled in. Form 7B. It's nine hundred pages. You are still on page three." },
   'out:law_3': { title: 'Impeached by a Cat', text: 'Mr Whiskers Esq. impeached you. He was also the judge. And the jury. He slept through his own verdict. Guilty.' },
   'out:press_2': { title: 'Fired by the Crossword', text: "The Bugle's crossword spelled out YOU'RE FIRED. Twelve across. Everybody got it. Bev got it in four seconds." },

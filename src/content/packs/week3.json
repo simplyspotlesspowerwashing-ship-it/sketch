@@ -13,7 +13,7 @@
    "id": "w3m1_1",
    "who": "bev",
    "story": "marrow",
-   "text": "The Festival's Best Marrow contest. I've grown one the size of a canoe. Linda says it's 'cheating'. It's fertiliser. Mostly. Let it enter?",
+   "text": "The Festival's Best Marrow contest. I've grown one the size of a canoe. Ms Drawers says it's 'cheating'. It's fertiliser. Mostly. Let it enter?",
    "options": {
     "right": {
      "label": "Yes. Enter the marrow.",
@@ -86,9 +86,9 @@
   },
   {
    "id": "w3m1_2b",
-   "who": "linda",
+   "who": "drawers",
    "story": "marrow",
-   "text": "Mayor, Bev's 'sculpture' is getting larger. Sculptures don't do that. I've checked the rules. Twice. Disqualify it?",
+   "text": "Filed under: Marrows, Growing. Bev's 'sculpture' is getting larger. Sculptures don't do that. I've checked the rules. Twice. Disqualify it?",
    "options": {
     "right": {
      "label": "Yes. Disqualify it.",
@@ -183,7 +183,7 @@
       "law": 5,
       "people": -5
      },
-     "reaction": "Best Marrow went to Timmy's potato. It's a potato. Bev is planning revenge. In vegetables."
+     "reaction": "Best Marrow went to Pip's potato. It's a potato. Bev is planning revenge. In vegetables."
     }
    },
    "followUp": true
@@ -393,9 +393,9 @@
   },
   {
    "id": "w3m3_1",
-   "who": "sal",
+   "who": "pinchy",
    "story": "pie",
-   "text": "Mayor. The Great Pie Contest. My entry is a steak and kidney pie. Also it's a tyre. It's the best of both. Will you judge?",
+   "text": "MAYOR! The Great Pie Contest! My entry: steak and kidney pie. Also it's a tyre. The best of both. No seafood. Ever. Will you judge?",
    "options": {
     "right": {
      "label": "Yes. I'll judge.",
@@ -433,7 +433,7 @@
    "id": "w3m3_2",
    "who": "bev",
    "story": "pie",
-   "text": "Mayor, my pie is better than Sal's pie. Mine doesn't contain any rubber. Just a little bit of whisky. And a lot of whisky. Taste it?",
+   "text": "Mayor, my pie is better than Pinchy's pie. Mine doesn't contain any rubber. Just a little bit of whisky. And a lot of whisky. Taste it?",
    "options": {
     "right": {
      "label": "Yes. Taste it.",
@@ -567,9 +567,9 @@
   },
   {
    "id": "w3m4_1",
-   "who": "brayden",
+   "who": "finn",
    "story": "fireworks",
-   "text": "Mayor! The festival fireworks are app-controlled now. Ten thousand rockets. One button. I've called the app 'Bang'. Can I launch tonight?",
+   "text": "Big idea! Festival fireworks, app-controlled! Ten thousand rockets! One button! The app's called 'Bang'! I think! Can I launch tonight?",
    "options": {
     "right": {
      "label": "Yes. Launch them.",
@@ -591,7 +591,7 @@
       "law": 5,
       "press": -5
      },
-     "reaction": "Old-fashioned. Brayden is crying into his laptop. The laptop is crying too.",
+     "reaction": "Old-fashioned. Finn is crying into his laptop. The laptop is crying too.",
      "then": [
       [
        "w3m4_2b",
@@ -679,9 +679,9 @@
   },
   {
    "id": "w3m4_3",
-   "who": "timmy",
+   "who": "pip",
    "story": "fireworks",
-   "text": "Dear Mayor. I have built my own firework. It is in the shape of a volcano. It's in my garden. Mum doesn't know. Can I light it?",
+   "text": "Dear Mayor. I have built my own firework. It's shaped like a volcano. I don't need matches. I am the matches. Can I light it?",
    "options": {
     "right": {
      "label": "Yes. With supervision.",
@@ -703,7 +703,7 @@
       "law": 5,
       "people": -5
      },
-     "reaction": "Disarmed. Timmy's very disappointed. He's drawing you a picture of you being disappointing.",
+     "reaction": "Disarmed. Pip's very disappointed. He's drawing you a picture of you being disappointing.",
      "then": [
       [
        "w3m4_4",
@@ -716,9 +716,9 @@
   },
   {
    "id": "w3m4_4",
-   "who": "brayden",
+   "who": "finn",
    "story": "fireworks",
-   "text": "Mayor! 'Bang' has four million downloads. Nobody knows what it does. It's launching rockets. In other towns. Shut it down?",
+   "text": "Big news! 'Bang' has four million downloads! Nobody knows what it does! Including me! It's launching rockets in other towns! Shut it down?",
    "options": {
     "right": {
      "label": "Yes. Shut it down.",
@@ -734,7 +734,7 @@
       "business": 15,
       "law": -10
      },
-     "reaction": "It's the top app in the world. Nobody knows what it does. Brayden has bought a hat."
+     "reaction": "It's the top app in the world. Nobody knows what it does. Finn has bought a hat."
     }
    },
    "followUp": true
@@ -1310,7 +1310,7 @@
    "id": "w3law3",
    "who": "desk",
    "story": "law",
-   "text": "Draft law: pies must contain pie. Sal is weeping in the corridor. Sign it?",
+   "text": "Draft law: pies must contain pie. Chef Pinchy is weeping in the corridor. Sign it?",
    "options": {
     "right": {
      "label": "Yes. Pie in pies.",
@@ -1318,7 +1318,7 @@
       "law": 5,
       "business": -5
      },
-     "reaction": "Sal's pies are now 60% pie. He calls them 'diet pies'. They're selling well."
+     "reaction": "Pinchy's pies are now 60% pie. He calls them 'diet pies'. They're selling well."
     },
     "left": {
      "label": "No. Pies are art.",
@@ -1326,7 +1326,7 @@
       "business": 5,
       "law": -5
      },
-     "reaction": "Sal's opened 'Pie Without Pie'. It's a tyre in pastry. There's a waiting list."
+     "reaction": "Pinchy's opened 'Pie Without Pie'. It's a tyre in pastry. There's a waiting list."
     }
    },
    "day": 3,
@@ -1336,7 +1336,7 @@
    "id": "w3law4",
    "who": "desk",
    "story": "law",
-   "text": "Draft law: fireworks may only go upwards. Brayden says this is 'anti-innovation'. Sign it?",
+   "text": "Draft law: fireworks may only go upwards. Finn says this is 'anti-innovation'. Sign it?",
    "options": {
     "right": {
      "label": "Yes. Upwards only.",
@@ -1344,7 +1344,7 @@
       "law": 5,
       "business": -5
      },
-     "reaction": "Brayden is designing a firework that goes up, then sideways. Loophole."
+     "reaction": "Finn is designing a firework that goes up, then sideways. Loophole."
     },
     "left": {
      "label": "No. Freedom of direction.",
@@ -1436,9 +1436,9 @@
   },
   {
    "id": "w3x1",
-   "who": "steve",
+   "who": "cloudia",
    "story": "stilts",
-   "text": "EMERGENCY. The stilt walkers are stuck at full height. Something in Bev's fertiliser. They're getting taller. Help them down?",
+   "text": "BREAKING. The stilt walkers are stuck at full height. Something in Bev's fertiliser. They're getting taller. They're in me now. Help them down?",
    "options": {
     "right": {
      "label": "Yes. Get ladders.",
@@ -1560,23 +1560,23 @@
   },
   {
    "id": "w3x2a",
-   "who": "sal",
+   "who": "pinchy",
    "story": "feedback",
-   "text": "Mayor. The power cut has spoiled every fridge in town. Including mine. My fish has turned. It's now a different fish. Compensate me?",
+   "text": "MAYOR! The power cut spoiled every fridge in town. Including mine. My fish has turned. It's a different fish now. Compensate me?",
    "options": {
     "right": {
-     "label": "Yes. Pay Sal.",
+     "label": "Yes. Pay Chef Pinchy.",
      "effects": {
       "business": 5
      },
-     "reaction": "Sal's restocked. The 'different fish' is on the menu now. It's very popular."
+     "reaction": "Pinchy's restocked. The 'different fish' is on the menu now. It's very popular."
     },
     "left": {
      "label": "No. It's festival week.",
      "effects": {
       "people": 5
      },
-     "reaction": "Sal's selling everything at half price. It's that or the river. The ducks said no."
+     "reaction": "Pinchy's selling everything at half price. It's that or the river. The ducks said no."
     }
    },
    "followUp": true
@@ -1844,9 +1844,9 @@
   },
   {
    "id": "w3x5b",
-   "who": "linda",
+   "who": "drawers",
    "story": "bubbles",
-   "text": "Mayor, a bubble has floated into the library. It has a book inside it. The book is overdue since 1972. Fine the bubble?",
+   "text": "Filed under: Bubbles, Overdue. A bubble has floated into the library. It has a book inside. Overdue since 1972. Fine the bubble?",
    "options": {
     "right": {
      "label": "Yes. Fine it.",
@@ -1854,7 +1854,7 @@
       "law": 5,
       "people": -5
      },
-     "reaction": "We fined the bubble. It popped. The book is back. The fine is outstanding. Linda's keeping a file."
+     "reaction": "We fined the bubble. It popped. The book is back. The fine is unpaid. Ms Drawers is keeping a file."
     },
     "left": {
      "label": "No. Let it go.",
@@ -1862,7 +1862,7 @@
       "people": 5,
       "law": -5
      },
-     "reaction": "It floated out of the window. Linda watched it go. 'It'll be back,' she said. 'They always are.'"
+     "reaction": "It floated out of the window. Ms Drawers watched it go. 'It'll be back. They always are.'"
     }
    },
    "followUp": true
@@ -2073,9 +2073,9 @@
   },
   {
    "id": "w3g_2a",
-   "who": "linda",
+   "who": "drawers",
    "story": "memoir",
-   "text": "Mayor, Randy's draft is in the library. Someone's added footnotes. In your handwriting. You didn't write them. Investigate?",
+   "text": "Filed under: Memoirs, Suspicious. Randy's draft has footnotes. In your handwriting. You didn't write them. Investigate?",
    "options": {
     "right": {
      "label": "Yes. Investigate.",
@@ -2092,7 +2092,7 @@
      "effects": {
       "people": -5
      },
-     "reaction": "Linda's filed them under 'Probably Randy'. It's a big section.",
+     "reaction": "Ms Drawers's filed them under 'Probably Randy'. It's a big section.",
      "next": [
       "w3g_3a"
      ]
@@ -2257,9 +2257,9 @@
   },
   {
    "id": "w3g_5a",
-   "who": "linda",
+   "who": "drawers",
    "story": "memoir",
-   "text": "Mayor, the memoir is in the library under 'Fantasy'. Randy keeps moving it to 'History'. Move it back?",
+   "text": "Filed under: Fantasy. Randy's memoir. He keeps moving it to History. I keep moving it back. I've filed a complaint. Move it back?",
    "options": {
     "right": {
      "label": "Yes. Fantasy.",
@@ -2483,7 +2483,7 @@
    "id": "w3sk3",
    "who": "gerald",
    "story": "sneak",
-   "text": "Gerald is guarding the judges' pie table. Swap Sal's tyre pie for a real one while he's not looking.",
+   "text": "Gerald is guarding the judges' pie table. Swap Pinchy's tyre pie for a real one while he's not looking.",
    "options": {
     "right": {
      "label": "Swapped it",
@@ -2491,7 +2491,7 @@
       "people": 5,
       "business": -5
      },
-     "reaction": "Swapped. The judges loved the real pie. Sal won. He's suspicious. He's hugging the trophy."
+     "reaction": "Swapped. The judges loved the real pie. Chef Pinchy won. He's suspicious. He's hugging the trophy."
     },
     "left": {
      "label": "Caught",
@@ -2841,24 +2841,24 @@
   },
   {
    "id": "w3o4b",
-   "who": "sal",
+   "who": "pinchy",
    "story": "lorraine3",
-   "text": "Mayor. That seagull is selling my chips. Back to me. At a discount. I've bought them twice. Do something!",
+   "text": "MAYOR! That seagull is selling my chips. Back to me. At a discount. I've bought them twice. *clack clack* Do something!",
    "options": {
     "right": {
-     "label": "Yes. Back Sal.",
+     "label": "Yes. Back Chef Pinchy.",
      "effects": {
       "business": 10,
       "people": -5
      },
-     "reaction": "Lorraine has called a truce. She now steals only from Chad. Sal is thrilled. Chad is livid."
+     "reaction": "Lorraine has called a truce. She now steals only from Chad. Chef Pinchy is thrilled. Chad is livid."
     },
     "left": {
      "label": "No. Free market.",
      "effects": {
       "people": 5
      },
-     "reaction": "Sal has hired Lorraine. To steal from the next town's chip shop. Business is booming."
+     "reaction": "Chef Pinchy has hired Lorraine. To steal from the next town's chip shop. Business is booming."
     }
    },
    "followUp": true
@@ -2902,17 +2902,17 @@
   },
   {
    "id": "w3o5b",
-   "who": "timmy",
+   "who": "pip",
    "story": "hoot3",
-   "text": "Dear Mayor. Professor Hoot asked me 'who?' in the quiz. I said 'who what?'. He said 'exactly'. Did I win?",
+   "text": "Dear Mayor. Professor Hoot asked me 'who?' in the quiz. I said 'who what?'. He said 'exactly'. I got excited and singed him. Did I win?",
    "options": {
     "right": {
-     "label": "Yes. Timmy wins.",
+     "label": "Yes. Pip wins.",
      "effects": {
       "people": 5,
       "press": -5
      },
-     "reaction": "Timmy won. He's been made Assistant Owl. He's practising sitting still."
+     "reaction": "Pip won. He's been made Assistant Owl. He's practising sitting still."
     },
     "left": {
      "label": "No. Nobody won.",
@@ -3018,9 +3018,9 @@
   },
   {
    "id": "w3p1b",
-   "who": "linda",
+   "who": "drawers",
    "story": "flaps3",
-   "text": "Mayor, the second trumpet Mr Flaps coughed up is from 1952. It's library property. It's overdue. Fine the pelican?",
+   "text": "Filed under: Trumpets, Coughed Up. The second trumpet Mr Flaps produced is from 1952. Library property. Overdue. Fine the pelican?",
    "options": {
     "right": {
      "label": "Yes. Fine him.",
@@ -3028,7 +3028,7 @@
       "law": 5,
       "people": -5
      },
-     "reaction": "He paid in fish. Linda has accepted. The library smells of fish now."
+     "reaction": "He paid in fish. Ms Drawers has accepted. The library smells of fish now."
     },
     "left": {
      "label": "No. Let it go.",
@@ -3067,7 +3067,7 @@
       "people": 5,
       "business": -5
      },
-     "reaction": "The remaining entrants are terrified. Linda's rose has been hidden in her coat."
+     "reaction": "The remaining entrants are terrified. Ms Drawers's rose has been hidden in her coat."
     }
    }
   },
@@ -3208,9 +3208,9 @@
   },
   {
    "id": "w3p5b",
-   "who": "coach",
+   "who": "bounce",
    "story": "reginald3",
-   "text": "Mayor! Reginald finished! Officially he came last. But he's also first in next year's race. He started already. Medal?",
+   "text": "MAYOR! Reginald finished! Officially last! But he's also first in next year's race! He started already! I bounced him a medal! Medal?!",
    "options": {
     "right": {
      "label": "Yes. Two medals.",
@@ -3407,17 +3407,17 @@
   },
   {
    "id": "w3p12",
-   "who": "timmy",
+   "who": "pip",
    "story": "timmy3",
-   "text": "Dear Mayor. I would like to be festival director. I have a clipboard. I have made a schedule. It is mostly bouncy castle. Yes?",
+   "text": "Dear Mayor. I would like to be festival director. I have a clipboard. It's only a bit burnt. My schedule is mostly bouncy castle. Yes?",
    "options": {
     "right": {
-     "label": "Yes. Director Timmy.",
+     "label": "Yes. Director Pip.",
      "effects": {
       "people": 5,
       "business": -5
      },
-     "reaction": "Eleven bouncy castles. One is inside another. Timmy's never been prouder."
+     "reaction": "Eleven bouncy castles. One is inside another. Pip's never been prouder."
     },
     "left": {
      "label": "No. Assistant director.",
@@ -3441,7 +3441,7 @@
       "press": 5,
       "business": -5
      },
-     "reaction": "Day one: 2/10. Day two: 4/10. Day three: 'improving'. Sal is furious. His tent is a toilet now."
+     "reaction": "Day one: 2/10. Day two: 4/10. Day three: 'improving'. Pinchy is furious. His tent is a toilet now."
     },
     "left": {
      "label": "No. Some dignity.",
@@ -3455,9 +3455,9 @@
   },
   {
    "id": "w3p14",
-   "who": "coach",
+   "who": "bounce",
    "story": "tug",
-   "text": "Mayor! Festival tug of war! Bad Town against the geese. The geese have agreed. Gerald has been training. Approve it?",
+   "text": "MAYOR! Festival tug of war! Us against the geese! They've agreed! Gerald's been training! I'm the rope! I volunteered! Approve it?!",
    "options": {
     "right": {
      "label": "Yes. Pull!",
@@ -3534,9 +3534,9 @@
   },
   {
    "id": "w3p16",
-   "who": "sal",
+   "who": "pinchy",
    "story": "sal3",
-   "text": "Mayor. My festival stall is selling 'tyre fries'. They're fries. Shaped like tyres. Mostly. Will you try one?",
+   "text": "MAYOR! My festival stall is selling 'tyre fries'. They're fries. Shaped like tyres. Mostly. *proud clack* Will you try one?",
    "options": {
     "right": {
      "label": "Yes. Try one.",
@@ -3545,14 +3545,14 @@
       "business": 10,
       "law": -5
      },
-     "reaction": "It was a fry. Then a tyre. Then a fry again. Sal's sold four thousand."
+     "reaction": "It was a fry. Then a tyre. Then a fry again. Pinchy's sold four thousand."
     },
     "left": {
      "label": "No. Not today.",
      "effects": {
       "people": 5
      },
-     "reaction": "Sal's offered one to Gerald. Gerald ate the stall."
+     "reaction": "Pinchy's offered one to Gerald. Gerald ate the stall."
     }
    }
   },
@@ -3582,9 +3582,9 @@
   },
   {
    "id": "w3p18",
-   "who": "brayden",
+   "who": "finn",
    "story": "duckwifi",
-   "text": "Mayor! I want to put Wi-Fi in the duck pond. Smart ducks. Connected ducks. Duck-as-a-service. Approve?",
+   "text": "Big idea. Wi-Fi in the duck pond. Smart ducks. Connected ducks. I'm moving in. I'll be the router. Approve?",
    "options": {
     "right": {
      "label": "Yes. Smart ducks.",
@@ -3600,7 +3600,7 @@
       "people": 5,
       "business": -5
      },
-     "reaction": "Brayden's crying again. The ducks have comforted him. Analogue-ly."
+     "reaction": "Finn's crying again. The ducks have comforted him. Analogue-ly."
     }
    }
   },
@@ -3686,7 +3686,7 @@
       "treasury": 10,
       "business": -10
      },
-     "reaction": "Taxed. Sal is paying in tyres. Doug can't bank tyres. He's tried."
+     "reaction": "Taxed. Chef Pinchy is paying in tyres. Doug can't bank tyres. He's tried."
     }
    },
    "repeat": true,
@@ -3871,17 +3871,17 @@
   },
   {
    "id": "w3q3",
-   "who": "steve",
+   "who": "cloudia",
    "story": "weather3",
-   "text": "Stormy Steve. Festival forecast: a hundred percent chance of rain. So, a hundred percent chance of sun. I'm never right. Cancel the umbrellas?",
+   "text": "BREAKING. Festival forecast: rain. Because nobody invited me. Unless someone invites me. Then sun. Cancel the umbrellas?",
    "options": {
     "right": {
-     "label": "Yes. Trust Steve.",
+     "label": "Yes. Trust Cloudia.",
      "effects": {
       "people": 5,
       "treasury": -5
      },
-     "reaction": "It was sunny. Steve was wrong, which was right. He's very confused about it.",
+     "reaction": "It was sunny. Somebody invited her. She's very pleased about it.",
      "then": [
       [
        "w3q3b",
@@ -3894,22 +3894,22 @@
      "effects": {
       "people": -5
      },
-     "reaction": "It was sunny. Everyone carried an umbrella for nothing. Steve feels vindicated. Somehow."
+     "reaction": "It was sunny. Everyone carried an umbrella for nothing. Cloudia feels vindicated. Somehow."
     }
    }
   },
   {
    "id": "w3q3b",
-   "who": "steve",
+   "who": "cloudia",
    "story": "weather3",
-   "text": "Stormy Steve. I got it right yesterday by being wrong. I'm worried I'll get it right on purpose. Should I quit?",
+   "text": "BREAKING. I got the forecast right yesterday. I was in a good mood. I'm worried I'll be right on purpose. Should I quit?",
    "options": {
     "right": {
      "label": "Yes. Quit while ahead.",
      "effects": {
       "people": -5
      },
-     "reaction": "He's quit. The new weatherman is a seaweed. It's very accurate. Nobody likes it."
+     "reaction": "She's quit. The new weather presenter is a seaweed. It's very accurate. Nobody likes it."
     },
     "left": {
      "label": "No. Keep being wrong.",
@@ -3917,16 +3917,16 @@
       "people": 5,
       "law": -5
      },
-     "reaction": "He's back. Wrong as ever. Everybody's relieved."
+     "reaction": "She's staying. Moody as ever. Everybody's relieved. Mostly damp, but relieved."
     }
    },
    "followUp": true
   },
   {
    "id": "w3q4",
-   "who": "linda",
+   "who": "drawers",
    "story": "quiet",
-   "text": "Mayor, the library would like a Quiet Zone at the festival. No music. No talking. No geese. Approve it?",
+   "text": "Filed under: Quiet, Requested. The library would like a Quiet Zone at the festival. No music. No talking. No geese. Approve it?",
    "options": {
     "right": {
      "label": "Yes. Quiet Zone.",
@@ -3948,7 +3948,7 @@
       "business": 5,
       "people": -5
      },
-     "reaction": "Linda's shushing the main stage. From the side. It's working, oddly."
+     "reaction": "Ms Drawers's shushing the main stage. From the side. It's working, oddly."
     }
    }
   },
@@ -3978,9 +3978,9 @@
   },
   {
    "id": "w3q5",
-   "who": "coach",
+   "who": "bounce",
    "story": "sack",
-   "text": "Mayor! Festival sack race! I've entered the town council. You're in a sack. Doug's in a sack. Randy is already in his sack. Hop?",
+   "text": "MAYOR! Festival sack race! I've entered the council! You're in a sack! Doug's in a sack! I'm a ball in a sack! Hop?!",
    "options": {
     "right": {
      "label": "Yes. Hop.",
@@ -4063,9 +4063,9 @@
   },
   {
    "id": "w3q6b",
-   "who": "sal",
+   "who": "pinchy",
    "story": "lorraine4",
-   "text": "Mayor. That seagull has stolen my ice cream van. The whole van. It's on the roof of the church. How?",
+   "text": "MAYOR! That seagull has stolen my ice cream van. The whole van. It's on the roof of the church. How? *bewildered clack*",
    "options": {
     "right": {
      "label": "Yes. Get it down.",
@@ -4081,16 +4081,16 @@
       "people": 5,
       "business": -5
      },
-     "reaction": "Ice cream on the church roof. Sal sells cones by bucket on a rope. Business is booming."
+     "reaction": "Ice cream on the church roof. Chef Pinchy sells cones by bucket on a rope. Business is booming."
     }
    },
    "followUp": true
   },
   {
    "id": "w3q7",
-   "who": "timmy",
+   "who": "pip",
    "story": "timmy4",
-   "text": "Dear Mayor. I lost my balloon. It's a dinosaur. It's very high up. It's above the clock tower. Can you get it back?",
+   "text": "Dear Mayor. I lost my balloon. It's a dragon. It's above the clock tower. I can't fly yet. My wings are still small. Can you get it back?",
    "options": {
     "right": {
      "label": "Yes. Get the balloon.",
@@ -4098,7 +4098,7 @@
       "people": 5,
       "treasury": -5
      },
-     "reaction": "Big Carl climbed the clock tower. Got the balloon. Got stuck. Timmy rescued him.",
+     "reaction": "Big Carl climbed the clock tower. Got the balloon. Got stuck. Pip rescued him.",
      "then": [
       [
        "w3q7b",
@@ -4112,7 +4112,7 @@
       "people": -5,
       "law": 5
      },
-     "reaction": "Timmy watched it go. He waved. He said 'it's free now'. Everyone cried."
+     "reaction": "Pip watched it go. He waved. He said 'it's free now'. Everyone cried."
     }
    }
   },
@@ -4198,9 +4198,9 @@
   },
   {
    "id": "t3_1",
-   "who": "brayden",
+   "who": "finn",
    "story": "disaster",
-   "text": "Mayor! The Bang app needs permission to 'access everything'. Including the treasury. And the rockets. Just tap allow?",
+   "text": "Big idea! The Bang app needs permission to 'access everything'. Including the treasury. And the rockets. I don't remember why. Just tap allow?",
    "options": {
     "right": {
      "label": "Yes. Allow.",
@@ -4278,9 +4278,9 @@
   },
   {
    "id": "t3_4",
-   "who": "timmy",
+   "who": "pip",
    "story": "disaster",
-   "text": "Dear Mayor. I made a big firework. It says DO NOT HOLD on the side. Can you hold it while I light it? Please?",
+   "text": "Dear Mayor. I made a big firework. It says DO NOT HOLD on the side. Can you hold it while I sneeze on it? Please? Love, Pip",
    "options": {
     "right": {
      "label": "Yes. I'll hold it.",
@@ -4464,15 +4464,15 @@
    "id": "w3r3",
    "who": "biscuit",
    "story": "lostkid",
-   "text": "(Inspector Biscuit has found a lost child at the festival. It's Timmy. He wasn't lost. Biscuit won't let go of his sleeve.) Intervene?",
+   "text": "(Inspector Biscuit has found a lost child at the festival. It's Pip. He wasn't lost. Biscuit won't let go of his sleeve.) Intervene?",
    "options": {
     "right": {
-     "label": "Yes. Free Timmy.",
+     "label": "Yes. Free Pip.",
      "effects": {
       "people": 5,
       "law": -5
      },
-     "reaction": "Timmy is free. Biscuit has found him again. Four times. It's a game now.",
+     "reaction": "Pip is free. Biscuit has found him again. Four times. It's a game now.",
      "then": [
       [
        "w3r3b",
@@ -4486,15 +4486,15 @@
       "law": 5,
       "people": -5
      },
-     "reaction": "Biscuit has returned Timmy to his mum. She wasn't lost either. She's been returned too."
+     "reaction": "Biscuit has returned Pip to his mum. She wasn't lost either. She's been returned too."
     }
    }
   },
   {
    "id": "w3r3b",
-   "who": "timmy",
+   "who": "pip",
    "story": "lostkid",
-   "text": "Dear Mayor. The police dog keeps finding me. I'm hiding in the bouncy castle. He's bouncing. Can I be lost on purpose?",
+   "text": "Dear Mayor. The police dog keeps finding me. I'm hiding in the bouncy castle. He's bouncing. I'm smoking. Can I be lost on purpose?",
    "options": {
     "right": {
      "label": "Yes. Hide away.",
@@ -4510,7 +4510,7 @@
       "law": 5,
       "people": -5
      },
-     "reaction": "Timmy has been found. Permanently. He has a badge. It says 'FOUND'."
+     "reaction": "Pip has been found. Permanently. He has a badge. It says 'FOUND'."
     }
    },
    "followUp": true
@@ -4519,7 +4519,7 @@
    "id": "w3r4",
    "who": "marge",
    "story": "ratings",
-   "text": "Mayor, the Bugle is rating every festival stall out of ten. Sal got a two. Sal is outside with a tyre. Print the ratings?",
+   "text": "Mayor, the Bugle is rating every festival stall out of ten. Chef Pinchy got a two. Chef Pinchy is outside with a tyre. Print the ratings?",
    "options": {
     "right": {
      "label": "Yes. Print them.",
@@ -4527,7 +4527,7 @@
       "press": 5,
       "business": -5
      },
-     "reaction": "Printed. Sal has eaten his review. Out of protest. And a little hunger.",
+     "reaction": "Printed. Chef Pinchy has eaten his review. Out of protest. And a little hunger.",
      "then": [
       [
        "w3r4b",
@@ -4547,9 +4547,9 @@
   },
   {
    "id": "w3r4b",
-   "who": "sal",
+   "who": "pinchy",
    "story": "ratings",
-   "text": "Mayor. I got a two from the Bugle. I'd like a recount. Done by someone who's eaten a tyre pie. Arrange it?",
+   "text": "MAYOR! I got a two from the Bugle. I'd like a recount. Done by someone who's eaten a tyre pie. *clack* Arrange it?",
    "options": {
     "right": {
      "label": "Yes. A fair recount.",
@@ -4564,7 +4564,7 @@
      "effects": {
       "business": -5
      },
-     "reaction": "Sal has renamed his stall 'TWO OUT OF TEN'. It's become a cult hit."
+     "reaction": "Chef Pinchy has renamed his stall 'TWO OUT OF TEN'. It's become a cult hit."
     }
    },
    "followUp": true
@@ -4715,7 +4715,7 @@
       "people": 5,
       "press": -5
      },
-     "reaction": "Timmy's face says 'MAYOR IN CRISIS'. He's very proud of it.",
+     "reaction": "Pip's face says 'MAYOR IN CRISIS'. He's very proud of it.",
      "then": [
       [
        "w3r8b",
@@ -4917,9 +4917,9 @@
   },
   {
    "id": "w3s1",
-   "who": "coach",
+   "who": "bounce",
    "story": "eggrace",
-   "text": "Mayor! Egg and spoon race! Gerald has entered. With his own egg. He laid it this morning. He says. Allow it?",
+   "text": "MAYOR! Egg and spoon race! Gerald has entered! With his own egg! He laid it this morning! He says! Allow it?!",
    "options": {
     "right": {
      "label": "Yes. Let him race.",
@@ -4940,9 +4940,9 @@
   },
   {
    "id": "w3s2",
-   "who": "linda",
+   "who": "drawers",
    "story": "bookstall",
-   "text": "Mayor, the library's festival book stall has sold one book. To Randy. It was his own memoir. He's returning it. For a refund. Refund?",
+   "text": "Filed under: Refunds, Unlikely. The library stall sold one book. To Randy. His own memoir. He's returning it. For a refund. Refund?",
    "options": {
     "right": {
      "label": "Yes. Refund him.",
@@ -4964,9 +4964,9 @@
   },
   {
    "id": "w3s3",
-   "who": "steve",
+   "who": "cloudia",
    "story": "rainfest",
-   "text": "Stormy Steve. I've forecast sun for the festival finale. So, obviously, bring umbrellas. Do I announce that?",
+   "text": "BREAKING. I've forecast sun for the festival finale. I'm feeling great. Though if anyone is mean to me, bring umbrellas. Do I announce that?",
    "options": {
     "right": {
      "label": "Yes. Announce it.",
@@ -4974,22 +4974,22 @@
       "people": 5,
       "press": -5
      },
-     "reaction": "Everyone brought umbrellas. It was sunny. Steve has never been more wrong. Or more popular."
+     "reaction": "Everyone brought umbrellas. It was sunny. Cloudia has never been more wrong. Or more popular."
     },
     "left": {
      "label": "No. Say nothing.",
      "effects": {
       "people": -5
      },
-     "reaction": "It rained. Nobody had umbrellas. Steve was right by accident. He's in shock."
+     "reaction": "It rained. Somebody was mean to her. Nobody had umbrellas. She feels terrible."
     }
    }
   },
   {
    "id": "w3s4",
-   "who": "brayden",
+   "who": "finn",
    "story": "dronefest",
-   "text": "Mayor! Drone light show! Forty drones! Spelling 'BAD TOWN' in the sky! Approve the launch?",
+   "text": "Big idea! Drone light show! Forty drones! Spelling 'BAD TOWN' in the sky! Or 'BIG IDEA'. I'll decide in three seconds. Approve the launch?",
    "options": {
     "right": {
      "label": "Yes. Launch them.",
@@ -5005,7 +5005,7 @@
       "law": 5,
       "business": -5
      },
-     "reaction": "Brayden has launched one drone. It spells 'SAD'. It's hovering over your house."
+     "reaction": "Finn has launched one drone. It spells 'SAD'. It's hovering over your house."
     }
    }
   },
@@ -5460,9 +5460,9 @@
   },
   {
    "id": "w3s2_2b",
-   "who": "linda",
+   "who": "drawers",
    "story": "quiz",
-   "text": "Mayor, Hoot has stopped blinking. He's staring at the library. Since Tuesday. Can we let him do 'who' answers again?",
+   "text": "Filed under: Owls, Not Blinking. Hoot has stared at the library since Tuesday. Can we let him do 'who' answers again?",
    "options": {
     "right": {
      "label": "Yes. Back to 'who'.",
@@ -5470,7 +5470,7 @@
       "people": 5,
       "press": -5
      },
-     "reaction": "He blinked. The whole library cheered. Linda shushed them. Tearfully.",
+     "reaction": "He blinked. The whole library cheered. Ms Drawers shushed them. Tearfully.",
      "then": [
       [
        "w3s2_3",
@@ -5699,9 +5699,9 @@
   },
   {
    "id": "w3s4_2",
-   "who": "coach",
+   "who": "bounce",
    "story": "conefest",
-   "text": "Mayor! Final round of fancy dress! It's Clive versus Gerald, who has come as a goose! I can't pick! You pick!",
+   "text": "MAYOR! Final round of fancy dress! Clive versus Gerald, who has come as a goose! I can't pick! I'm deflating with stress! You pick!",
    "options": {
     "right": {
      "label": "Clive.",
@@ -5736,9 +5736,9 @@
   },
   {
    "id": "w3s4_2b",
-   "who": "brayden",
+   "who": "finn",
    "story": "conefest",
-   "text": "Mayor! Clive the cone went viral! 'Cone enters contest, refuses to leave'! Can we sell Clive merch?",
+   "text": "Big news! Clive the cone went viral! 'Cone enters contest, refuses to leave'! Can we sell Clive merch? Who's Clive? Big news!",
    "options": {
     "right": {
      "label": "Yes. Cone merch.",
@@ -5901,9 +5901,9 @@
   },
   {
    "id": "w3o5n",
-   "who": "linda",
+   "who": "drawers",
    "story": "hoot3",
-   "text": "Linda. Professor Hoot held his quiz at noon. Asleep. In the library. Snoring. Everyone whispered the answers. Allow a night rematch?",
+   "text": "Filed under: Quizzes, Asleep. Professor Hoot held his quiz at noon. Asleep. In the library. Everyone whispered the answers. Allow a night rematch?",
    "options": {
     "right": {
      "label": "Yes. Night rematch.",
@@ -5919,7 +5919,7 @@
       "treasury": 5,
       "people": -5
      },
-     "reaction": "He's still asleep in the library. Linda has put a 'Quiet please' sign on him."
+     "reaction": "He's still asleep in the library. Ms Drawers has put a 'Quiet please' sign on him."
     }
    },
    "followUp": true

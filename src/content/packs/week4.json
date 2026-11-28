@@ -11,9 +11,9 @@
  "cards": [
   {
    "id": "w4m1_1",
-   "who": "coach",
+   "who": "bounce",
    "story": "ice",
-   "text": "Mayor! The river's frozen solid! I want an ice rink! Skating! Ice hockey! Geese versus town! Open the river?",
+   "text": "MAYOR! The river's frozen solid! I want an ice rink! Skating! Ice hockey! I'll be the puck! Geese versus town! Open the river?!",
    "options": {
     "right": {
      "label": "Yes. Open the rink.",
@@ -88,7 +88,7 @@
    "id": "w4m1_2b",
    "who": "barb",
    "story": "ice",
-   "text": "Mayor. Coach Dunk has been skating alone on the river for six hours. He's shouting 'GOOD HUSTLE' at a duck. Bring him in?",
+   "text": "Mayor. Coach Bounce has been skating alone on the river for six hours. He's shouting 'GOOD HUSTLE' at a duck. Bring him in?",
    "options": {
     "right": {
      "label": "Yes. Bring him in.",
@@ -184,9 +184,9 @@
   },
   {
    "id": "w4m2_1",
-   "who": "timmy",
+   "who": "pip",
    "story": "snowman",
-   "text": "Dear Mayor. I built a snowman. He wants to stand for council. His name is Mr Frost. He has a carrot. Can he stand?",
+   "text": "Dear Mayor. I built a snowman. He wants to stand for council. His name is Mr Frost. I'm keeping my breath away from him. Can he stand?",
    "options": {
     "right": {
      "label": "Yes. Mr Frost stands.",
@@ -208,7 +208,7 @@
       "law": 5,
       "people": -5
      },
-     "reaction": "Timmy is devastated. Mr Frost has been entered as a write-in. In snow. On your car.",
+     "reaction": "Pip is devastated. Mr Frost has been entered as a write-in. In snow. On your car.",
      "then": [
       [
        "w4m2_2b",
@@ -259,9 +259,9 @@
   },
   {
    "id": "w4m2_2b",
-   "who": "timmy",
+   "who": "pip",
    "story": "snowman",
-   "text": "Dear Mayor. Mr Frost is sad. He's melting a bit. On purpose. It's a protest. Can you say sorry to him?",
+   "text": "Dear Mayor. Mr Frost is sad. He's melting a bit. It's a protest. (It might be me. I'm very warm.) Can you say sorry to him?",
    "options": {
     "right": {
      "label": "Yes. Sorry, Mr Frost.",
@@ -282,7 +282,7 @@
       "law": 5,
       "people": -5
      },
-     "reaction": "Timmy has told the whole school. You're now known as 'the Snowman Hater'.",
+     "reaction": "Pip has told the whole school. You're now known as 'the Snowman Hater'.",
      "then": [
       [
        "w4m2_3",
@@ -332,9 +332,9 @@
   },
   {
    "id": "w4m2_4",
-   "who": "timmy",
+   "who": "pip",
    "story": "snowman",
-   "text": "Dear Mayor. The sun is coming out tomorrow. Mr Frost will melt. Can he go in the big freezer at the fish shop?",
+   "text": "Dear Mayor. The sun is out tomorrow. Mr Frost will melt. I'll try very hard not to sneeze. Can he go in the big freezer at the fish shop?",
    "options": {
     "right": {
      "label": "Yes. Into the freezer.",
@@ -342,7 +342,7 @@
       "people": 5,
       "law": -5
      },
-     "reaction": "Mr Frost is safe. In Sal's freezer. Between the fish. He seems happy. He's re-elected himself.",
+     "reaction": "Mr Frost is safe. In Pinchy's freezer. Between the fish. He seems happy. He's re-elected himself.",
      "set": [
       "frost_saved"
      ]
@@ -352,7 +352,7 @@
      "effects": {
       "people": -5
      },
-     "reaction": "He melted. Timmy kept the carrot. It's on his windowsill. He talks to it."
+     "reaction": "He melted. Pip kept the carrot. It's on his windowsill. He talks to it."
     }
    },
    "followUp": true
@@ -406,7 +406,7 @@
       "people": 5,
       "law": -5
      },
-     "reaction": "He dug for six hours. He came out in the basement. Of the library. Linda's furious.",
+     "reaction": "He dug for six hours. He came out in the basement. Of the library. Ms Drawers's furious.",
      "then": [
       [
        "w4m3_3",
@@ -738,7 +738,7 @@
    "id": "w4m5_2",
    "who": "doug",
    "story": "pipes",
-   "text": "Mayor, Nora's heat ray also defrosted Sal's freezer. Mr Frost the snowman is now a puddle. Timmy is in the waiting room. Tell him?",
+   "text": "Mayor, Nora's heat ray also defrosted Pinchy's freezer. Mr Frost the snowman is now a puddle. Pip is in the waiting room. Tell him?",
    "options": {
     "right": {
      "label": "Yes. Tell him gently.",
@@ -760,7 +760,7 @@
       "people": 5,
       "press": -5
      },
-     "reaction": "Mr Frost II is a bit taller. Timmy says he 'has the same eyes'. It's the same coal.",
+     "reaction": "Mr Frost II is a bit taller. Pip says he 'has the same eyes'. It's the same coal.",
      "then": [
       [
        "w4m5_3",
@@ -810,9 +810,9 @@
   },
   {
    "id": "w4m5_3",
-   "who": "linda",
+   "who": "drawers",
    "story": "pipes",
-   "text": "Mayor, a pipe has burst under the library. The basement is flooded. The 1987 time capsule is floating. Rescue it?",
+   "text": "Filed under: Floods, Basement. A pipe has burst under the library. The 1987 time capsule is floating. My bottom drawer is damp. Rescue it?",
    "options": {
     "right": {
      "label": "Yes. Rescue it.",
@@ -985,9 +985,9 @@
   },
   {
    "id": "w4m6_3",
-   "who": "coach",
+   "who": "bounce",
    "story": "carlice",
-   "text": "Mayor! Big Carl's ice pool would be perfect for the Winter Games! Curling! Speed skating! Goose bobsleigh! Book it?",
+   "text": "MAYOR! Big Carl's ice pool would be perfect for the Winter Games! Curling! Speed skating! Goose bobsleigh! I'm the curling stone! Book it?!",
    "options": {
     "right": {
      "label": "Yes. Winter Games.",
@@ -1248,7 +1248,7 @@
    "id": "w4law2",
    "who": "desk",
    "story": "law",
-   "text": "Draft law: snowmen may not stand for office. Timmy's at the door with Mr Frost. Sign it?",
+   "text": "Draft law: snowmen may not stand for office. Pip's at the door with Mr Frost. Sign it?",
    "options": {
     "right": {
      "label": "Yes. No snowmen.",
@@ -1341,7 +1341,7 @@
       "business": 5,
       "law": -5
      },
-     "reaction": "Three new heat rays by teatime. One is a hairdryer. Brayden."
+     "reaction": "Three new heat rays by teatime. One is a hairdryer. Finn."
     }
    },
    "day": 5,
@@ -1401,9 +1401,9 @@
   },
   {
    "id": "w4x1",
-   "who": "steve",
+   "who": "cloudia",
    "story": "blizzard",
-   "text": "Stormy Steve. I forecast sunshine. So, naturally, it's a blizzard. The worst in forty years. Everyone's stuck. Send the snowplough?",
+   "text": "BREAKING. I forecast sunshine. Then I had a bad day. It's now a blizzard. The worst in forty years. Sorry. Send the snowplough?",
    "options": {
     "right": {
      "label": "Yes. Send it.",
@@ -1495,7 +1495,7 @@
       "law": 5,
       "people": -5
      },
-     "reaction": "Closed. The children have built a new sledge run. Down the library steps. Linda is furious.",
+     "reaction": "Closed. The children have built a new sledge run. Down the library steps. Ms Drawers is furious.",
      "then": [
       [
        "w4x2a",
@@ -1523,9 +1523,9 @@
   },
   {
    "id": "w4x2a",
-   "who": "linda",
+   "who": "drawers",
    "story": "sledge",
-   "text": "Mayor. There are children sledging down the library steps. They're shushing each other as they go. It's very polite. Allow it?",
+   "text": "Filed under: Sledging, Polite. Children are sledging down the library steps. They're shushing each other as they go. Allow it?",
    "options": {
     "right": {
      "label": "Yes. Quiet sledging.",
@@ -1533,7 +1533,7 @@
       "people": 5,
       "law": -5
      },
-     "reaction": "Silent sledging. Very respectful. Linda has issued library cards to the sledges."
+     "reaction": "Silent sledging. Very respectful. Ms Drawers has issued library cards to the sledges."
     },
     "left": {
      "label": "No. Not the library.",
@@ -1661,14 +1661,14 @@
    "id": "w4x4",
    "who": "marge",
    "story": "avalanche",
-   "text": "BREAKING. A small avalanche on Bad Hill. Nobody hurt. But it buried Sal's restaurant. The diners are still eating. Dig them out?",
+   "text": "BREAKING. A small avalanche on Bad Hill. Nobody hurt. But it buried Pinchy's restaurant. The diners are still eating. Dig them out?",
    "options": {
     "right": {
      "label": "Yes. Dig them out.",
      "effects": {
       "people": 5
      },
-     "reaction": "Dug out. The diners asked for the bill. Sal charged them for the snow.",
+     "reaction": "Dug out. The diners asked for the bill. Chef Pinchy charged them for the snow.",
      "then": [
       [
        "w4x4a",
@@ -1696,9 +1696,9 @@
   },
   {
    "id": "w4x4a",
-   "who": "sal",
+   "who": "pinchy",
    "story": "avalanche",
-   "text": "Mayor. The avalanche has given me an idea. Igloo dining. You eat in snow. Under snow. It's the future. Approve the licence?",
+   "text": "MAYOR! The avalanche gave me an idea. Igloo dining. You eat in snow. Under snow. My claws are freezing. It's the future. Approve the licence?",
    "options": {
     "right": {
      "label": "Yes. Igloo dining.",
@@ -2103,9 +2103,9 @@
   },
   {
    "id": "w4g_3a",
-   "who": "linda",
+   "who": "drawers",
    "story": "cheesesaga",
-   "text": "Mayor, the 1987 council minutes mention the cheese. Once. They say: 'DO NOT LET IT NEAR THE CHAIR.' Which chair, do you think?",
+   "text": "Filed under: Cheese, Ominous. The 1987 council minutes say: 'DO NOT LET IT NEAR THE CHAIR.' Which chair, do you think?",
    "options": {
     "right": {
      "label": "Yes. Find out.",
@@ -2124,7 +2124,7 @@
       "people": 5,
       "law": -5
      },
-     "reaction": "Linda has filed the minutes under 'Ominous'. It's a new section.",
+     "reaction": "Ms Drawers has filed the minutes under 'Ominous'. It's a new section.",
      "next": [
       "w4g_4a"
      ]
@@ -2398,9 +2398,9 @@
   },
   {
    "id": "w4sk1",
-   "who": "coach",
+   "who": "bounce",
    "story": "sneak",
-   "text": "Coach Dunk is about to skate onto thin ice. Swap his skates for wellies while he's not looking.",
+   "text": "Coach Bounce is about to bounce onto thin ice. Swap his skates for armbands while he's not looking.",
    "options": {
     "right": {
      "label": "Swapped them",
@@ -2434,7 +2434,7 @@
       "people": 5,
       "press": 5
      },
-     "reaction": "Open. Mr Frost said nothing. Timmy said it was his best speech."
+     "reaction": "Open. Mr Frost said nothing. Pip said it was his best speech."
     },
     "left": {
      "label": "Gerald got there",
@@ -2442,7 +2442,7 @@
       "press": 5,
       "people": -5
      },
-     "reaction": "Gerald cut it, then ate Mr Frost's carrot. Timmy is inconsolable."
+     "reaction": "Gerald cut it, then ate Mr Frost's carrot. Pip is inconsolable."
     }
    },
    "day": 2,
@@ -2674,7 +2674,7 @@
       "people": 5,
       "law": -5
      },
-     "reaction": "Forty carrots eaten. Forty surprised snowmen. Mr Frost is next. Timmy is guarding him.",
+     "reaction": "Forty carrots eaten. Forty surprised snowmen. Mr Frost is next. Pip is guarding him.",
      "then": [
       [
        "w4o2b",
@@ -2688,9 +2688,9 @@
   },
   {
    "id": "w4o2b",
-   "who": "timmy",
+   "who": "pip",
    "story": "pebbles4",
-   "text": "Dear Mayor. The goat is looking at Mr Frost's carrot. I have a stick. It's for pointing. Can you help?",
+   "text": "Dear Mayor. The goat is looking at Mr Frost's carrot. I have a stick. It's for pointing. It's on fire. Can you help?",
    "options": {
     "right": {
      "label": "Yes. Guard Mr Frost.",
@@ -2698,7 +2698,7 @@
       "people": 5,
       "treasury": -5
      },
-     "reaction": "You stood guard. Pebbles ate your scarf instead. Mr Frost is safe. Timmy is thrilled."
+     "reaction": "You stood guard. Pebbles ate your scarf instead. Mr Frost is safe. Pip is thrilled."
     },
     "left": {
      "label": "No. Let nature decide.",
@@ -2706,7 +2706,7 @@
       "law": 5,
       "people": -5
      },
-     "reaction": "Pebbles ate the carrot. Mr Frost now has a parsnip. Timmy says he looks 'different'."
+     "reaction": "Pebbles ate the carrot. Mr Frost now has a parsnip. Pip says he looks 'different'."
     }
    },
    "followUp": true
@@ -3322,12 +3322,12 @@
   },
   {
    "id": "w4p11",
-   "who": "timmy",
+   "who": "pip",
    "story": "timmy5",
-   "text": "Dear Mayor. It isn't snowing at school. Only at my house. I'm very sure. Can I have a snow day?",
+   "text": "Dear Mayor. It isn't snowing at school. Only at my house. Because I keep melting the school. I'm very sure. Can I have a snow day?",
    "options": {
     "right": {
-     "label": "Yes. Timmy's snow day.",
+     "label": "Yes. Pip's snow day.",
      "effects": {
       "people": 5,
       "law": -5
@@ -3346,9 +3346,9 @@
   },
   {
    "id": "w4p12",
-   "who": "linda",
+   "who": "drawers",
    "story": "linda4",
-   "text": "Mayor, the library's 'How to Survive Winter' was borrowed in 1987. It's never come back. Shall we send a search party?",
+   "text": "Filed under: Overdue, Ironic. 'How to Survive Winter' was borrowed in 1987. It never came back. Shall we send a search party?",
    "options": {
     "right": {
      "label": "Yes. Find that book.",
@@ -3376,9 +3376,9 @@
   },
   {
    "id": "w4p12b",
-   "who": "linda",
+   "who": "drawers",
    "story": "linda4",
-   "text": "Mayor, the book we found in the cheese vault has notes in the margins. In very small letters. They say 'SOON'. Return it to the shelf?",
+   "text": "Filed under: Margins, Worrying. The book from the cheese vault has notes in the margins. Tiny letters. They say 'SOON'. Return it to the shelf?",
    "options": {
     "right": {
      "label": "Yes. Shelve it.",
@@ -3386,7 +3386,7 @@
       "law": 5,
       "people": -5
      },
-     "reaction": "Shelved. Under 'Not Ominous'. Linda has moved the shelf further away."
+     "reaction": "Shelved. Under 'Not Ominous'. Ms Drawers has moved the shelf further away."
     },
     "left": {
      "label": "No. Burn the notes.",
@@ -3401,9 +3401,9 @@
   },
   {
    "id": "w4p13",
-   "who": "sal",
+   "who": "pinchy",
    "story": "sal4",
-   "text": "Mayor. I'm selling hot soup. In tyres. The tyres keep it warm. Will you try one?",
+   "text": "MAYOR! I'm selling hot soup. In tyres. The tyres keep it warm. Absolutely no crab in it. *clack* Will you try one?",
    "options": {
     "right": {
      "label": "Yes. Try one.",
@@ -3428,7 +3428,7 @@
    "id": "w4p14",
    "who": "marge",
    "story": "snowcomp",
-   "text": "Mayor, the Bugle's Best Snowman competition. Mr Frost has entered. Timmy is his campaign manager. Is it rigged?",
+   "text": "Mayor, the Bugle's Best Snowman competition. Mr Frost has entered. Pip is his campaign manager. Is it rigged?",
    "options": {
     "right": {
      "label": "Yes. Investigate.",
@@ -3437,7 +3437,7 @@
       "press": 5,
       "people": -5
      },
-     "reaction": "It's rigged. In favour of Mr Frost. Timmy did it. With a crayon. He's eight.",
+     "reaction": "It's rigged. In favour of Mr Frost. Pip did it. With a crayon. He's eight.",
      "then": [
       [
        "w4p14b",
@@ -3450,15 +3450,15 @@
      "effects": {
       "people": 5
      },
-     "reaction": "Mr Frost won. He said nothing. Timmy cried. The carrot looked proud."
+     "reaction": "Mr Frost won. He said nothing. Pip cried. The carrot looked proud."
     }
    }
   },
   {
    "id": "w4p14b",
-   "who": "timmy",
+   "who": "pip",
    "story": "snowcomp",
-   "text": "Dear Mayor. Yes I rigged it. Mr Frost deserved it. He is very good at standing. Am I in trouble?",
+   "text": "Dear Mayor. Yes, I rigged it. Mr Frost deserved it. He is very good at standing. Am I in trouble? Love, Pip (not on fire)",
    "options": {
     "right": {
      "label": "Yes. A little.",
@@ -3472,16 +3472,16 @@
      "effects": {
       "law": -5
      },
-     "reaction": "Timmy's been hired by Chad. As a consultant. He's earning more than Doug."
+     "reaction": "Pip's been hired by Chad. As a consultant. He's earning more than Doug."
     }
    },
    "followUp": true
   },
   {
    "id": "w4p15",
-   "who": "brayden",
+   "who": "finn",
    "story": "socks",
-   "text": "Mayor! Heated socks! App-controlled! They only work on Wi-Fi! So, indoors. Stay indoors! Approve them?",
+   "text": "Big idea! Heated socks! App-controlled! They only work on Wi-Fi! So, indoors. Like my bowl! Approve them?",
    "options": {
     "right": {
      "label": "Yes. Heated socks.",
@@ -3496,15 +3496,15 @@
      "effects": {
       "people": 5
      },
-     "reaction": "Brayden has sold four thousand anyway. Everyone's standing near the router."
+     "reaction": "Finn has sold four thousand anyway. Everyone's standing near the router."
     }
    }
   },
   {
    "id": "w4p16",
-   "who": "coach",
+   "who": "bounce",
    "story": "fishing",
-   "text": "Mayor! Ice fishing! I've never caught a fish! This is the year! Can I use the town hall pond? It's frozen!",
+   "text": "MAYOR! Ice fishing! I've never caught a fish! This is the year! I float, so I'm the float! Can I use the town hall pond? It's frozen!",
    "options": {
     "right": {
      "label": "Yes. Fish, Coach.",
@@ -3531,9 +3531,9 @@
   },
   {
    "id": "w4p16b",
-   "who": "coach",
+   "who": "bounce",
    "story": "fishing",
-   "text": "Mayor! I caught a fish! It's Gerald! He bit the line! Do I keep him?",
+   "text": "MAYOR! I caught a fish! It's Gerald! He bit the line! And me! (slow hiss) Do I keep him?!",
    "options": {
     "right": {
      "label": "Yes. Catch and keep.",
@@ -3579,9 +3579,9 @@
   },
   {
    "id": "w4p18",
-   "who": "steve",
+   "who": "cloudia",
    "story": "weather4",
-   "text": "Stormy Steve. I forecast snow. Which means sun. I've been wrong six weeks running. Am I due a right one?",
+   "text": "BREAKING. I forecast snow. Then someone said something nice. Now it's sunny. I've been wrong six weeks running. Am I due a right one?",
    "options": {
     "right": {
      "label": "Yes. You're due.",
@@ -3589,7 +3589,7 @@
       "press": 5,
       "people": -5
      },
-     "reaction": "It snowed. He was right. He's in shock. He's handed in his resignation. Doug refused it."
+     "reaction": "It snowed. She was right. She's in shock. She's rained her resignation onto Doug. He refused it."
     },
     "left": {
      "label": "No. Stay wrong.",
@@ -3597,7 +3597,7 @@
       "people": 5,
       "law": -5
      },
-     "reaction": "It was sunny. He was wrong. Everyone was relieved. It's tradition now."
+     "reaction": "It was sunny. She was wrong. Everyone was relieved. It's tradition now."
     }
    }
   },
@@ -3627,7 +3627,7 @@
       "law": 5,
       "people": -5
      },
-     "reaction": "They held it in the library. Linda shushed every stall."
+     "reaction": "They held it in the library. Ms Drawers shushed every stall."
     }
    }
   },
@@ -4073,9 +4073,9 @@
   },
   {
    "id": "t4_1",
-   "who": "coach",
+   "who": "bounce",
    "story": "disaster",
-   "text": "Mayor! The ice has a sign: 'THIN ICE. ESPECIALLY MAYORS.' That's probably about the old mayor. Skate out to the middle with me?",
+   "text": "MAYOR! The ice has a sign: 'THIN ICE. ESPECIALLY MAYORS.' That's probably about the old mayor! Skate out to the middle with me?!",
    "options": {
     "right": {
      "label": "Yes. Let's skate.",
@@ -4099,9 +4099,9 @@
   },
   {
    "id": "t4_2",
-   "who": "timmy",
+   "who": "pip",
    "story": "disaster",
-   "text": "Dear Mayor. Mr Frost wants to swap places tonight: he sits in your office, you stand outside. It's minus twenty tonight. Swap?",
+   "text": "Dear Mayor. Mr Frost wants to swap places tonight: he sits in your office, you stand outside. It's minus twenty. I'll keep you warm. Swap?",
    "options": {
     "right": {
      "label": "Yes. Swap.",
@@ -4118,7 +4118,7 @@
       "law": 5,
       "people": -5
      },
-     "reaction": "Mr Frost said nothing. Timmy said a lot. Then forgave you. For a biscuit."
+     "reaction": "Mr Frost said nothing. Pip said a lot. Then forgave you. For a biscuit."
     }
    },
    "day": 2,
@@ -4419,7 +4419,7 @@
    "id": "w4r5",
    "who": "lorraine",
    "story": "gullchips",
-   "text": "(Lorraine the seagull has found Sal's frozen chip delivery. All of it. She's skating on it. With friends.) Stop her?",
+   "text": "(Lorraine the seagull has found Pinchy's frozen chip delivery. All of it. She's skating on it. With friends.) Stop her?",
    "options": {
     "right": {
      "label": "Yes. Save the chips.",
@@ -4427,7 +4427,7 @@
       "business": 5,
       "people": -5
      },
-     "reaction": "Saved. Sal now has frozen chips. He's selling them as 'ice chips'. They're just ice.",
+     "reaction": "Saved. Chef Pinchy now has frozen chips. He's selling them as 'ice chips'. They're just ice.",
      "then": [
       [
        "w4r5b",
@@ -4447,16 +4447,16 @@
   },
   {
    "id": "w4r5b",
-   "who": "sal",
+   "who": "pinchy",
    "story": "gullchips",
-   "text": "Mayor. Lorraine is back. She's offered to give back the chips. In return for my van. For the winter. Agree?",
+   "text": "MAYOR! Lorraine is back. She's offered to give back the chips. In return for my van. For the winter. *grim clack* Agree?",
    "options": {
     "right": {
      "label": "Yes. Lend the van.",
      "effects": {
       "people": 5
      },
-     "reaction": "Lorraine has a van. She's started a chip delivery service. It's faster than Sal's."
+     "reaction": "Lorraine has a van. She's started a chip delivery service. It's faster than Pinchy's."
     },
     "left": {
      "label": "No. Keep the van.",
@@ -4464,7 +4464,7 @@
       "business": 5,
       "people": -5
      },
-     "reaction": "Sal kept the van. Lorraine is sitting on it. All winter. Watching."
+     "reaction": "Chef Pinchy kept the van. Lorraine is sitting on it. All winter. Watching."
     }
    },
    "followUp": true
@@ -4619,9 +4619,9 @@
   },
   {
    "id": "w4r11",
-   "who": "timmy",
+   "who": "pip",
    "story": "timmysled",
-   "text": "Dear Mayor. I built a sledge out of the town's old filing cabinet. It goes very fast. The files are still in it. Can I keep it?",
+   "text": "Dear Mayor. I built a sledge out of the town's old filing cabinet. It goes very fast. It's only a little bit scorched. Can I keep it?",
    "options": {
     "right": {
      "label": "Yes. Sledge on.",
@@ -4642,15 +4642,15 @@
      "effects": {
       "people": -5
      },
-     "reaction": "Returned. Timmy has built another sledge. Out of Doug's desk. Doug is still at it."
+     "reaction": "Returned. Pip has built another sledge. Out of Doug's desk. Doug is still at it."
     }
    }
   },
   {
    "id": "w4r11b",
-   "who": "linda",
+   "who": "drawers",
    "story": "timmysled",
-   "text": "Mayor, Timmy's sledge spread the town's records across Bad Hill. They're in the snow. Collect them?",
+   "text": "Filed under: Records, Everywhere. Pip's sledge spread the town's records across Bad Hill. Half of them were me. Collect them?",
    "options": {
     "right": {
      "label": "Yes. Collect them.",
@@ -4665,7 +4665,7 @@
      "effects": {
       "law": -5
      },
-     "reaction": "The thaw will reveal them. In order. Linda has a map."
+     "reaction": "The thaw will reveal them. In order. Ms Drawers has a map."
     }
    },
    "followUp": true
@@ -4695,9 +4695,9 @@
   },
   {
    "id": "w4s1",
-   "who": "coach",
+   "who": "bounce",
    "story": "snowfight",
-   "text": "Mayor! Organised snowball fight! Council versus PTA! I'm the referee! Approve it?",
+   "text": "MAYOR! Organised snowball fight! Council versus PTA! I'm the referee! I'm also the ball! Approve it?!",
    "options": {
     "right": {
      "label": "Yes. Snowballs!",
@@ -4718,9 +4718,9 @@
   },
   {
    "id": "w4s2",
-   "who": "linda",
+   "who": "drawers",
    "story": "readwarm",
-   "text": "Mayor, the library is the warmest building in town. Everyone's in here. Nobody's reading. Charge for warmth?",
+   "text": "Filed under: Warmth, Popular. The library is the warmest building in town. Everyone's in here. Nobody's reading. Charge for warmth?",
    "options": {
     "right": {
      "label": "Yes. Warmth fee.",
@@ -4728,7 +4728,7 @@
       "treasury": 5,
       "people": -5
      },
-     "reaction": "10p to come in. People are reading now, out of guilt. Linda is delighted."
+     "reaction": "10p to come in. People are reading now, out of guilt. Ms Drawers is delighted."
     },
     "left": {
      "label": "No. Free warmth.",
@@ -4885,9 +4885,9 @@
   },
   {
    "id": "w4s9",
-   "who": "timmy",
+   "who": "pip",
    "story": "timmyigloo",
-   "text": "Dear Mayor. I built an igloo. It's very good. I'd like it to be a school. Just for me. Can it be?",
+   "text": "Dear Mayor. I built an igloo. It's very good. It's slightly melty inside. I'd like it to be a school. Just for me. Can it be?",
    "options": {
     "right": {
      "label": "Yes. Igloo school.",
@@ -4895,7 +4895,7 @@
       "people": 5,
       "law": -5
      },
-     "reaction": "Professor Hoot has moved in. He's teaching Timmy. At night. In the igloo. It's going very well."
+     "reaction": "Professor Hoot has moved in. He's teaching Pip. At night. In the igloo. It's going very well."
     },
     "left": {
      "label": "No. Real school.",
@@ -4909,9 +4909,9 @@
   },
   {
    "id": "w4s10",
-   "who": "steve",
+   "who": "cloudia",
    "story": "freezeforecast",
-   "text": "Stormy Steve. I've forecast a heatwave. In the middle of the freeze. So, more snow. Should I say it out loud?",
+   "text": "BREAKING. I've forecast a heatwave. In the middle of the freeze. I'm just feeling very warm today. Should I say it out loud?",
    "options": {
     "right": {
      "label": "Yes. Say it.",
@@ -4919,7 +4919,7 @@
       "press": 5,
       "people": -5
      },
-     "reaction": "'HEATWAVE,' he said. It snowed for a week. He's so reliably wrong it's comforting."
+     "reaction": "'HEATWAVE,' she said. It snowed for a week. She's so reliably wrong it's comforting."
     },
     "left": {
      "label": "No. Keep quiet.",
@@ -4927,15 +4927,15 @@
       "people": 5,
       "press": -5
      },
-     "reaction": "He kept quiet. It was suddenly warm. Everyone blamed him for not saying."
+     "reaction": "She kept quiet. It was suddenly warm. Everyone blamed her for not saying."
     }
    }
   },
   {
    "id": "w4s11",
-   "who": "sal",
+   "who": "pinchy",
    "story": "salfondue",
-   "text": "Mayor. I'd like to sell fondue. Tyre fondue. You dip a tyre. In cheese. It's warm. Approve the licence?",
+   "text": "MAYOR! I'd like to sell fondue. Tyre fondue. You dip a tyre. In cheese. It's warm. *clack clack* Approve the licence?",
    "options": {
     "right": {
      "label": "Yes. Tyre fondue.",
@@ -4950,7 +4950,7 @@
      "effects": {
       "law": 5
      },
-     "reaction": "Normal fondue. Bread only. Sal is dipping the tyres in secret."
+     "reaction": "Normal fondue. Bread only. Chef Pinchy is dipping the tyres in secret."
     }
    }
   },
@@ -5003,9 +5003,9 @@
   },
   {
    "id": "w4s14",
-   "who": "brayden",
+   "who": "finn",
    "story": "snowapp",
-   "text": "Mayor! The Snow App! It tells you when it's snowing! By looking out of the window for you! £4.99! Approve?",
+   "text": "Big idea! The Snow App! It tells you when it's snowing, by looking out of the window for you! £4.99! What's snow? Approve?",
    "options": {
     "right": {
      "label": "Yes. Launch it.",
@@ -5020,7 +5020,7 @@
      "effects": {
       "people": 5
      },
-     "reaction": "Brayden has looked out of the window. He's crying. It's beautiful."
+     "reaction": "Finn has looked out of the window. He's crying. It's beautiful."
     }
    }
   },
@@ -5099,9 +5099,9 @@
   },
   {
    "id": "w4s1_2b",
-   "who": "timmy",
+   "who": "pip",
    "story": "kevinice",
-   "text": "Dear Mayor. Kevin is lonely behind the fence. I've put a hat on him. Can I take the fence down? Just a bit?",
+   "text": "Dear Mayor. Kevin is lonely behind the fence. I've put a hat on him. The hat is only a bit on fire. Can I take the fence down? Just a bit?",
    "options": {
     "right": {
      "label": "Yes. A bit.",
@@ -5123,7 +5123,7 @@
       "law": 5,
       "people": -5
      },
-     "reaction": "Timmy is sitting next to the fence with Kevin. Holding his hand. Kevin has no hand.",
+     "reaction": "Pip is sitting next to the fence with Kevin. Holding his hand. Kevin has no hand.",
      "then": [
       [
        "w4s1_3",
@@ -5678,9 +5678,9 @@
   },
   {
    "id": "w4o5y",
-   "who": "timmy",
+   "who": "pip",
    "story": "hoot5",
-   "text": "Dear Mayor. The snow day was the best day ever. Can every day be a snow day? It isn't snowing. Professor Hoot says that's fine.",
+   "text": "Dear Mayor. The snow day was the best day ever. Can every day be a snow day? It isn't snowing. Professor Hoot says that's fine. Love, Pip",
    "options": {
     "right": {
      "label": "Yes. One more.",
@@ -5696,7 +5696,7 @@
       "business": 5,
       "people": -5
      },
-     "reaction": "Timmy has written to you in snow. On your car. It says 'MEAN'."
+     "reaction": "Pip has written to you in snow. On your car. It says 'MEAN'."
     }
    },
    "followUp": true

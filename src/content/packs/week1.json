@@ -203,9 +203,9 @@
   },
   {
    "id": "g4r",
-   "who": "linda",
+   "who": "drawers",
    "story": "goose",
-   "text": "The leak is an indoor river now. It has reached the library. The books are swimming. Some are winning. Sell rafting tickets?",
+   "text": "Filed under: Floods, Indoor. The leak is a river now. It has reached the library. The books are swimming. Some are winning. Sell rafting tickets?",
    "options": {
     "right": {
      "label": "Yes, sell tickets",
@@ -611,9 +611,9 @@
   },
   {
    "id": "c2",
-   "who": "linda",
+   "who": "drawers",
    "story": "cheese",
-   "text": "The cheese has left the vault. It's in the library. It has taken out a book. The book is 'Leadership'. Revoke its library card?",
+   "text": "Filed under: Cheese, Literate. The cheese has left the vault. It's in the library. It has borrowed 'Leadership'. Revoke its library card?",
    "options": {
     "right": {
      "label": "Yes, revoke it",
@@ -865,7 +865,7 @@
       "press": 5,
       "people": -5
      },
-     "reaction": "You were on with Stormy Steve. A seagull stole your notes. You did the weather instead.",
+     "reaction": "You were on with Cloudia. A seagull stole your notes. You did the weather instead.",
      "then": [
       [
        "k3",
@@ -1138,9 +1138,9 @@
   },
   {
    "id": "b3",
-   "who": "coach",
+   "who": "bounce",
    "story": "bev",
-   "text": "Bev wants a proper race. The Bad Town Grand Prix. Mobility scooters only. Twelve entries. Nine of them are Bev. Host it?",
+   "text": "MAYOR! Bev wants a proper race! The Bad Town Grand Prix! Mobility scooters only! Twelve entries! Nine are Bev! I'm the finish line! Host it?!",
    "options": {
     "right": {
      "label": "Yes, host the Grand Prix",
@@ -1606,9 +1606,9 @@
   },
   {
    "id": "x1c",
-   "who": "steve",
+   "who": "cloudia",
    "story": "soup",
-   "text": "Weather update: it has stopped raining soup. It is now raining croutons. They are large. They are landing hard. Issue hard hats?",
+   "text": "BREAKING. It has stopped raining soup. It is now raining croutons. Large ones. That one wasn't me. Issue hard hats?",
    "options": {
     "right": {
      "label": "Yes, hard hats",
@@ -1730,7 +1730,7 @@
       "people": 5,
       "law": -10
      },
-     "reaction": "It's on the brochure. 'Mount Rubbish.' There's a café at the top. It's Sal's.",
+     "reaction": "It's on the brochure. 'Mount Rubbish.' There's a café at the top. It's Pinchy's.",
      "then": [
       [
        "x2c",
@@ -1905,9 +1905,9 @@
   },
   {
    "id": "x4",
-   "who": "timmy",
+   "who": "pip",
    "story": "glitter",
-   "text": "I sneezed at the craft fair and now the whole town is glittery. It won't come off. It's in the reservoir. Is this an emergency?",
+   "text": "Dear Mayor. I sneezed at the craft fair. Now the craft fair is toast. Some of it is actual toast. Is this an emergency? Love, Pip",
    "options": {
     "right": {
      "label": "Yes. Emergency.",
@@ -2155,9 +2155,9 @@
   },
   {
    "id": "x5c",
-   "who": "linda",
+   "who": "drawers",
    "story": "bear",
-   "text": "The bear is in the library now, reading about bears. It's upset by the chapter on itself. It keeps tapping the page. Remove the book?",
+   "text": "Filed under: Bears, Reading. The bear is in the library, reading about bears. It's upset by the chapter on itself. Remove the book?",
    "options": {
     "right": {
      "label": "Yes, remove it",
@@ -2203,7 +2203,7 @@
      "effects": {
       "people": -10
      },
-     "reaction": "It's won first prize. Timmy came second with a potato. Timmy is plotting something.",
+     "reaction": "It's won first prize. Pip came second with a potato. Pip is plotting something.",
      "then": [
       [
        "x6b",
@@ -2217,9 +2217,9 @@
   },
   {
    "id": "x6a",
-   "who": "coach",
+   "who": "bounce",
    "story": "volcano",
-   "text": "The volcano's doing a small lava, Mayor. Tidy. Regular. I've had the kids running laps round it. Best cardio we've ever had. Keep the volcano?",
+   "text": "MAYOR! The volcano's doing a small lava! Tidy! Regular! I've had the kids running laps round it! I'm a bit warm! Keep the volcano?!",
    "options": {
     "right": {
      "label": "Yes, keep it",
@@ -2254,9 +2254,9 @@
   },
   {
    "id": "x6b",
-   "who": "timmy",
+   "who": "pip",
    "story": "volcano",
-   "text": "The volcano beat me. I came second. With a potato. I have declared war on the volcano. Are you with me?",
+   "text": "Dear Mayor. The volcano beat me. I came second. With a potato. I breathed on it. It's a baked potato now. I declare war. Are you with me?",
    "options": {
     "right": {
      "label": "Yes. To war.",
@@ -2273,7 +2273,7 @@
      ]
     },
     "left": {
-     "label": "No, Timmy",
+     "label": "No, Pip",
      "effects": {
       "people": -5,
       "law": 5
@@ -2527,9 +2527,9 @@
   },
   {
    "id": "wh2",
-   "who": "linda",
+   "who": "drawers",
    "story": "whiskers",
-   "text": "Mr Whiskers has now sued the bakery, the library and Tuesday. He won all three. Tuesday owes him tuna. Hire him as Town Solicitor?",
+   "text": "Filed under: Lawsuits, Feline. Mr Whiskers has sued the bakery, the library and Tuesday. He won all three. Hire him as Town Solicitor?",
    "options": {
     "right": {
      "label": "Yes, hire the cat",
@@ -2774,9 +2774,9 @@
   },
   {
    "id": "pg1",
-   "who": "linda",
+   "who": "drawers",
    "story": "pigeon",
-   "text": "A pigeon has been signing papers at your desk for a week. I checked. Some of it is very good policy. Hire the pigeon?",
+   "text": "Filed under: Pigeons, Employed? A pigeon has signed 400 papers at your desk. I've checked them. They're excellent policy. Hire the pigeon?",
    "options": {
     "right": {
      "label": "Yes, hire it",
@@ -2861,9 +2861,9 @@
   },
   {
    "id": "sg1",
-   "who": "steve",
+   "who": "cloudia",
    "story": "gull",
-   "text": "A seagull stole the weather report mid-broadcast. It's on the roof with it. It looks confident. Let the seagull do the forecast?",
+   "text": "BREAKING. A seagull has stolen my forecast. Mid-broadcast. I'm devastated. (It is now raining on the studio.) Let the seagull do the weather?",
    "options": {
     "right": {
      "label": "Yes, let it",
@@ -2898,24 +2898,24 @@
   },
   {
    "id": "sg2",
-   "who": "steve",
+   "who": "cloudia",
    "story": "gull",
-   "text": "The gull's been right all week. My forecasts were 'vibes'. It has my desk now. And my lunch. It wants my job in writing. Give it my job?",
+   "text": "BREAKING. The gull's been right all week. My forecasts were 'feelings'. It has my desk now. And my lunch. It wants my job in writing. Give it?",
    "options": {
     "right": {
-     "label": "Yes. Sorry, Steve.",
+     "label": "Yes. Sorry, Cloudia.",
      "effects": {
       "people": -5
      },
-     "reaction": "Steve is its assistant. He holds the chips. He's 'thrilled', he says, through his teeth."
+     "reaction": "Cloudia is its assistant. She holds the chips. She's 'thrilled', she says, while drizzling."
     },
     "left": {
-     "label": "No. Steve stays.",
+     "label": "No. Cloudia stays.",
      "effects": {
       "press": -5,
       "people": 5
      },
-     "reaction": "The gull took it well. It took Steve's sandwich better."
+     "reaction": "The gull took it well. It took Cloudia's sandwich better."
     }
    },
    "followUp": true
@@ -3008,9 +3008,9 @@
   },
   {
    "id": "wz1",
-   "who": "linda",
+   "who": "drawers",
    "story": "wizard",
-   "text": "A wizard has moved into the clock tower. Every hour, instead of chiming, it says 'Ooooh'. He pays rent in sparkles. Evict him?",
+   "text": "Filed under: Wizards, Tenant. A wizard has moved into the clock tower. Every hour it says 'Ooooh'. He pays rent in sparkles. Evict him?",
    "options": {
     "right": {
      "label": "Yes, evict him",
@@ -3265,9 +3265,9 @@
   },
   {
    "id": "mn1",
-   "who": "linda",
+   "who": "drawers",
    "story": "moon",
-   "text": "I've filed the paperwork. The town now legally owns the moon. We just need a flag. And a very long pole. Plant the flag?",
+   "text": "Filed under: Moon, Ours. The paperwork's done. Bad Town legally owns the moon. It's in drawer two. We just need a flag. Plant the flag?",
    "options": {
     "right": {
      "label": "Yes, plant it",
@@ -3438,9 +3438,9 @@
   },
   {
    "id": "sl1",
-   "who": "sal",
+   "who": "pinchy",
    "story": "sal",
-   "text": "Mayor! The health inspector's coming to Sal's Fine Dining and Tyres. Please tell him the tyre in the soup is 'a crouton'. Will you?",
+   "text": "MAYOR! *clack clack* The health inspector's coming to Pinchy's Fine Dining and Tyres. Tell him the tyre in the soup is a crouton. Will you?",
    "options": {
     "right": {
      "label": "Yes. It's a crouton.",
@@ -3474,17 +3474,17 @@
   },
   {
    "id": "sl2",
-   "who": "sal",
+   "who": "pinchy",
    "story": "sal",
    "text": "A guidebook gave me two stars! One for the food. One for the wheel alignment. Now the tyre's up for Chef of the Year. Against me. Back me?",
    "options": {
     "right": {
-     "label": "Yes. Back Sal.",
+     "label": "Yes. Back Chef Pinchy.",
      "effects": {
       "business": 5,
       "people": 5
      },
-     "reaction": "Sal won by one vote. The tyre demanded a recount. It's been spinning ever since."
+     "reaction": "Chef Pinchy won by one vote. The tyre demanded a recount. It's been spinning ever since."
     },
     "left": {
      "label": "No. The tyre earned it.",
@@ -3499,9 +3499,9 @@
   },
   {
    "id": "sl2n",
-   "who": "sal",
+   "who": "pinchy",
    "story": "sal",
-   "text": "I'm closed for a week. No soup. No tyres. I've been reduced to cooking normal food. People will notice. Will you eat there, for morale?",
+   "text": "Closed for a week. No soup. No tyres. I've been reduced to cooking normal food. People will notice. *sad clack* Will you eat there, for morale?",
    "options": {
     "right": {
      "label": "Yes, I'll eat there",
@@ -3509,7 +3509,7 @@
       "business": 5,
       "people": 5
      },
-     "reaction": "You had the soup. No tyre. You said it 'lacked something'. Sal wept with joy."
+     "reaction": "You had the soup. No tyre. You said it 'lacked something'. Chef Pinchy wept with joy."
     },
     "left": {
      "label": "No. Pick one trade.",
@@ -3612,9 +3612,9 @@
   },
   {
    "id": "ap1",
-   "who": "brayden",
+   "who": "finn",
    "story": "app",
-   "text": "Big pitch. What if Bad Town was an app? Same town. Monthly fee. There's a dark mode. Dark mode is just night. Launch it?",
+   "text": "Big pitch. Bad Town, but an app. Same town. Monthly fee. Dark mode is just night. It's... sorry, who are you? Big pitch. Launch it?",
    "options": {
     "right": {
      "label": "Yes, launch it",
@@ -3648,9 +3648,9 @@
   },
   {
    "id": "ap2",
-   "who": "brayden",
+   "who": "finn",
    "story": "app",
-   "text": "Update: Bad Town+ has ads now. On the fountain. Every splash says 'brought to you by Chad'. Keep the ads?",
+   "text": "Update: Bad Town+ has ads now. On the fountain. Every splash says 'brought to you by Chad'. I don't remember agreeing to that. Keep the ads?",
    "options": {
     "right": {
      "label": "Yes, keep them",
@@ -3674,9 +3674,9 @@
   },
   {
    "id": "ap2n",
-   "who": "brayden",
+   "who": "finn",
    "story": "app",
-   "text": "Fine. No app. Bad Town is a newsletter now. Daily. Sixty pages. Issue one: 'Why The Mayor Is Wrong, Part One Of Nine'. Subscribe?",
+   "text": "Fine. No app. Bad Town is a newsletter now. Daily. Sixty pages. All of them say 'Big idea'. I forgot the rest. Subscribe?",
    "options": {
     "right": {
      "label": "Yes, subscribe",
@@ -3881,9 +3881,9 @@
   },
   {
    "id": "gt2",
-   "who": "sal",
+   "who": "pinchy",
    "story": "goosetv",
-   "text": "Sal. Gerald's show is the most watched thing in town. Nobody has any bread left. The bakeries are begging. Cancel the show?",
+   "text": "Chef Pinchy. Gerald's show is the most watched thing in town. Nobody has any bread left. The bakeries are begging. *clack* Cancel the show?",
    "options": {
     "right": {
      "label": "Yes, cancel it",
@@ -4136,9 +4136,9 @@
   },
   {
    "id": "gh1",
-   "who": "linda",
+   "who": "drawers",
    "story": "ghosts",
-   "text": "A book came back to the library today. Due in 1883. A ghost returned it. The ghost owes a fine. Waive the fine?",
+   "text": "Filed under: Overdue, Extremely. A ghost returned a book due in 1883. Fine: £4,000. I've done the maths twice. Waive it?",
    "options": {
     "right": {
      "label": "Yes, waive it",
@@ -4167,9 +4167,9 @@
   },
   {
    "id": "gh2",
-   "who": "linda",
+   "who": "drawers",
    "story": "ghosts",
-   "text": "The ghost told its friends. The library's full of ghosts returning books. Overdue since the 1700s. The fines would fix the budget. Charge them?",
+   "text": "Filed under: Ghosts, Overdue. The ghost told its friends. Ghosts everywhere, returning books from the 1700s. The fines would fix the budget. Charge?",
    "options": {
     "right": {
      "label": "Yes, charge the dead",
@@ -4192,12 +4192,12 @@
   },
   {
    "id": "tm1",
-   "who": "timmy",
+   "who": "pip",
    "story": "timmy",
-   "text": "Can I be mayor for one day? I've got a list. It's mostly 'everyone gets a dog' and 'no more Tuesdays'. Can I?",
+   "text": "Dear Mayor. Can I be mayor for one day? My list: everyone gets a dragon. No more Tuesdays. Sprouts are illegal. Can I? Love, Pip",
    "options": {
     "right": {
-     "label": "Yes. Mayor Timmy.",
+     "label": "Yes. Mayor Pip.",
      "effects": {
       "people": 5,
       "business": -5,
@@ -4224,10 +4224,10 @@
    "id": "tm2",
    "who": "barb",
    "story": "timmy",
-   "text": "Mayor Timmy's second act: bedtime is abolished. The town hasn't slept in two days. He's drunk on power and squash. Remove him from office?",
+   "text": "Mayor Pip's second act: bedtime is abolished. The town hasn't slept in two days. He's drunk on power and squash. Remove him from office?",
    "options": {
     "right": {
-     "label": "Yes. Bedtime, Timmy.",
+     "label": "Yes. Bedtime, Pip.",
      "effects": {
       "law": 10,
       "people": -5
@@ -4309,9 +4309,9 @@
   },
   {
    "id": "ol1",
-   "who": "coach",
+   "who": "bounce",
    "story": "olympics",
-   "text": "Mayor! Town Olympics! Events: competitive queueing, synchronised complaining and the 100 metre walk to the bins. Light the torch?",
+   "text": "MAYOR! TOWN OLYMPICS! Events: competitive queueing, the 100 metre waddle and Bounce The Coach! I'M THE COACH! Light the torch?!",
    "options": {
     "right": {
      "label": "Yes, light it",
@@ -4344,9 +4344,9 @@
   },
   {
    "id": "ol2",
-   "who": "coach",
+   "who": "bounce",
    "story": "olympics",
-   "text": "Medal problem. Randy won every bin event. Now he wants a national anthem. He's written one. It's just a hiss. Play it?",
+   "text": "MAYOR! Medal problem! Randy won every bin event! Now he wants a national anthem! It's just a hiss! I took it personally! Play it?!",
    "options": {
     "right": {
      "label": "Yes, play the hiss",
@@ -4369,9 +4369,9 @@
   },
   {
    "id": "ol2n",
-   "who": "coach",
+   "who": "bounce",
    "story": "olympics",
-   "text": "The queue nobody understands has reached the next town. Their mayor's joined it. He doesn't know what it's for. Put something at the front?",
+   "text": "MAYOR! The queue nobody understands has reached the next town! Their mayor's joined it! I've bounced along it twice! Put something at the front?!",
    "options": {
     "right": {
      "label": "Yes. One biscuit.",
@@ -4947,9 +4947,9 @@
   },
   {
    "id": "sk6",
-   "who": "timmy",
+   "who": "pip",
    "story": "sneak",
-   "text": "Timmy has drawn a moustache on your official portrait. Wipe it off before the press arrives. He's guarding it.",
+   "text": "Pip has scorched a moustache onto your official portrait. Wipe it off before the press arrives. He's guarding it. Smoking slightly.",
    "options": {
     "right": {
      "label": "Wiped clean",
@@ -5259,7 +5259,7 @@
       "people": 5,
       "business": -5
      },
-     "reaction": "A very quiet Halloween. Timmy knocked on every door. Nobody spooky answered. He wants a refund.",
+     "reaction": "A very quiet Halloween. Pip knocked on every door. Nobody spooky answered. He wants a refund.",
      "next": [
       "wn3"
      ]
@@ -5854,7 +5854,7 @@
       "people": 5,
       "law": -5
      },
-     "reaction": "Now everyone's handing out bread for votes. Sal is handing out tyres.",
+     "reaction": "Now everyone's handing out bread for votes. Chef Pinchy is handing out tyres.",
      "then": [
       [
        "w1s_3",
@@ -5867,9 +5867,9 @@
   },
   {
    "id": "w1s_3",
-   "who": "coach",
+   "who": "bounce",
    "story": "goosemayor",
-   "text": "Tonight's big debate, you against Gerald! I'm moderating! First question: 'Do you honk?' Gerald has answered. Loudly. Honk back?",
+   "text": "MAYOR! Tonight's big debate, you against Gerald! I'm moderating! First question: 'Do you honk?' Gerald has answered! Loudly! Honk back?!",
    "options": {
     "right": {
      "label": "Yes. Honk.",
@@ -5949,9 +5949,9 @@
   },
   {
    "id": "w1s_x",
-   "who": "steve",
+   "who": "cloudia",
    "story": "migration",
-   "text": "EMERGENCY. Ten thousand migrating geese have landed in Bad Town. On everything. They're asking for Gerald. Let them stay?",
+   "text": "BREAKING. Ten thousand migrating geese have landed in Bad Town. On everything. On me. They're asking for Gerald. Let them stay?",
    "options": {
     "right": {
      "label": "Yes. Welcome, geese.",
@@ -5997,7 +5997,7 @@
       "people": 5,
       "treasury": -5
      },
-     "reaction": "The bakery is open all night. Sal's selling bread tyres. Please don't ask."
+     "reaction": "The bakery is open all night. Pinchy's selling bread tyres. Please don't ask."
     },
     "left": {
      "label": "No. They can forage.",
@@ -6800,16 +6800,16 @@
   },
   {
    "id": "sg2n",
-   "who": "steve",
+   "who": "cloudia",
    "story": "gull",
-   "text": "Stormy Steve. You kept my job. Thank you. But the gull is forecasting from the roof anyway. For free. People prefer it. Fight back?",
+   "text": "Cloudia. You kept my job. Thank you. (Light sunshine.) But the gull is forecasting from the roof anyway. For free. People prefer it. Fight back?",
    "options": {
     "right": {
      "label": "Yes. Fight the gull.",
      "effects": {
       "press": 5
      },
-     "reaction": "Steve forecast from the roof too. Side by side. The gull was right. Steve was wet."
+     "reaction": "Cloudia forecast from the roof too. Side by side. The gull was right. Cloudia was wet."
     },
     "left": {
      "label": "No. Let it be.",
@@ -6817,7 +6817,7 @@
       "people": 5,
       "press": -5
      },
-     "reaction": "Steve has gone back to vibes. The gull has a following. And a chip sponsor."
+     "reaction": "Cloudia has gone back to vibes. The gull has a following. And a chip sponsor."
     }
    },
    "followUp": true
@@ -6848,16 +6848,16 @@
   },
   {
    "id": "gt2n",
-   "who": "linda",
+   "who": "drawers",
    "story": "goosetv",
-   "text": "Linda. Gerald is filming his show on the library computer. Every day. It's just honking. The library is packed. Unplug him?",
+   "text": "Filed under: Geese, Broadcasting. Gerald is filming his show on the library computer. Every day. It's just honking. The library is packed. Unplug him?",
    "options": {
     "right": {
      "label": "Yes. Unplug the goose.",
      "effects": {
       "law": 5
      },
-     "reaction": "Unplugged. He's filming on Brayden's phone now. The honking has gone viral."
+     "reaction": "Unplugged. He's filming on Finn's phone now. The honking has gone viral."
     },
     "left": {
      "label": "No. Let him film.",
@@ -6922,7 +6922,7 @@
    "id": "ho2y",
    "who": "pam",
    "story": "hoot",
-   "text": "The PTA would like to complain. Since night school started, the children sleep all day. In assembly. In PE. Timmy slept in lunch. Back to days?",
+   "text": "The PTA would like to complain. Since night school started, the children sleep all day. In assembly. In PE. Pip slept in lunch. Back to days?",
    "options": {
     "right": {
      "label": "Yes. Back to days.",

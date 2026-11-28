@@ -461,9 +461,9 @@
   },
   {
    "id": "tc1",
-   "who": "linda",
+   "who": "drawers",
    "story": "capsule",
-   "text": "The 1987 time capsule is due to be opened. It's buried under your office. Under the pond. Under the geese. Dig it up?",
+   "text": "Filed under: Capsules, Time. The 1987 time capsule is due to be opened. It's under your office. Under the pond. Under the geese. Dig it up?",
    "options": {
     "right": {
      "label": "Yes, dig it up",
@@ -483,7 +483,7 @@
      "effects": {
       "press": -5
      },
-     "reaction": "It's started knocking. From under the pond. In a pattern. Linda says it's Morse. It says 'OI'.",
+     "reaction": "It's started knocking. From under the pond. In a pattern. Ms Drawers says it's Morse. It says 'OI'.",
      "then": [
       [
        "tc2n",
@@ -497,9 +497,9 @@
   },
   {
    "id": "tc2",
-   "who": "linda",
+   "who": "drawers",
    "story": "capsule",
-   "text": "Inside the capsule: a cassette, a slice of cheese, and a letter from the mayor of 1987. The mayor of 1987 was Randy. Read the letter?",
+   "text": "Filed under: Capsules, Opened. Inside: a cassette, a slice of cheese and a letter from the mayor of 1987. The mayor was Randy. Read the letter?",
    "options": {
     "right": {
      "label": "Yes, read it",
@@ -608,9 +608,9 @@
   },
   {
    "id": "tc5",
-   "who": "linda",
+   "who": "drawers",
    "story": "capsule",
-   "text": "It's tradition to bury a new capsule for the year 2065. What goes in? We have room for one thing. Randy has volunteered.",
+   "text": "Filed under: Capsules, New. Tradition says we bury one for 2065. We have room for one thing. Randy has volunteered. I have a spare drawer.",
    "options": {
     "right": {
      "label": "Bury Randy (briefly)",
@@ -847,9 +847,9 @@
   },
   {
    "id": "tl1",
-   "who": "coach",
+   "who": "bounce",
    "story": "talent",
-   "text": "Mayor! Bad Town's Got Talent! Tonight! You're the judge! Forty acts! Nine of them are Bev. Will you judge?",
+   "text": "MAYOR! BAD TOWN'S GOT TALENT! Tonight! You're the judge! Forty acts! Nine are Bev! One is me, bouncing! Will you judge?!",
    "options": {
     "right": {
      "label": "Yes, I'll judge",
@@ -1189,9 +1189,9 @@
   },
   {
    "id": "wx1",
-   "who": "steve",
+   "who": "cloudia",
    "story": "hiccups",
-   "text": "EMERGENCY. The whole town has the hiccups. All of it. At the same time. In rhythm. It's started a beat. Declare an emergency?",
+   "text": "BREAKING. The whole town has the hiccups. In rhythm. I've started thundering along. It's a bop. Declare an emergency?",
    "options": {
     "right": {
      "label": "Yes. Emergency.",
@@ -1735,9 +1735,9 @@
   },
   {
    "id": "wx5",
-   "who": "sal",
+   "who": "pinchy",
    "story": "ice",
-   "text": "EMERGENCY. The ice cream van is stuck playing its tune. At full volume. It's driving in circles. Round the town. It won't stop. Stop it?",
+   "text": "BREAKING NEWS FROM THE KITCHEN. The ice cream van is stuck playing its tune. At full volume. Driving in circles. I can't keep up sideways. Stop it?",
    "options": {
     "right": {
      "label": "Yes. Stop the van.",
@@ -1939,9 +1939,9 @@
   },
   {
    "id": "wx6b",
-   "who": "sal",
+   "who": "pinchy",
    "story": "melt",
-   "text": "Mayor. A river of fondue. Outside my restaurant. This is the greatest day of my life. Can I put tables on it?",
+   "text": "MAYOR! *clack clack* A river of fondue. Outside my restaurant. This is the greatest day of my life. Can I put tables on it?",
    "options": {
     "right": {
      "label": "Yes. Tables on the river.",
@@ -1950,7 +1950,7 @@
       "people": 5,
       "law": -5
      },
-     "reaction": "Sal's River Fondue is booked out for a year. The tyre is head chef. It floats.",
+     "reaction": "Pinchy's River Fondue is booked out for a year. The tyre is head chef. It floats.",
      "then": [
       [
        "wx6c",
@@ -1964,7 +1964,7 @@
       "people": -5,
       "business": -5
      },
-     "reaction": "Sal is serving it anyway. From a rowing boat. With a ladle. Nobody can stop him.",
+     "reaction": "Chef Pinchy is serving it anyway. From a rowing boat. With a ladle. Nobody can stop him.",
      "then": [
       [
        "wx6c",
@@ -2032,7 +2032,7 @@
    "id": "wlaw2",
    "who": "desk",
    "story": "law",
-   "text": "Draft law: all cats must wear little hats. Coach Dunk wrote it. Mr Whiskers has already filed an objection. Sign it?",
+   "text": "Draft law: all cats must wear little hats. Coach Bounce wrote it. Mr Whiskers has already filed an objection. Sign it?",
    "options": {
     "right": {
      "label": "Yes, sign it",
@@ -2214,9 +2214,9 @@
   },
   {
    "id": "wsk3",
-   "who": "linda",
+   "who": "drawers",
    "story": "sneak",
-   "text": "Linda's about to read the time capsule letter aloud. It mentions your school nickname. Pocket it while she looks for her glasses.",
+   "text": "Ms Drawers is about to read the time capsule letter aloud. It mentions your school nickname. Pocket it while she polishes her glasses.",
    "options": {
     "right": {
      "label": "Pocketed",
@@ -2316,9 +2316,9 @@
   },
   {
    "id": "ws_lp1",
-   "who": "linda",
+   "who": "drawers",
    "story": "lost",
-   "text": "The lost property office has started returning things to people who never lost them. Barb got a horse. Ask it to stop?",
+   "text": "Filed under: Property, Found. Lost property has started returning things to people who never lost them. Barb got a horse. Ask it to stop?",
    "options": {
     "right": {
      "label": "Yes, make it stop",
@@ -2411,7 +2411,7 @@
       "business": 10,
       "people": -10
      },
-     "reaction": "Bad Town Bucks are live. Sal's charging nine of them for soup. Nobody knows if that's a lot.",
+     "reaction": "Bad Town Bucks are live. Pinchy's charging nine of them for soup. Nobody knows if that's a lot.",
      "then": [
       [
        "ws_mt2",
@@ -2462,9 +2462,9 @@
   },
   {
    "id": "ws_ft1",
-   "who": "steve",
+   "who": "cloudia",
    "story": "fountain",
-   "text": "The fountain has started granting wishes. Actual wishes. Someone wished for a pony. Now there's a pony. Shut it off?",
+   "text": "BREAKING. The fountain grants wishes. Actual wishes. Someone wished for a pony. I wished to be a sunbeam. Nothing. (Drizzle.) Shut it off?",
    "options": {
     "right": {
      "label": "Yes, shut it off",
@@ -2547,7 +2547,7 @@
    "id": "ws_tw1",
    "who": "marge",
    "story": "weather",
-   "text": "Stormy Steve has quit. He's been replaced by a weathervane. A rooster. It's 100% accurate. It's also a rooster. Keep it?",
+   "text": "Cloudia has quit. She's been replaced by a weathervane. A rooster. It's 100% accurate. It's also a rooster. Keep it?",
    "options": {
     "right": {
      "label": "Yes. Keep the rooster.",
@@ -2556,7 +2556,7 @@
       "people": 5,
       "business": -5
      },
-     "reaction": "'Cock-a-doodle-sun.' Ratings are up. Steve has been seen outside the studio. Watching.",
+     "reaction": "'Cock-a-doodle-sun.' Ratings are up. Cloudia has been seen outside the studio. Watching.",
      "then": [
       [
        "ws_tw2",
@@ -2565,12 +2565,12 @@
      ]
     },
     "left": {
-     "label": "No. Bring back Steve.",
+     "label": "No. Bring back Cloudia.",
      "effects": {
       "press": -5,
       "people": 5
      },
-     "reaction": "Steve is back. He's furious. He's forecasting 'betrayal'. With a light breeze.",
+     "reaction": "Cloudia is back. She's furious. She's forecasting 'betrayal'. With a light thunderstorm.",
      "then": [
       [
        "ws_tw2n",
@@ -2582,9 +2582,9 @@
   },
   {
    "id": "ws_tw2",
-   "who": "steve",
+   "who": "cloudia",
    "story": "weather",
-   "text": "Mayor. I'd like a rematch. Me against the rooster. A forecast-off. Winner takes the weather. Allow it?",
+   "text": "Cloudia here. I'd like a rematch. Me against the rooster. A forecast-off. Winner takes the weather. I am the weather. Allow it?",
    "options": {
     "right": {
      "label": "Yes. Forecast-off.",
@@ -2592,7 +2592,7 @@
       "press": 15,
       "people": -5
      },
-     "reaction": "Steve predicted rain. The rooster predicted sun. It hailed. They've agreed to share. Nobody's happy."
+     "reaction": "Cloudia said rain. The rooster said sun. It hailed. They've agreed to share. Nobody's happy."
     },
     "left": {
      "label": "No. No rematches.",
@@ -2600,16 +2600,16 @@
       "press": -5,
       "people": -5
      },
-     "reaction": "Steve's predicting doom. It's only the second time he's been right. It rained. On him."
+     "reaction": "Cloudia's predicting doom. She's only been right twice. It rained. On everyone. On purpose."
     }
    },
    "followUp": true
   },
   {
    "id": "ws_mm1",
-   "who": "sal",
+   "who": "pinchy",
    "story": "mimesal",
-   "text": "Marcel the mime wants to open a restaurant. Invisible food. Invisible prices. Real bills. Grant the licence?",
+   "text": "Marcel the mime wants to open a restaurant. Invisible food. Invisible prices. Real bills. *suspicious clack* Grant the licence?",
    "options": {
     "right": {
      "label": "Yes, grant it",
@@ -2636,9 +2636,9 @@
   },
   {
    "id": "ws_mm2",
-   "who": "sal",
+   "who": "pinchy",
    "story": "mimesal",
-   "text": "Mayor! The invisible restaurant got three stars! THREE! I serve REAL TYRES and I have TWO. Ban invisible food?",
+   "text": "MAYOR! The invisible restaurant got three stars! THREE! I serve REAL TYRES and I have TWO! *furious clacking* Ban invisible food?",
    "options": {
     "right": {
      "label": "Yes. Ban invisible food.",
@@ -2646,7 +2646,7 @@
       "law": 5,
       "business": -5
      },
-     "reaction": "Banned. Marcel served one final invisible meal. Everyone wept. Silently. Sal ate it. Twice."
+     "reaction": "Banned. Marcel served one final invisible meal. Everyone wept. Silently. Chef Pinchy ate it. Twice."
     },
     "left": {
      "label": "No. Let him cook.",
@@ -2655,16 +2655,16 @@
       "people": 5,
       "law": -5
      },
-     "reaction": "Sal has gone invisible too. In protest. His tyres are now 'imagined'. Business is booming."
+     "reaction": "Chef Pinchy has gone invisible too. In protest. His tyres are now 'imagined'. Business is booming."
     }
    },
    "followUp": true
   },
   {
    "id": "ws_ow1",
-   "who": "linda",
+   "who": "drawers",
    "story": "owl",
-   "text": "An owl has moved into the library. It just stares. It's very wise-looking. Borrowing is down. Evict the owl?",
+   "text": "Filed under: Owls, Staring. An owl has moved into the library. It just stares. It's very wise-looking. Borrowing is down. Evict the owl?",
    "options": {
     "right": {
      "label": "Yes. Evict it.",
@@ -2721,9 +2721,9 @@
   },
   {
    "id": "ws_br1",
-   "who": "brayden",
+   "who": "finn",
    "story": "bike",
-   "text": "Big idea. Bad Town Bike Share. Forty bikes. App-controlled. Randy has volunteered to 'look after' them. Launch it?",
+   "text": "Big idea. Bad Town Bike Share. Forty bikes. App-controlled. Randy has volunteered to 'look after' them. Wait, what was I saying? Launch it?",
    "options": {
     "right": {
      "label": "Yes, launch it",
@@ -2743,7 +2743,7 @@
      "effects": {
       "people": 5
      },
-     "reaction": "Brayden's launched it anyway. One bike. It's his. You have to ask him. He says no."
+     "reaction": "Finn's launched it anyway. One bike. It's his. You have to ask him. He says no."
     }
    }
   },
@@ -2889,9 +2889,9 @@
   },
   {
    "id": "ws_dt1",
-   "who": "timmy",
+   "who": "pip",
    "story": "dinosaur",
-   "text": "I found a dinosaur bone in the park! It's very big. It's very old. Dr Nora says it's 'a bit chicken'. Can we dig for more?",
+   "text": "Dear Mayor. I found an egg in the park! It might be my cousin! Dr Nora says it's 'a potato'. Can we dig for more cousins? Love, Pip",
    "options": {
     "right": {
      "label": "Yes, dig!",
@@ -2899,7 +2899,7 @@
       "treasury": -5,
       "people": 5
      },
-     "reaction": "The whole town's digging. They've found forty bones. All chicken. Sal is very quiet.",
+     "reaction": "The whole town's digging. They've found forty bones. All chicken. Chef Pinchy is very quiet.",
      "then": [
       [
        "ws_dt2",
@@ -2912,7 +2912,7 @@
      "effects": {
       "people": -10
      },
-     "reaction": "Timmy has declared you 'an enemy of science'. On a poster. With crayon. It's everywhere."
+     "reaction": "Pip has declared you 'an enemy of science'. On a poster. With crayon. It's everywhere."
     }
    }
   },
@@ -3090,9 +3090,9 @@
   },
   {
    "id": "ws_sc1",
-   "who": "coach",
+   "who": "bounce",
    "story": "sports",
-   "text": "Mayor! Bad Town needs a sports team! I'm thinking... the Bad Town Geese! Gerald's agreed to be the mascot! Fund it?",
+   "text": "MAYOR! Bad Town needs a team! The Bad Town Geese! Gerald's the mascot! He's already bitten me! I'm FINE! (slow hiss) Fund it?!",
    "options": {
     "right": {
      "label": "Yes. Go Geese!",
@@ -3118,9 +3118,9 @@
   },
   {
    "id": "ws_sc2",
-   "who": "coach",
+   "who": "bounce",
    "story": "sports",
-   "text": "The Geese have lost nine games! The fans love it! They want an away kit! It's a bin bag! Randy designed it! Approve?",
+   "text": "MAYOR! The Geese have lost nine games! The fans love it! They want an away kit! It's a bin bag! Randy designed it! Approve?!",
    "options": {
     "right": {
      "label": "Yes. Bin bag kit.",
@@ -3267,9 +3267,9 @@
   },
   {
    "id": "ws_pg1",
-   "who": "linda",
+   "who": "drawers",
    "story": "pigeon2",
-   "text": "The pigeon from last week is back. It has a lawyer. The lawyer is a smaller pigeon. They want your stapler. Again. Hand it over?",
+   "text": "Filed under: Pigeons, Litigious. The pigeon is back. It has a lawyer. The lawyer is a smaller pigeon. They want your stapler. Hand it over?",
    "options": {
     "right": {
      "label": "Yes. Take it.",
@@ -3513,9 +3513,9 @@
   },
   {
    "id": "ws_bk1",
-   "who": "linda",
+   "who": "drawers",
    "story": "bookclub",
-   "text": "The ghost book club wants to meet in your office. At midnight. They're reading 'Leadership'. The cheese recommended it. Allow it?",
+   "text": "Filed under: Book Clubs, Spectral. The ghost book club wants your office at midnight. They're reading 'Leadership'. The cheese suggested it. Allow it?",
    "options": {
     "right": {
      "label": "Yes. Midnight meetings.",
@@ -3812,9 +3812,9 @@
   },
   {
    "id": "wcl2",
-   "who": "steve",
+   "who": "cloudia",
    "story": "carl2",
-   "text": "Stormy Steve. Big Carl wants me to forecast puddles. Nobody can do that. He's blowing his whistle at me. Make him stop?",
+   "text": "BREAKING. Big Carl wants me to forecast puddles. I make the puddles. He's blowing his whistle at me. I'm getting stormy. Make him stop?",
    "options": {
     "right": {
      "label": "Yes. Whistle down.",
@@ -3830,7 +3830,7 @@
       "press": 5,
       "business": -5
      },
-     "reaction": "Steve forecasts puddles. He's always wrong. Carl guards the wrong ones. Somehow it works."
+     "reaction": "Cloudia makes the puddles now, then forecasts them. Carl guards every one. Somehow it works."
     }
    },
    "followUp": true
@@ -3981,7 +3981,7 @@
      "effects": {
       "people": -5
      },
-     "reaction": "National news: 'BAD TOWN SCHOOL HARDEST IN THE COUNTRY'. Timmy got 'a hoot'. Hoot says that counts."
+     "reaction": "National news: 'BAD TOWN SCHOOL HARDEST IN THE COUNTRY'. Pip got 'a hoot'. Hoot says that counts."
     }
    },
    "followUp": true
@@ -4906,9 +4906,9 @@
   },
   {
    "id": "t2_3",
-   "who": "sal",
+   "who": "pinchy",
    "story": "disaster",
-   "text": "Mayor. My ice cream is in the electricity substation. Nora says melting ice cream plus electricity means a town-wide blackout. Leave it in?",
+   "text": "MAYOR! My ice cream is in the electricity substation. Don't ask how. I walked there sideways. Dr Nora says it's a blackout risk. Leave it?",
    "options": {
     "right": {
      "label": "Yes. Leave it.",
@@ -4923,7 +4923,7 @@
      "effects": {
       "law": 5
      },
-     "reaction": "Moved to the library freezer. Linda is shushing it."
+     "reaction": "Moved to the library freezer. Ms Drawers is shushing it."
     }
    },
    "day": 3,
@@ -5173,9 +5173,9 @@
   },
   {
    "id": "w2y1",
-   "who": "sal",
+   "who": "pinchy",
    "story": "salice",
-   "text": "Mayor. My restaurant's freezer has broken. In a heatwave. Can I store the fish in the town hall? Just the fish. And the tyres.",
+   "text": "MAYOR! My freezer's broken. In a heatwave. Can I store the fish in the town hall? Just the fish. And the tyres. None of them are relatives.",
    "options": {
     "right": {
      "label": "Yes. Store the fish.",
@@ -5183,14 +5183,14 @@
       "business": 5,
       "people": -5
      },
-     "reaction": "Your office smells of haddock. And rubber. Sal says it's a 'rich bouquet'."
+     "reaction": "Your office smells of haddock. And rubber. Chef Pinchy says it's a 'rich bouquet'."
     },
     "left": {
      "label": "No. Buy ice.",
      "effects": {
       "people": 5
      },
-     "reaction": "Sal has bought ice. From Gary. In crisp packets. It's melting very fast."
+     "reaction": "Chef Pinchy has bought ice. From Gary. In crisp packets. It's melting very fast."
     }
    }
   },
@@ -5220,9 +5220,9 @@
   },
   {
    "id": "w2y3",
-   "who": "linda",
+   "who": "drawers",
    "story": "iceread",
-   "text": "Mayor, the library's air conditioning is the only one working. Four hundred people are here. Nobody's reading. Can I make them read?",
+   "text": "Filed under: Heat, Unbearable. The library has the only working air conditioning. Four hundred people here. Nobody's reading. Can I make them read?",
    "options": {
     "right": {
      "label": "Yes. Make them read.",
@@ -5304,9 +5304,9 @@
   },
   {
    "id": "w2s1_2",
-   "who": "sal",
+   "who": "pinchy",
    "story": "garyheat",
-   "text": "Sal. Gary's back on. He's giving out free ice. As an apology. It's ruining my ice trade. Allow it?",
+   "text": "Chef Pinchy. Gary's back on. He's giving out free ice. As an apology. It's ruining my ice trade. *clack* Allow it?",
    "options": {
     "right": {
      "label": "Yes. Free ice.",
@@ -5314,7 +5314,7 @@
       "people": 5,
       "business": -5
      },
-     "reaction": "Queues round the block. Sal is selling ice to Gary's queue. Somehow.",
+     "reaction": "Queues round the block. Chef Pinchy is selling ice to Gary's queue. Somehow.",
      "then": [
       [
        "w2s1_3",
@@ -5388,7 +5388,7 @@
       "people": 5,
       "business": -5
      },
-     "reaction": "They stood side by side all evening, humming. Sal cried into the haddock.",
+     "reaction": "They stood side by side all evening, humming. Chef Pinchy cried into the haddock.",
      "set": [
       "gary_fridge"
      ]
@@ -5580,9 +5580,9 @@
   },
   {
    "id": "w2s3_2",
-   "who": "sal",
+   "who": "pinchy",
    "story": "chiprun",
-   "text": "Mayor. The seagulls are organised now. They have a leader. It's Lorraine. They want one chip per gull, per day. Deal?",
+   "text": "MAYOR! The seagulls are organised now. They have a leader. It's Lorraine. They want one chip per gull, per day. *nervous clack* Deal?",
    "options": {
     "right": {
      "label": "Yes. Chip tax.",
@@ -5590,7 +5590,7 @@
       "people": 5,
       "business": -5
      },
-     "reaction": "Peace on the seafront. Sal pays in chips. Lorraine collects personally.",
+     "reaction": "Peace on the seafront. Chef Pinchy pays in chips. Lorraine collects personally.",
      "then": [
       [
        "w2s3_3",
@@ -5820,9 +5820,9 @@
   },
   {
    "id": "tc2n",
-   "who": "linda",
+   "who": "drawers",
    "story": "capsule",
-   "text": "Linda. The time capsule is still knocking. Louder. In Morse. I've translated: 'OPEN ME OR I OPEN MYSELF'. Dig it up now?",
+   "text": "Filed under: Capsules, Knocking. The time capsule is knocking. Louder. In Morse. I've translated: 'OPEN ME OR I OPEN MYSELF'. Dig it up now?",
    "options": {
     "right": {
      "label": "Yes. Dig it up.",
@@ -5904,16 +5904,16 @@
   },
   {
    "id": "ws_tw2n",
-   "who": "steve",
+   "who": "cloudia",
    "story": "weather",
-   "text": "Stormy Steve. I'm back. Thank you. But the rooster's still on the roof. Crowing the forecast. People check it before me. Can I evict it?",
+   "text": "Cloudia. I'm back. Thank you. But the rooster's still on the roof. Crowing the forecast. People check it before me. Can I evict it?",
    "options": {
     "right": {
      "label": "Yes. Evict the rooster.",
      "effects": {
       "press": 5
      },
-     "reaction": "It's on the bakery now. Still right. Steve forecasts it 'sulking'."
+     "reaction": "It's on the bakery now. Still right. Cloudia forecasts it 'sulking'."
     },
     "left": {
      "label": "No. Share the weather.",
@@ -5921,23 +5921,23 @@
       "people": 5,
       "press": -5
      },
-     "reaction": "Rooster does mornings. Steve does evenings. Both are wrong on Tuesdays."
+     "reaction": "Rooster does mornings. Cloudia does evenings. Both are wrong on Tuesdays."
     }
    },
    "followUp": true
   },
   {
    "id": "ws_ow2e",
-   "who": "linda",
+   "who": "drawers",
    "story": "owl",
-   "text": "Linda. Since you evicted the owl, borrowing is up. But every returned book has 'hoo' written inside. Every one. Investigate?",
+   "text": "Filed under: Owls, Again. Since you evicted the owl, borrowing is up. But every returned book has 'hoo' written inside. Investigate?",
    "options": {
     "right": {
      "label": "Yes. Investigate.",
      "effects": {
       "law": 5
      },
-     "reaction": "It's the owl. It has a library card. Under 'Mr O. Wl'. Linda let it through."
+     "reaction": "It's the owl. It has a library card. Under 'Mr O. Wl'. Ms Drawers let it through."
     },
     "left": {
      "label": "No. Hoo cares.",
@@ -6105,7 +6105,7 @@
      "effects": {
       "people": 5
      },
-     "reaction": "His helper is Timmy. Timmy has a whistle. Carl is terrified of him."
+     "reaction": "His helper is Pip. Pip has a whistle. Carl is terrified of him."
     },
     "left": {
      "label": "No. Rest instead.",
@@ -6368,7 +6368,7 @@
      "effects": {
       "people": 10
      },
-     "reaction": "The whole town cheered. Gloria crossed the line on day two. Coach Dunk wept.",
+     "reaction": "The whole town cheered. Gloria crossed the line on day two. Coach Bounce wept.",
      "then": [
       [
        "w2sc5a",
@@ -6396,9 +6396,9 @@
   },
   {
    "id": "w2sc5a",
-   "who": "coach",
+   "who": "bounce",
    "story": "secret_gloria",
-   "text": "Mayor! Gloria won the Fun Run! Her prize is a medal! She'd prefer a cactus! Can we get her a cactus?",
+   "text": "MAYOR! Gloria won the Fun Run! Her prize is a medal! She'd prefer a cactus! I'm staying well away from the cactus! Can we get her one?!",
    "options": {
     "right": {
      "label": "Yes. Find a cactus.",
@@ -6519,7 +6519,7 @@
   },
   "high:people": {
    "title": "Made an Ice Cream Flavour",
-   "text": "The town loves you so much Sal named an ice cream after you. Mint and regret. It outsells you. It's mayor now."
+   "text": "The town loves you so much Chef Pinchy named an ice cream after you. Mint and regret. It outsells you. It's mayor now."
   },
   "high:business": {
    "title": "Air-Conditioned",

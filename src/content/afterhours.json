@@ -60,7 +60,7 @@
       "press": 5,
       "law": -5
      },
-     "reaction": "Tomorrow's potholes: Kevin II, Kevina and Steve. Nobody can bear to fill them."
+     "reaction": "Tomorrow's potholes: Kevin II, Kevina and Cloudia. Nobody can bear to fill them."
     },
     "left": {
      "label": "No. Just fill them.",
@@ -292,7 +292,7 @@
    "id": "ahl13",
    "who": "desk",
    "story": "ahlaw",
-   "text": "Draft law for tomorrow: the library stays open all night. Linda would like to know who'll run it. It's Linda. Pass it?",
+   "text": "Draft law for tomorrow: the library stays open all night. Ms Drawers would like to know who'll run it. It's Ms Drawers. Pass it?",
    "options": {
     "right": {
      "label": "Yes. Open all night.",
@@ -300,7 +300,7 @@
       "people": 5,
       "treasury": -5
      },
-     "reaction": "Four night readers and an owl. Linda has never been happier. Or more tired."
+     "reaction": "Four night readers and an owl. Ms Drawers has never been happier. Or more tired."
     },
     "left": {
      "label": "No. Normal hours.",
@@ -308,7 +308,7 @@
       "treasury": 5,
       "people": -5
      },
-     "reaction": "Linda has gone home. Hoot is reading through the window."
+     "reaction": "Ms Drawers has gone home. Hoot is reading through the window."
     }
    }
   },
@@ -348,7 +348,7 @@
       "people": 5,
       "law": -5
      },
-     "reaction": "Barb landed on the library instead. Linda shushed the helicopter."
+     "reaction": "Barb landed on the library instead. Ms Drawers shushed the helicopter."
     },
     "left": {
      "label": "No. It's flat.",
@@ -436,23 +436,23 @@
    "id": "ahl19",
    "who": "desk",
    "story": "ahlaw",
-   "text": "Draft law for tomorrow: forecasts must be wrong on purpose, so Steve can be right. Steve is in tears. Pass it?",
+   "text": "Draft law for tomorrow: forecasts must be wrong on purpose, so Cloudia can be right. Cloudia is in tears. Pass it?",
    "options": {
     "right": {
-     "label": "Yes. Help Steve.",
+     "label": "Yes. Help Cloudia.",
      "effects": {
       "press": 5,
       "law": -5
      },
-     "reaction": "Steve forecast rain to get sun. It rained. He's devastated. And right."
+     "reaction": "Cloudia forecast rain to get sun. It rained. She's devastated. And right."
     },
     "left": {
-     "label": "No. Let Steve be Steve.",
+     "label": "No. Let Cloudia be Cloudia.",
      "effects": {
       "law": 5,
       "press": -5
      },
-     "reaction": "Steve forecast sun. It snowed. Order is restored."
+     "reaction": "Cloudia forecast sun. It snowed. Order is restored."
     }
    }
   },
@@ -722,9 +722,9 @@
   },
   {
    "id": "ahp10",
-   "who": "linda",
+   "who": "drawers",
    "story": "ahproj",
-   "text": "Mayor, project for tomorrow: a book club for the whole town. The first book is the phone book. Approve?",
+   "text": "Filed under: Projects, Tomorrow. A book club for the whole town. The first book is the phone book. I've alphabetised it. Approve?",
    "options": {
     "right": {
      "label": "Yes. Book club.",
@@ -740,7 +740,7 @@
       "business": 5,
       "people": -5
      },
-     "reaction": "Linda has started the book club anyway. It's her and Hoot. Hoot likes the Ps."
+     "reaction": "Ms Drawers has started the book club anyway. It's her and Hoot. Hoot likes the Ps."
     }
    }
   },
@@ -794,9 +794,9 @@
   },
   {
    "id": "ahp13",
-   "who": "sal",
+   "who": "pinchy",
    "story": "ahproj",
-   "text": "Mayor. Project for tomorrow: my second restaurant. Tyres only. No food. A tyre restaurant. Approve?",
+   "text": "MAYOR! Project for tomorrow: my second restaurant. Tyres only. No food. A tyre restaurant. *clack* Approve?",
    "options": {
     "right": {
      "label": "Yes. Open it.",
@@ -812,15 +812,15 @@
       "business": -5,
       "law": 5
      },
-     "reaction": "Sal is serving tyres at the first restaurant now. Same thing, really."
+     "reaction": "Chef Pinchy is serving tyres at the first restaurant now. Same thing, really."
     }
    }
   },
   {
    "id": "ahp14",
-   "who": "coach",
+   "who": "bounce",
    "story": "ahproj",
-   "text": "Mayor! Project for tomorrow: a town fun run! Everyone! Even Reginald! He started yesterday! Approve?",
+   "text": "MAYOR! Project for tomorrow: a town fun run! Everyone! Even Reginald! He started yesterday! I'll roll alongside! Approve?!",
    "options": {
     "right": {
      "label": "Yes. Everyone runs.",
@@ -866,9 +866,9 @@
   },
   {
    "id": "ahp16",
-   "who": "brayden",
+   "who": "finn",
    "story": "ahproj",
-   "text": "Mayor! Project for tomorrow: the town app! It's a button. It says 'Bad Town'. That's all it does. Approve?",
+   "text": "Big idea! Project for tomorrow: the town app! It's a button. It says 'Bad Town'. That's all it does. I already forgot. Approve?",
    "options": {
     "right": {
      "label": "Yes. Launch it.",
@@ -884,15 +884,15 @@
       "treasury": 5,
       "business": -5
      },
-     "reaction": "Brayden has launched it anyway. Just on his phone. He presses it a lot."
+     "reaction": "Finn has launched it anyway. Just on his phone. He presses it a lot."
     }
    }
   },
   {
    "id": "ahp17",
-   "who": "timmy",
+   "who": "pip",
    "story": "ahproj",
-   "text": "Dear Mayor. Can tomorrow be volcano day? I built a volcano in the park. It's mostly vinegar. Approve?",
+   "text": "Dear Mayor. Can tomorrow be volcano day? I built a volcano in the park. I'm the lava. Approve? Love, Pip (not on fire)",
    "options": {
     "right": {
      "label": "Yes. Volcano day.",
@@ -900,7 +900,7 @@
       "people": 5,
       "law": -5
      },
-     "reaction": "It erupted at noon. Everything smells of vinegar. Timmy is a hero."
+     "reaction": "It erupted at noon. Everything smells of vinegar. Pip is a hero."
     },
     "left": {
      "label": "No volcanoes.",
@@ -908,7 +908,7 @@
       "law": 5,
       "people": -5
      },
-     "reaction": "Timmy erupted it anyway. In his bedroom. His mum has written to you."
+     "reaction": "Pip erupted it anyway. In his bedroom. His mum has written to you."
     }
    }
   },
@@ -962,9 +962,9 @@
   },
   {
    "id": "ahp20",
-   "who": "steve",
+   "who": "cloudia",
    "story": "ahproj",
-   "text": "Stormy Steve. Project for tomorrow: I deliver the forecast in person. On every doorstep. It'll take all day. Approve?",
+   "text": "Cloudia. Project for tomorrow: I deliver the forecast in person. On every doorstep. Some doorsteps will get wet. Approve?",
    "options": {
     "right": {
      "label": "Yes. Door to door.",
@@ -972,7 +972,7 @@
       "people": 5,
       "treasury": -5
      },
-     "reaction": "He told four hundred people it would rain. It was sunny. They were charmed."
+     "reaction": "She drizzled on four hundred doorsteps. It was sunny everywhere else. People were charmed."
     },
     "left": {
      "label": "No. Use the radio.",
@@ -980,7 +980,7 @@
       "people": -5,
       "treasury": 5
      },
-     "reaction": "Radio forecast: rain. It rained. Steve doesn't know how to feel."
+     "reaction": "Radio forecast: rain. It rained. Cloudia doesn't know how to feel."
     }
    }
   },
@@ -1877,9 +1877,9 @@
   },
   {
    "id": "ahr8",
-   "who": "linda",
+   "who": "drawers",
    "story": "ahriddle",
-   "text": "SEALED LAW: The Mending Act. Solve the riddle to enact it. I have one eye but cannot see. Linda uses me to fix the books. What am I?",
+   "text": "SEALED LAW: The Mending Act. Solve the riddle to enact it. I have one eye but cannot see. Ms Drawers uses me to fix the books. What am I?",
    "riddle": {
     "answers": [
      "needle",
@@ -1961,9 +1961,9 @@
   },
   {
    "id": "ahr11",
-   "who": "steve",
+   "who": "cloudia",
    "story": "ahriddle",
-   "text": "SEALED LAW: The Clock Tower Act. Solve the riddle to enact it. Stormy Steve asks: what has hands and a face, but can't clap or smile?",
+   "text": "SEALED LAW: The Clock Tower Act. Solve the riddle to enact it. Cloudia asks: what has hands and a face, but can't clap or smile?",
    "riddle": {
     "answers": [
      "clock",
@@ -2153,7 +2153,7 @@
      "effects": {
       "press": 10
      },
-     "reaction": "Tomorrow's front page: 'CLOUDY, PROBABLY'. Marge will be confused. Steve will be thrilled."
+     "reaction": "Tomorrow's front page: 'CLOUDY, PROBABLY'. Marge will be confused. Cloudia will be thrilled."
     },
     "left": {
      "label": "Caught",
