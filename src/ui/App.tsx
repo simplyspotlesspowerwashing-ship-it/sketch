@@ -709,7 +709,7 @@ function Home({ s, save, wait, onStart, onReview, onAfter, afterState, onBook }:
   return (
     <div class="home">
       <Meters s={s} preview={null} />
-      <div class={`home-town tone-${sky.tone}`}><Town s={{ day: s.day, approval, flags: s.flags, fresh: null }} clock={sky} /><TownStroll happy={done ? nights >= 4 : won} /><span class="sky-time">{sky.day ? '☀️' : '🌙'} {sky.label}</span></div>
+      <div class={`home-town tone-${sky.tone}`}><Town s={{ day: s.day, approval, flags: s.flags, fresh: null }} clock={sky} /><TownStroll happy={done ? nights >= 4 : won} /></div>
       <div class="home-card">
         <small class="home-kicker">{pack.theme.name} · {done ? 'week complete' : `${DAY_NAMES[s.day - 1]} done`}</small>
         <h2 class="home-title">{done ? `Re-elected ${nights} of 7 nights` : won ? `Re-elected with ${vote}%` : 'Thrown out. Back tomorrow.'}</h2>

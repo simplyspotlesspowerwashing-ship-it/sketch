@@ -1,6 +1,6 @@
 // The home screen's sky follows real US Eastern time: the sun rises and sets at that date's actual sunrise and sunset
 // (worked out for New York, 40.7°N 74°W), dawn and dusk glow, and after dark there's a moon and stars.
-export interface SkyClock { day: boolean; tone: 'night' | 'dawn' | 'day' | 'dusk'; sky: string | null; sunX: number; sunY: number; moonX: number; moonY: number; label: string }
+export interface SkyClock { day: boolean; tone: 'night' | 'dawn' | 'day' | 'dusk'; sky: string | null; sunX: number; sunY: number; moonX: number; moonY: number }
 
 const LAT = 40.7, LON = -74;
 const rad = (d: number) => (d * Math.PI) / 180;
@@ -24,7 +24,6 @@ export function sunTimes(doy: number, dst: boolean) {
   return { rise: noon - ha / 15, set: noon + ha / 15 };
 }
 
-const fmt = (h: number) => { const hh = Math.floor(h), mm = Math.round((h - hh) * 60); const t = hh % 12 || 12; return `${t}:${String(mm % 60).padStart(2, '0')}${hh < 12 ? 'am' : 'pm'}`; };
 
 export function skyNow(now = new Date()): SkyClock {
   const { h, doy, dst } = eastern(now);
@@ -36,5 +35,5 @@ export function skyNow(now = new Date()): SkyClock {
   // the sun climbs an arc from the left horizon to the right; the moon does the same through the night
   const p = day ? (h - rise) / (set - rise) : (((h - set + 24) % 24) / (24 - (set - rise)));
   const arcX = 30 + p * 340, arcY = 92 - Math.sin(p * Math.PI) * 68;
-  return { day, tone, sky, sunX: arcX, sunY: arcY, moonX: arcX, moonY: arcY, label: day ? `Sunset ${fmt(set)} ET` : `Sunrise ${fmt(rise)} ET` };
+  return { day, tone, sky, sunX: arcX, sunY: arcY, moonX: arcX, moonY: arcY };
 }
