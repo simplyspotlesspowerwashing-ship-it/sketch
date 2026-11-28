@@ -309,7 +309,7 @@ function DayReview({ s, streak, fresh, have, onNext, onSkip, onAfter, after, nex
   return (
     <div class="review dayend">
       <div class="bugle"><div class="masthead"><span>THE BUGLE</span><small>{DAY_NAMES[s.day - 1]} night</small></div>
-        <div class="poll-row"><span class="bigpoll">{vote}%</span><span><b class={`verdict-tag ${won ? 'won' : 'lost'}`}>{verdict}</b><small>{twist ? 'The story went somewhere you couldn\'t come back from. Not tonight, anyway.' : disaster ? 'One wrong answer. It was in the small print.' : early ? 'You were gone before the polls even opened.' : randy ? 'Randy counted the votes himself. He says you won.' : `${won ? 'The town felt calm enough.' : 'The town felt lopsided.'} You need ${TUNING.vote.pass}%.${parts.goals ? ` Goals met: +${parts.goals}%.` : ''}`}</small></span></div>
+        <div class="poll-row"><span class="bigpoll">{vote}%</span><span><b class={`verdict-tag ${won ? 'won' : 'lost'}`}>{verdict}</b><small>{twist ? 'The story went somewhere you couldn\'t come back from. Not tonight, anyway.' : disaster ? 'One wrong answer. It was in the small print.' : early ? 'You were gone before the polls even opened.' : randy ? 'Randy counted the votes himself. He says you won.' : `${vote >= 70 ? 'A landslide. The town is calm.' : vote >= 60 ? 'Comfortable. The town held together.' : 'Scraped in. The town was wobbly, but nobody hit rock bottom.'}${parts.goals ? ` Goals met: +${parts.goals}%.` : ''}`}</small></span></div>
         <p class="streakline">{won ? (streak > 0 ? `🔥 Re-elected ${streak} night${streak > 1 ? 's' : ''} in a row` : 'Re-elected.') : `Back tomorrow, fresh start. ${out ? 'And you got an ending out of it:' : 'And a story for the Scrapbook.'}`}</p>
       </div>
       {out && <EndingPrize k={out} isNew={fresh.includes(out)} have={have} why={endingWhy(out, s)} />}
@@ -345,7 +345,7 @@ interface Deed { id: string; name: string; how: string; test: (s: State, save: S
 const DEEDS: Deed[] = [
   { id: 'firstWin', name: 'Re-elected', how: 'Win a night\'s vote', test: (s) => s.won.some((w, i) => w && mine(s, i)) },
   { id: 'landslide', name: 'Landslide', how: 'Win a night with 70% or more', test: (s) => s.polls.some((v, i) => s.won[i] && v >= 70 && mine(s, i)) },
-  { id: 'whisker', name: 'By a Whisker', how: 'Win a night with exactly 50%', test: (s) => s.polls.some((v, i) => s.won[i] && v === TUNING.vote.pass && mine(s, i)) },
+  { id: 'whisker', name: 'By a Whisker', how: 'Get re-elected with 52% or less', test: (s) => s.polls.some((v, i) => s.won[i] && v <= TUNING.vote.pass + 2 && mine(s, i)) },
   { id: 'comeback', name: 'Comeback Kid', how: 'Win the night after losing one', test: (s) => s.won.some((w, i) => i > 0 && w && !s.won[i - 1] && mine(s, i) && mine(s, i - 1)) },
   { id: 'streak7', name: 'Seven in a Row', how: 'Get re-elected seven nights running', test: (_s, save) => save.streak.best >= 7 },
   { id: 'unsinkable', name: 'Unsinkable', how: 'Win all seven nights of a week', test: (s) => !!s.result && s.won.length === 7 && s.won.every(Boolean) },
@@ -492,7 +492,7 @@ function endingWhy(k: string, s: State, pk: Pack = pack): string {
   if (kind === 'high') return `You let ${THE[rest]} climb all the way to 100. Once ${shortName(LEADER[rest as GroupId]!)} had that much power, they didn't need a mayor.`;
   if (kind === 'out' || kind === 'outw') {
     const g = rest.split('_')[0]!;
-    return `Tonight's vote: ${s.polls[s.day - 1] ?? 0}%. You needed ${TUNING.vote.pass}%. ${THE[g]![0]!.toUpperCase()}${THE[g]!.slice(1)} liked you least, ending the day at ${s.meters[g as MeterId]}. Keep every group near the middle and the votes follow.`;
+    return `You let ${THE[g]} fall all the way to 0, so they voted you out on the spot. ${shortName(LEADER[g as GroupId]!)} counted the votes personally.`;
   }
   const w = [...s.swipes].reverse().find((x) => { const c = pk.cards.find((y) => y.id === x.cardId); return c?.options[x.dir]?.ending === base; });
   const c = w && pk.cards.find((y) => y.id === w.cardId);
@@ -666,7 +666,7 @@ function Opening({ onDone }: { onDone: (p: Profile) => void }) {
       <p>Drag the card right to approve, left to reject (or tap the buttons). Drag part-way and a dot shows who will be affected. Not which way. That's up to you to work out.</p>
       <p>Twice a day you can say <b>Not now</b>: the card comes back a few cards later, when you might be ready for it.</p>
       <p>Keep every group calm: inside the striped box on each bar. The calmer the town stays all day, the more votes you get tonight. Every mayor gets the same problems, so you'll see how many made the same call.</p>
-      <p><b>Every night is an election.</b> Keep everyone calm and you'll get your 50%. Lose, and you're back the next morning with a story for the Scrapbook.</p>
+      <p><b>Every night is an election.</b> Get through the day without anyone hitting rock bottom and the town re-elects you. The calmer they are, the bigger the landslide. Let a group fall to zero and they throw you out on the spot, with a story for the Scrapbook.</p>
       <p>Each week has a theme, three goals (the ★ at the top) and one long story. Follow it far enough and things get strange.</p>
       <p><b>Read the cards.</b> Once a day, one answer is a disaster.</p>
     </div>,

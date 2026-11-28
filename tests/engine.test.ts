@@ -203,16 +203,31 @@ describe('every night is a re-election', () => {
     const s = play(start(), TUNING.cardsPerDay);
     expect(nightVote(s, 1)).toBe(Math.round(Math.min(TUNING.vote.max, Math.max(TUNING.vote.min, TUNING.vote.base + TUNING.vote.perPoint * dayScore(s, 1).total + TUNING.vote.objective * s.objectivesDone.length))));
   });
-  it('losing the vote earns a voted-out ending, blamed on the least happy group, and a fresh start', () => {
+  it('nobody is voted out for a wobbly day: if no meter bottoms out, you are re-elected', () => {
     let s = play(start(), TUNING.cardsPerDay - 1);
     s = withMeters(s, { people: 22, business: 70, law: 30, press: 75, treasury: 20 });
     s = { ...s, swipes: s.swipes.map((w) => ({ ...w, after: { people: 22, business: 70, law: 30, press: 75, treasury: 20 } })) };
     s = swipe(s, steady(s));
     expect(s.phase).toBe('dayEnd');
-    expect(s.won).toEqual([false]);
-    expect(s.endings.at(-1)).toMatch(/^out(:[a-z]+(_[23])?|w:[a-z]+\/week1)$/);
-    s = reduce(s, { type: 'next' }, pack);
-    expect(Object.values(s.meters).every((v) => v === TUNING.recall.reset)).toBe(true);
+    expect(s.won).toEqual([true]);
+    expect(s.polls[0]).toBeGreaterThan(TUNING.vote.pass);
+    expect(s.endings).toEqual([]);
+  });
+  it('a group hitting zero throws you out on the spot; the page rotates so every voted-out ending can be collected', () => {
+    const got = new Set<string>();
+    for (let day = 1; day <= 7; day++) for (let r = 0; r < 3; r++) for (const g of ['people', 'business', 'law', 'press'] as const) {
+      let s: State = { ...start(), day, recalls: r };
+      s = withMeters(s, { [g]: 1 });
+      const c = findCard(pack, s.current!);
+      const dir = (Object.keys(c.options) as Dir[]).find((d) => (c.options[d]!.effects[g] ?? 0) < 0 && !c.options[d]!.ending);
+      if (!dir) continue;
+      s = reduce(s, { type: 'swipe', dir }, pack);
+      expect(s.phase, `${g} day ${day}`).toBe('recalled');
+      got.add(s.endings.at(-1)!);
+      if (day < 7) { s = reduce(reduce(s, { type: 'next' }, pack), { type: 'next' }, pack); expect(Object.values(s.meters).every((v) => v === TUNING.recall.reset), `${g} day ${day} reset`).toBe(true); }
+    }
+    // the day's first card only lowers the People: all five of their pages turn up across days and recalls
+    expect([...got].filter((k) => k.includes('people')).sort()).toEqual(['low:people/week1', 'out:people', 'out:people_2', 'out:people_3', 'outw:people/week1']);
   });
   it('rare endings: some saga choices end the day on the spot with a Scrapbook ending', () => {
     const rare = pack.cards.flatMap((c) => Object.entries(c.options).filter(([, o]) => o!.ending).map(([d, o]) => [c.id, d, o!.ending!] as const));

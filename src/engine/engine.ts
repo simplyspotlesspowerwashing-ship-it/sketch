@@ -2,7 +2,7 @@
 //   reduce(state, action, pack, rng) -> new state
 // Each day is a run of cards. A choice can schedule follow-up cards a few cards later; that is how
 // stories build. Pinned day cards are the same for every mayor; the rest depend on your own story.
-import { nightVote, weakest } from './election.ts';
+import { nightVote } from './election.ts';
 import { seededRng, shuffled } from './rng.ts';
 import { TUNING } from './tuning.ts';
 import { DIRS, GROUPS, METERS } from './types.ts';
@@ -131,16 +131,12 @@ function secretCheck(s: State, pack: Pack, card: Card, dir: Dir) {
 function endDay(s: State, pack: Pack) {
   s.current = null;
   s.phase = 'dayEnd';
-  const vote = nightVote(s);
+  // nobody is voted out for no reason: if you got through the day (no meter bottomed out, no disaster or rare ending),
+  // the town re-elects you. The vote still shows how comfortably.
   const early = s.recalledDays.includes(s.day);
-  const won = !early && vote >= TUNING.vote.pass;
-  s.polls.push(vote);
+  const won = !early;
+  s.polls.push(won ? Math.max(nightVote(s), TUNING.vote.pass + 1) : nightVote(s));
   s.won.push(won);
-  // voted out: blamed on the least happy group. Even nights: this week's own ending; odd nights: one of three general ones.
-  if (!early && !won) {
-    const g = weakest(s);
-    s.endings.push(s.day % 2 === 0 && pack.endings[`outw:${g}`] ? `outw:${g}/${pack.id}` : `out:${g}${['', '_2', '_3'][Math.floor((s.day - 1) / 2) % 3]}`);
-  }
   if (!won) s.flags.__reset = true;
 }
 
@@ -148,6 +144,17 @@ function finish(s: State) {
   s.result = { daysWon: s.won.filter(Boolean).length };
   s.current = null;
   s.phase = 'results';
+}
+
+/** When a group hits zero they throw you out, and the Scrapbook page changes from day to day: their recall ending,
+ *  this week's voted-out ending, or one of the three general voted-out endings. Too happy, or broke, is always the recall ending. */
+function lossEnding(s: State, pack: Pack, cause: string): string {
+  const [kind, g] = cause.split(':') as [string, string];
+  if (kind !== 'low' || g === 'treasury') return `${cause}/${pack.id}`;
+  const pick = (s.day - 1) % 3;
+  if (pick === 1 && pack.endings[`outw:${g}`]) return `outw:${g}/${pack.id}`;
+  if (pick === 2) return `out:${g}${['', '_2', '_3'][s.recalls % 3]}`;
+  return `${cause}/${pack.id}`;
 }
 
 /** A day ends on the spot: a group recalled you, or a choice led somewhere you can't come back from. */
@@ -243,7 +250,7 @@ export function reduce(state: State, action: Action, pack: Pack, rng: Rng = seed
       if (ch.ending) { endEarly(s, ch.ending); return s; }
       const cause = recallCause(s);
       // each week's recall endings are their own Scrapbook pages: 'low:people/week2'
-      if (cause) { endEarly(s, `${cause}/${pack.id}`); return s; }
+      if (cause) { endEarly(s, lossEnding(s, pack, cause)); return s; }
       s.cardInDay += 1;
       if (s.cardInDay >= TUNING.cardsPerDay) endDay(s, pack);
       else startCard(s, pack, rng);
