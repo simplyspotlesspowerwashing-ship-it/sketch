@@ -37,7 +37,9 @@ export function migrate(raw: unknown): Save {
   if (typeof s.schema !== 'number' || s.schema > SCHEMA || typeof s.playerSeed !== 'string') return fresh();
   // schema 1 is the first; fields added later (scrapbook, career, deeds) default from fresh().
   const f = fresh();
-  return { ...f, ...s, career: { ...f.career, ...s.career }, streak: { ...f.streak, ...s.streak }, schema: SCHEMA };
+  // After Hours no longer has endings: its old disasters (trap:ah_*) leave the Scrapbook
+  const scrapbook = (s.scrapbook ?? []).filter((k) => !k.startsWith('trap:ah_'));
+  return { ...f, ...s, scrapbook, career: { ...f.career, ...s.career }, streak: { ...f.streak, ...s.streak }, schema: SCHEMA };
 }
 
 export function loadSave(): Save {

@@ -69,6 +69,8 @@ export interface Pack {
   cliffhangers: string[];
   /** The week's secret character: make every decision in `steps` (each on a card everyone sees) and `start` arrives. */
   secret?: Secret;
+  /** No endings (After Hours): nothing can recall you; meters stop just above the red line and below 100. */
+  safe?: boolean;
 }
 
 /** A chain of specific decisions across the week. Miss one, or let Randy play that day, and the secret stays hidden until next time. */

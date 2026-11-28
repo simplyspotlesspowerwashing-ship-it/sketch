@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { PACKS, SIMULATED_CROWD, packFor, packForWeek, weekIdFor } from '../content/index.ts';
 import { COMMON_ENDINGS, OUT_ORDER, RECALL_ORDER } from '../content/endings.ts';
 import { RANDY_SAYS } from '../content/randy.ts';
-import { AFTER_HOURS_CARDS, AH_CARDS, AH_ENDINGS, afterHoursPack, overnightFrom, solves } from '../content/afterHours.ts';
+import { AFTER_HOURS_CARDS, AH_CARDS, afterHoursPack, overnightFrom, solves } from '../content/afterHours.ts';
 import { voteParts } from '../engine/election.ts';
 import { canDefer, coverMissedDays, findCard, newTerm, reduce } from '../engine/engine.ts';
 import { TUNING } from '../engine/tuning.ts';
@@ -335,9 +335,9 @@ function DayReview({ s, streak, fresh, have, onNext, onSkip, onAfter, onHome, af
 /** Every rare ending across all weeks, in week order. */
 const RARE_ORDER = PACKS.flatMap((p) => Object.keys(p.endings).filter((k) => k.startsWith('rare:')).map((k) => [k, p.theme.name] as const));
 /** Every daily disaster across all weeks. */
-const TRAP_ORDER = [...PACKS.flatMap((p) => Object.keys(p.endings).filter((k) => k.startsWith('trap:')).map((k) => [k, p.theme.name] as const)), ...Object.keys(AH_ENDINGS).map((k) => [k, 'After Hours'] as const)];
+const TRAP_ORDER = [...PACKS.flatMap((p) => Object.keys(p.endings).filter((k) => k.startsWith('trap:')).map((k) => [k, p.theme.name] as const))];
 /** Recall endings are per week ('low:people/week2'); the rest are unique keys. */
-const endingText = (k: string) => { const [base, wk] = k.split('/'); const from = PACKS.find((p) => p.id === wk); return (from ?? pack).endings[base!] ?? COMMON_ENDINGS[base!] ?? PACKS.find((p) => p.endings[base!])?.endings[base!] ?? AH_ENDINGS[base!] ?? { title: 'An ending', text: '' }; };
+const endingText = (k: string) => { const [base, wk] = k.split('/'); const from = PACKS.find((p) => p.id === wk); return (from ?? pack).endings[base!] ?? COMMON_ENDINGS[base!] ?? PACKS.find((p) => p.endings[base!])?.endings[base!] ?? { title: 'An ending', text: '' }; };
 /** Every recall ending, per week. */
 const RECALL_KEYS = PACKS.flatMap((p) => RECALL_ORDER.map((k) => [`${k}/${p.id}`, p.theme.name] as const));
 /** Every voted-out ending: the general ones, then each week's own. */
@@ -447,36 +447,31 @@ function RiddleCard({ card, onResult }: { card: Card; onResult: (d: Dir) => void
   );
 }
 
-/** Ten more cards, once a night: laws and projects for tomorrow, late visits, one disaster. The net change carries into tomorrow. */
-function AfterHours({ round, start, carry, had, have, onEndings, onCarry, onClose }: { round: number; start: Record<MeterId, number>; carry: boolean; had: string[]; have: number; onEndings: (ks: string[]) => void; onCarry: (e: Partial<Record<MeterId, number>>) => void; onClose: () => void }) {
+/** Ten more cards, once a night: draft laws, projects for tomorrow, sealed laws (riddles) and a sneak mission. No endings. The net change carries into tomorrow. */
+function AfterHours({ round, start, carry, onCarry, onClose }: { round: number; start: Record<MeterId, number>; carry: boolean; onCarry: (e: Partial<Record<MeterId, number>>) => void; onClose: () => void }) {
   const ah = useMemo(() => afterHoursPack(pack, round), [round]);
-  const [known] = useState(() => [...had]); // the Scrapbook as it was when the round began
   const [s, setS] = useState<State>(() => ({ ...newTerm(`after#${round}`, `ah${round}`, ah), meters: { ...start } }));
   const [reveal, setReveal] = useState<RevealData | null>(null);
   const [preview, setPreview] = useState<Dir | null>(null);
-  const done = s.phase !== 'recalled' && (s.phase === 'dayEnd' || s.cardInDay >= AFTER_HOURS_CARDS);
+  const done = s.phase === 'dayEnd' || s.cardInDay >= AFTER_HOURS_CARDS;
   const card = s.phase === 'card' && !done && s.current ? findCard(ah, s.current) : null;
   const shift = useMemo(() => overnightFrom(start, s.meters), [done]);
   useEffect(() => { if (done && carry) onCarry(shift); }, [done]);
   const swipe = (dir: Dir) => {
     const c = findCard(ah, s.current!);
     const next = reduce(s, { type: 'swipe', dir }, ah);
-    // only a recall or a disaster counts here; the round running out of cards is not a vote
-    if (next.phase === 'recalled') onEndings(next.endings.filter((k) => !s.endings.includes(k)));
     setS(next); setPreview(null);
     if (c.who === 'gerald') sfx('honk');
-    setReveal({ key: Date.now(), card: c, dir, before: s.meters, after: next.meters, pct: crowdFor(c.id, dir), recalled: next.phase === 'recalled', goals: [] });
+    setReveal({ key: Date.now(), card: c, dir, before: s.meters, after: next.meters, pct: crowdFor(c.id, dir), recalled: false, goals: [] });
   };
-  const last = s.endings[s.endings.length - 1];
   const moved = METERS.filter((m) => shift[m]);
-  /** What tomorrow actually starts on (the engine clamps to 10..90). */
-  const tomorrow = Object.fromEntries(METERS.map((m) => [m, shift[m] ? Math.min(90, Math.max(10, start[m] + shift[m]!)) : start[m]])) as Record<MeterId, number>;
+  /** What tomorrow actually starts on (the engine keeps it between just above the red line and 90). */
+  const tomorrow = Object.fromEntries(METERS.map((m) => [m, shift[m] ? Math.min(90, Math.max(TUNING.recall.floor + 5, start[m] + shift[m]!)) : start[m]])) as Record<MeterId, number>;
   return (
     <div class="afterhours">
-      <div class="ah-head"><b>🌙 After Hours</b><span>{done || s.phase === 'recalled' ? 'Done for tonight' : `Card ${s.cardInDay + 1} of ${AFTER_HOURS_CARDS}`} · {carry ? "tonight's laws and plans shape tomorrow" : 'the week is over: endings still count'}</span></div>
+      <div class="ah-head"><b>🌙 After Hours</b><span>{done ? 'Done for tonight' : `Card ${s.cardInDay + 1} of ${AFTER_HOURS_CARDS}`} · {carry ? "tonight's laws and plans shape tomorrow" : 'the week is over: just for fun'}</span></div>
       <Meters s={done && carry && !reveal ? { ...s, meters: tomorrow } : s} preview={card && preview ? card.options[preview] ?? null : null} />
       {reveal ? <ImpactReveal key={reveal.key} r={reveal} onDone={() => setReveal(null)} />
-        : s.phase === 'recalled' && last ? <div class="panel recall"><p class="prize-loss">That's the night over. {carry ? 'Nothing from After Hours carries: tomorrow starts where tonight ended.' : ''}</p><EndingPrize k={last} isNew={!known.includes(last)} have={have} why={endingWhy(last, s, ah)} /><div class="dayend-btns"><button class="btn primary" onClick={onClose}>Back</button></div></div>
         : done ? <div class="panel ah-done"><h2 class="display">Last orders.</h2>
           {carry ? <><p>Tomorrow starts like this{moved.length ? ':' : '. Nothing moved overall.'}</p>{moved.length > 0 && <ul class="levels">{moved.map((m) => <li key={m}>{METER_NAME[m]}: {start[m]} → {tomorrow[m]}</li>)}</ul>}<small class="ah-cap">Tonight's vote is already counted.</small></>
             : <p>The week is over, so nothing carries. Your Scrapbook remembers.</p>}
@@ -871,13 +866,6 @@ export function App() {
     setReveal({ key: Date.now(), card, dir, before: s.meters, after: next.meters, pct: crowd[card.id]?.[dir], recalled: next.phase === 'recalled', goals: next.objectivesDone.filter((g) => !s.objectivesDone.includes(g)).map((g) => pack.objectives.find((o) => o.id === g)?.text ?? g) });
   };
 
-  /** After Hours: endings go in the Scrapbook straight away; each round moves the disaster rotation on. */
-  const afterEndings = (ks: string[]) => {
-    const add = ks.filter((k) => !save.scrapbook.includes(k));
-    if (!add.length) return;
-    const sv = { ...save, scrapbook: [...save.scrapbook, ...add], state: s };
-    setSave(sv); writeSave(sv); setFresh((f) => ({ ...f, endings: [...f.endings, ...add] }));
-  };
   const nightKey = `${s.weekId}:${s.day}`;
   /** After Hours: Days 1-6, only after a night you won, once a night. */
   const afterAllowed = s.phase === 'dayEnd' && s.day < 7 && !!s.won[s.day - 1] && !s.daveDays.includes(s.day);
@@ -945,7 +933,7 @@ export function App() {
       </header>
       <div class="layout">
         <main class="main">
-          {after !== null && <AfterHours key={after} round={after} start={afterStart} carry={afterCarry} had={save.scrapbook} have={save.scrapbook.length} onEndings={afterEndings} onCarry={carryOver} onClose={() => { setAfter(null); sfx('paper'); }} />}
+          {after !== null && <AfterHours key={after} round={after} start={afterStart} carry={afterCarry} onCarry={carryOver} onClose={() => { setAfter(null); sfx('paper'); }} />}
           {notice && <div class="notice" role="status"><span>{notice}</span><button class="btn" onClick={() => setNotice(null)}>OK</button></div>}
           {after === null && atHome && <Home s={s} save={save} wait={(s.phase === 'results' ? !open : !open && s.day < 7) ? waitText(s.phase === 'results' ? 'Next week' : (DAY_NAMES[s.day] ?? 'Tomorrow')) : null}
             onStart={s.phase === 'results' ? newWeek : advance} onReview={leaveHome} onAfter={afterOpen ? startAfter : null} afterState={afterState} onBook={() => { setOverlay('book'); sfx('paper'); }} />}

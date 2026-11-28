@@ -247,8 +247,9 @@ export function reduce(state: State, action: Action, pack: Pack, rng: Rng = seed
       s.swipes.push({ day: s.day, cardId: card.id, dir: action.dir, before, after: { ...s.meters } });
       secretCheck(s, pack, card, action.dir);
       for (const o of pack.objectives) if (!s.objectivesDone.includes(o.id) && holds(s, o.when)) s.objectivesDone.push(o.id);
-      if (ch.ending) { endEarly(s, ch.ending); return s; }
-      const cause = recallCause(s);
+      if (pack.safe) for (const k of METERS) s.meters[k] = clamp(s.meters[k], TUNING.recall.floor + 1, 99);
+      else if (ch.ending) { endEarly(s, ch.ending); return s; }
+      const cause = pack.safe ? null : recallCause(s);
       // each week's recall endings are their own Scrapbook pages: 'low:people/week2'
       if (cause) { endEarly(s, lossEnding(s, pack, cause)); return s; }
       if (!card.bonus) s.cardInDay += 1; // a secret character's story is extra: it doesn't use up the day's cards

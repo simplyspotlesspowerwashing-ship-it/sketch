@@ -7,6 +7,8 @@ import { autoplay, coverMissedDays, dayDeck, findCard, legalActions, newTerm, op
 import { TUNING } from '../src/engine/tuning.ts';
 import { cardPoints, dayScore, meterPoints, steady as townSteady, tierOf } from '../src/engine/score.ts';
 import type { Action, Dir, MeterId, State } from '../src/engine/types.ts';
+import { METERS } from '../src/engine/types.ts';
+import { migrate } from '../src/ui/platform.ts';
 
 const start = (seed = 'p1') => newTerm('week1', seed, pack);
 const swipe = (s: State, dir: Dir) => reduce(s, { type: 'swipe', dir }, pack);
@@ -354,37 +356,53 @@ describe('content', () => {
 });
 
 describe('after hours', () => {
-  it('its own cards: 3 laws, 3 projects, 3 visits and 1 disaster a round; no daily cards; a week never repeats; every disaster cycles', async () => {
-    const { afterHoursPack, afterHoursCards, AH_TRAPS, AH_CARDS, AH_ENDINGS, AFTER_HOURS_CARDS } = await import('../src/content/afterHours.ts');
+  it('its own cards, all proactive: 3 laws, 3 projects, 3 riddles and 1 sneak a round; no daily cards; no endings; a week never repeats', async () => {
+    const { afterHoursPack, afterHoursCards, AH_CARDS, AFTER_HOURS_CARDS } = await import('../src/content/afterHours.ts');
     const daily = new Set(PACKS.flatMap((p) => p.cards.map((c) => c.id)));
-    for (const c of AH_CARDS) expect(daily.has(c.id), c.id).toBe(false);
-    for (const t of AH_TRAPS) {
-      const fatal = Object.values(t.options).filter((o) => o!.ending);
-      expect(fatal, t.id).toHaveLength(1);
-      expect(AH_ENDINGS[fatal[0]!.ending!], t.id).toBeDefined();
+    for (const c of AH_CARDS) {
+      expect(daily.has(c.id), c.id).toBe(false);
+      expect(['ahlaw', 'ahproj', 'ahriddle', 'ahsneak'], c.id).toContain(c.story);
+      for (const o of Object.values(c.options)) expect(o!.ending, c.id).toBeUndefined();
     }
-    const seenTraps = new Set<string>();
     const week: string[] = [];
     for (let round = 0; round < 14; round++) {
       const cards = afterHoursCards(round);
       expect(cards).toHaveLength(AFTER_HOURS_CARDS);
       const by = (st: string) => cards.filter((c) => c.story === st).length;
-      expect([by('ahlaw'), by('ahproj'), by('ahvisit'), by('ahriddle'), by('ahsneak'), by('ahtrap')], `round ${round}`).toEqual([2, 2, 2, 2, 1, 1]);
-      if (round < 7) week.push(...cards.map((c) => c.id));
+      expect([by('ahlaw'), by('ahproj'), by('ahriddle'), by('ahsneak')], `round ${round}`).toEqual([3, 3, 3, 1]);
+      if (round < 6) week.push(...cards.map((c) => c.id));
       // played through: exactly these ten, in order
       const ah = afterHoursPack(pack, round);
+      expect(Object.keys(ah.endings)).toHaveLength(0);
       let s = newTerm(`after#${round}`, 'ah', ah);
       const shown: string[] = [];
       for (let i = 0; i < AFTER_HOURS_CARDS && s.phase === 'card'; i++) { shown.push(s.current!); s = reduce(s, { type: 'swipe', dir: steadyIn(ah, s) }, ah); }
       expect(shown).toEqual(cards.map((c) => c.id));
-      seenTraps.add(cards.find((c) => c.story === 'ahtrap')!.id);
     }
-    expect(new Set(week).size, 'no repeats in a week').toBe(week.length);
-    expect(seenTraps.size).toBe(AH_TRAPS.length);
+    expect(new Set(week).size, 'no repeats across the six nights of a week').toBe(week.length);
+  });
+  it('can never end the round: the worst answers stop meters just above the red line', async () => {
+    const { afterHoursPack, AFTER_HOURS_CARDS } = await import('../src/content/afterHours.ts');
+    for (let round = 0; round < 7; round++) {
+      for (const target of METERS) {
+        const ah = afterHoursPack(pack, round);
+        let s: State = { ...newTerm(`after#${round}`, 'ah', ah), meters: { people: 18, business: 18, law: 18, press: 18, treasury: 18 } };
+        for (let i = 0; i < AFTER_HOURS_CARDS; i++) {
+          expect(s.phase, `round ${round} ${target} card ${i}`).toBe('card');
+          const c = findCard(ah, s.current!);
+          // always pick whatever hurts this meter most
+          const dir = (Object.keys(c.options) as Dir[]).sort((x, y) => (c.options[x]!.effects[target] ?? 0) - (c.options[y]!.effects[target] ?? 0))[0]!;
+          s = reduce(s, { type: 'swipe', dir }, ah);
+          for (const m of METERS) expect(s.meters[m]).toBeGreaterThan(TUNING.recall.floor);
+        }
+        expect(s.endings).toEqual([]);
+        expect(s.recalls).toBe(0);
+      }
+    }
   });
   it('sealed laws: typed answers are forgiving about case and articles, and solving one boosts tomorrow', async () => {
     const { AH_RIDDLES, solves, afterHoursPack, afterHoursCards } = await import('../src/content/afterHours.ts');
-    expect(AH_RIDDLES).toHaveLength(14);
+    expect(AH_RIDDLES).toHaveLength(20);
     for (const r of AH_RIDDLES) {
       for (const a of r.riddle!.answers) { expect(solves(r, a), r.id).toBe(true); expect(solves(r, `  The ${a.toUpperCase()}!`), r.id).toBe(true); }
       expect(solves(r, 'banana'), r.id).toBe(false);
@@ -397,17 +415,6 @@ describe('after hours', () => {
     const before = { ...s.meters };
     s = reduce(s, { type: 'swipe', dir: 'right' }, ah);
     for (const [m, v] of Object.entries(riddle.options.right!.effects)) expect(s.meters[m as MeterId]).toBe(Math.min(100, before[m as MeterId] + v!));
-  });
-  it('the disaster answer ends the round with its ending', async () => {
-    const { afterHoursPack, afterHoursCards } = await import('../src/content/afterHours.ts');
-    const ah = afterHoursPack(pack, 0);
-    let s = newTerm('after#0', 'ah', ah);
-    const trap = afterHoursCards(0).find((c) => c.story === 'ahtrap')!;
-    while (s.current !== trap.id) s = reduce(s, { type: 'swipe', dir: steadyIn(ah, s) }, ah);
-    const dir = (Object.keys(trap.options) as Dir[]).find((d) => trap.options[d]!.ending)!;
-    s = reduce(s, { type: 'swipe', dir }, ah);
-    expect(s.phase).toBe('recalled');
-    expect(s.endings.at(-1)).toBe(trap.options[dir]!.ending);
   });
   it('carries the round\'s change into the next morning, only after a night you won', async () => {
     const { overnightFrom } = await import('../src/content/afterHours.ts');
@@ -483,5 +490,12 @@ describe('secret characters', () => {
     s = coverMissedDays(s, p, 5);
     expect(Object.keys(s.flags).some((f) => f.startsWith('__step:') || f.startsWith('secret:'))).toBe(false);
     expect(s.flags.__randy).toBeUndefined();
+  });
+});
+
+describe('old saves', () => {
+  it('drop the retired After Hours disasters from the Scrapbook and keep everything else', () => {
+    const sv = migrate({ schema: 1, playerSeed: 'x', scrapbook: ['trap:ah_bus', 'low:people/week1', 'trap:ah_cheese', 'rare:goose'] });
+    expect(sv.scrapbook).toEqual(['low:people/week1', 'rare:goose']);
   });
 });
