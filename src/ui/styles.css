@@ -1232,3 +1232,48 @@ button.scorechip { font: inherit; font-size: 13px; cursor: pointer; color: var(-
 @media (prefers-reduced-motion: reduce) { .dancer-body, .dancer-shadow, .puffs i, .drizzle i { animation: none !important; } }
 @media (max-width: 360px) { .dancer { width: 54px; } .dancer-body .portrait { width: 50px !important; height: 50px !important; } }
 .notice .btn { width: auto; min-width: 0; }
+
+/* ---------- the cast walking about the town (stroll.tsx) ---------- */
+.stroll { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+.stroll .lap { animation: lap linear infinite; }
+.stroll .facing { animation: facing steps(1, end) infinite; }
+@keyframes lap { 0% { transform: translateX(-30px); } 50% { transform: translateX(430px); } 100% { transform: translateX(-30px); } }
+@keyframes facing { 0% { transform: scaleX(1); } 50% { transform: scaleX(-1); } 100% { transform: scaleX(-1); } }
+.stroll.happy { --walk: .34s; --trot: .26s; --waddle: .3s; --hop: .62s; }
+.stroll.sad { --walk: .6s; --trot: .5s; --waddle: .55s; --hop: 1.1s; }
+.stroll .g-walk { --step: var(--walk); } .stroll .g-trot { --step: var(--trot); } .stroll .g-waddle { --step: var(--waddle); } .stroll .g-hop { --step: var(--hop); } .stroll .g-float { --step: .9s; }
+.stroll .figure { transform-box: fill-box; transform-origin: 50% 100%; animation: bob var(--step) ease-in-out infinite; }
+@keyframes bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2.5px); } }
+.stroll .leg, .stroll .arm { transform-box: fill-box; transform-origin: 50% 0; animation: swing var(--step) ease-in-out infinite alternate; }
+.stroll .leg.b, .stroll .arm.f { animation-delay: calc(var(--step) * -1); }
+@keyframes swing { from { transform: rotate(-28deg); } to { transform: rotate(28deg); } }
+.stroll .head { transform-box: fill-box; transform-origin: 50% 100%; animation: nod calc(var(--step) * 2) ease-in-out infinite alternate; }
+@keyframes nod { from { transform: rotate(-5deg); } to { transform: rotate(4deg); } }
+.stroll.sad .head { animation-name: nod-sad; }
+@keyframes nod-sad { from { transform: rotate(9deg) translateY(1px); } to { transform: rotate(13deg) translateY(1.5px); } }
+.stroll .tail { transform-box: fill-box; transform-origin: 100% 100%; animation: swish calc(var(--step) * 2) ease-in-out infinite alternate; }
+@keyframes swish { from { transform: rotate(-14deg); } to { transform: rotate(16deg); } }
+.stroll .waddle { transform-box: fill-box; transform-origin: 50% 100%; animation: waddle calc(var(--step) * 2) ease-in-out infinite alternate; }
+@keyframes waddle { from { transform: rotate(-8deg); } to { transform: rotate(8deg); } }
+.stroll .wing { transform-box: fill-box; transform-origin: 0 50%; animation: flutter calc(var(--step) * 2) ease-in-out infinite alternate; }
+@keyframes flutter { from { transform: rotate(-6deg); } to { transform: rotate(10deg); } }
+.stroll .wings { transform-box: fill-box; transform-origin: 100% 100%; animation: flap .22s ease-in-out infinite alternate; }
+.stroll.sad .wings { animation-duration: .7s; }
+@keyframes flap { from { transform: rotate(0) scaleY(1); } to { transform: rotate(-18deg) scaleY(.75); } }
+.stroll .puff { transform-box: fill-box; transform-origin: 50% 50%; animation: puff2 1.4s ease-out infinite; }
+@keyframes puff2 { 0% { transform: translate(0, 0) scale(.4); opacity: 0; } 20% { opacity: .95; } 100% { transform: translate(6px, -16px) scale(1.6); opacity: 0; } }
+/* Coach Bounce bounces along, squashing when he lands; his shadow shrinks as he rises */
+.stroll .g-hop { animation: hop var(--step) infinite; }
+@keyframes hop { 0% { transform: translateY(0) scale(1.16, .82); animation-timing-function: cubic-bezier(.2, .7, .4, 1); } 14% { transform: translateY(-3px) scale(.9, 1.1); animation-timing-function: cubic-bezier(.2, .7, .4, 1); } 50% { transform: translateY(-17px) scale(1, 1); animation-timing-function: cubic-bezier(.6, 0, .8, .3); } 100% { transform: translateY(0) scale(1.16, .82); } }
+.stroll .g-hop .leg { animation: none; }
+.stroll .shadow { transform-box: fill-box; transform-origin: 50% 50%; }
+.stroll .s-hop { animation: shadow-hop var(--hop) infinite; }
+.stroll .s-float { transform: scale(.7); opacity: .1; }
+/* Cloudia drifts rather than walks */
+.stroll .g-float { animation: drift 2.8s ease-in-out infinite alternate; }
+@keyframes drift { from { transform: translateY(-14px) rotate(-3deg); } to { transform: translateY(-22px) rotate(3deg); } }
+.stroll .rain { animation: drop .9s linear infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .stroll *, .stroll .lap, .stroll .facing { animation: none !important; }
+  .stroll .lap { transform: translateX(var(--rx)); }
+}

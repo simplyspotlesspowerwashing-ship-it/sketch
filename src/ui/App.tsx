@@ -11,6 +11,7 @@ import { GROUPS, METERS } from '../engine/types.ts';
 import type { Card, Choice, Dir, GroupId, MeterId, Pack, Profile, State } from '../engine/types.ts';
 import { GROUP_COLOR, GROUP_NAME, Icon, LEADER, NAMES, ODDBALLS, SECRETS, Portrait, Town } from './art.tsx';
 import type { Mood, TownView } from './art.tsx';
+import { TownStroll } from './stroll.tsx';
 import { DAY_NAMES, calendar, daysBetween, fetchCrowd, loadSave, sendVote, setMuted, sfx, writeSave } from './platform.ts';
 import type { Save } from './platform.ts';
 
@@ -695,23 +696,6 @@ function Opening({ onDone }: { onDone: (p: Profile) => void }) {
 }
 
 // ---------- home: where you land when the day is done ----------
-/** The cast on a little stage under the town. A good night: they dance. A bad one: they droop. */
-const DANCERS = ['randy', 'pip', 'gerald', 'bounce', 'cloudia'];
-function CastParade({ happy }: { happy: boolean }) {
-  return (
-    <div class={`parade ${happy ? 'happy' : 'sad'}`} aria-hidden="true">
-      {DANCERS.map((w, i) => (
-        <span key={w} class={`dancer d-${w}`} style={{ '--i': i }}>
-          <span class="dancer-body"><Portrait who={w} size={60} mood={happy ? 'pleased' : 'annoyed'} /></span>
-          {w === 'pip' && <span class="puffs"><i /><i /><i /></span>}
-          {w === 'cloudia' && !happy && <span class="drizzle"><i /><i /><i /></span>}
-          <span class="dancer-shadow" />
-        </span>
-      ))}
-    </div>
-  );
-}
-
 function Home({ s, save, wait, onStart, onReview, onAfter, afterState, onBook }: { s: State; save: Save; wait: string | null; onStart: () => void; onReview: () => void; onAfter: (() => void) | null; afterState: string; onBook: () => void }) {
   const done = s.phase === 'results';
   const vote = s.polls[s.day - 1] ?? 0;
@@ -722,7 +706,7 @@ function Home({ s, save, wait, onStart, onReview, onAfter, afterState, onBook }:
   const approval = Object.fromEntries(GROUPS.map((g) => [g, s.meters[g]])) as Record<GroupId, number>;
   return (
     <div class="home">
-      <div class="home-town"><Town s={{ day: s.day, approval, flags: s.flags, fresh: null }} /><CastParade happy={done ? nights >= 4 : won} /></div>
+      <div class="home-town"><Town s={{ day: s.day, approval, flags: s.flags, fresh: null }} /><TownStroll happy={done ? nights >= 4 : won} /></div>
       <div class="home-card">
         <small class="home-kicker">{pack.theme.name} · {done ? 'week complete' : `${DAY_NAMES[s.day - 1]} done`}</small>
         <h2 class="home-title">{done ? `Re-elected ${nights} of 7 nights` : won ? `Re-elected with ${vote}%` : 'Thrown out. Back tomorrow.'}</h2>
