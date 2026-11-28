@@ -21,11 +21,13 @@ export interface Save {
   dayDoneOn: string; // the date you finished the current day ('' while playing): the next day opens after it
   afterRounds: number; // After Hours rounds played: picks tonight's cards
   afterDoneOn: string; // `${weekId}:${day}` of the last night After Hours was played (once a night)
+  dayOn: string; // the date the current day started: a later date with the day unfinished means Randy covers the rest
+  homeOn: string; // `${weekId}:${day}:${phase}` once you've left the night's review for the home screen
 }
 
 function fresh(): Save {
   const seed = Math.random().toString(36).slice(2) + Date.now().toString(36);
-  return { schema: SCHEMA, state: null, playerSeed: seed, muted: false, introSeen: '', tutorialDone: false, dayOffset: 0, scrapbook: [], career: { terms: 0, wins: 0, best: 0, weeks: [], nights: 0 }, deeds: [], onboarded: false, lastProfile: null, met: [], streak: { current: 0, best: 0 }, counted: '', weeksDone: 0, dayDoneOn: '', afterRounds: 0, afterDoneOn: '' };
+  return { schema: SCHEMA, state: null, playerSeed: seed, muted: false, introSeen: '', tutorialDone: false, dayOffset: 0, scrapbook: [], career: { terms: 0, wins: 0, best: 0, weeks: [], nights: 0 }, deeds: [], onboarded: false, lastProfile: null, met: [], streak: { current: 0, best: 0 }, counted: '', weeksDone: 0, dayDoneOn: '', afterRounds: 0, afterDoneOn: '', dayOn: '', homeOn: '' };
 }
 
 /** Bring an older save up to the current schema. Unknown or broken saves start fresh. */
@@ -49,6 +51,8 @@ export function writeSave(save: Save) {
 /** Your week starts the day you start. Day 1 to Day 7, then the next week. */
 export const DAY_NAMES = ['Day 1', 'Day 2', 'Day 3', 'Day 4', 'Day 5', 'Day 6', 'Day 7'];
 /** Today's local date (YYYY-MM-DD), shifted by the testing offset, and how long until the next day opens. */
+/** Whole days from one dateKey (YYYY-MM-DD) to another. */
+export const daysBetween = (a: string, b: string) => Math.round((Date.parse(b + 'T12:00:00') - Date.parse(a + 'T12:00:00')) / 86400000);
 export function calendar(dayOffset: number, now = new Date()) {
   const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + dayOffset);
   const dateKey = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;

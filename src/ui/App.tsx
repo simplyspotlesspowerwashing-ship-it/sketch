@@ -4,14 +4,14 @@ import { COMMON_ENDINGS, OUT_ORDER, RECALL_ORDER } from '../content/endings.ts';
 import { RANDY_SAYS } from '../content/randy.ts';
 import { AFTER_HOURS_CARDS, AH_CARDS, AH_ENDINGS, afterHoursPack, overnightFrom, solves } from '../content/afterHours.ts';
 import { voteParts } from '../engine/election.ts';
-import { canDefer, findCard, newTerm, reduce } from '../engine/engine.ts';
+import { canDefer, coverMissedDays, findCard, newTerm, reduce } from '../engine/engine.ts';
 import { TUNING } from '../engine/tuning.ts';
 import type { Crowd } from '../engine/score.ts';
 import { GROUPS, METERS } from '../engine/types.ts';
 import type { Card, Choice, Dir, GroupId, MeterId, Pack, Profile, State } from '../engine/types.ts';
 import { GROUP_COLOR, GROUP_NAME, Icon, LEADER, NAMES, ODDBALLS, SECRETS, Portrait, Town } from './art.tsx';
 import type { Mood, TownView } from './art.tsx';
-import { DAY_NAMES, calendar, fetchCrowd, loadSave, sendVote, setMuted, sfx, writeSave } from './platform.ts';
+import { DAY_NAMES, calendar, daysBetween, fetchCrowd, loadSave, sendVote, setMuted, sfx, writeSave } from './platform.ts';
 import type { Save } from './platform.ts';
 
 /** Preview crowd data: simulated until real players exist; always labelled as such. */
@@ -293,7 +293,7 @@ function Goals({ s }: { s: State }) {
 }
 
 /** Night falls: the vote, the score that drove it, the streak, and a hook for tomorrow. */
-function DayReview({ s, streak, fresh, have, onNext, onSkip, onAfter, after, nextLabel, wait, sub }: { s: State; streak: number; fresh: string[]; have: number; onNext: () => void; onSkip: () => void; onAfter: (() => void) | null; after: 'open' | 'done' | 'lost' | 'none'; nextLabel: string; wait?: string | null; sub?: preact.ComponentChildren }) {
+function DayReview({ s, streak, fresh, have, onNext, onSkip, onAfter, onHome, after, nextLabel, wait, sub }: { s: State; streak: number; fresh: string[]; have: number; onNext: () => void; onSkip: () => void; onHome: () => void; onAfter: (() => void) | null; after: 'open' | 'done' | 'lost' | 'none'; nextLabel: string; wait?: string | null; sub?: preact.ComponentChildren }) {
   const vote = s.polls[s.day - 1] ?? 0;
   const won = !!s.won[s.day - 1];
   const early = s.recalledDays.includes(s.day);
@@ -318,8 +318,9 @@ function DayReview({ s, streak, fresh, have, onNext, onSkip, onAfter, after, nex
       {sub}
       <div class="dayend-btns">
         <button class="btn" onClick={() => { try { void navigator.clipboard.writeText(share); setCopied(true); } catch { /* clipboard blocked */ } sfx('tap'); }}>{copied ? 'Copied' : 'Copy result'}</button>
-        {wait ? <button class="btn primary" disabled>{wait}</button> : <button class="btn primary" onClick={onNext} autoFocus>{nextLabel}</button>}
+        {wait ? <button class="btn primary" onClick={onHome} autoFocus>Done for today</button> : <button class="btn primary" onClick={onNext} autoFocus>{nextLabel}</button>}
       </div>
+      {wait && <p class="wait-line">{wait}</p>}
       {after === 'open' && onAfter ? <><button class="btn ah-btn" onClick={onAfter}>🌙 After Hours: 10 more if you want</button><small class="ah-why">Tonight's laws and plans decide where tomorrow starts. Fix today's mistakes.</small></>
         : after === 'done' ? <button class="btn ah-btn" disabled>🌙 After Hours done for tonight</button>
         : after === 'lost' ? <small class="ah-why">🌙 After Hours opens on nights you win.</small> : null}
@@ -693,6 +694,52 @@ function Opening({ onDone }: { onDone: (p: Profile) => void }) {
   );
 }
 
+// ---------- home: where you land when the day is done ----------
+/** The cast on a little stage under the town. A good night: they dance. A bad one: they droop. */
+const DANCERS = ['randy', 'pip', 'gerald', 'bounce', 'cloudia'];
+function CastParade({ happy }: { happy: boolean }) {
+  return (
+    <div class={`parade ${happy ? 'happy' : 'sad'}`} aria-hidden="true">
+      {DANCERS.map((w, i) => (
+        <span key={w} class={`dancer d-${w}`} style={{ '--i': i }}>
+          <span class="dancer-body"><Portrait who={w} size={60} mood={happy ? 'pleased' : 'annoyed'} /></span>
+          {w === 'pip' && <span class="puffs"><i /><i /><i /></span>}
+          {w === 'cloudia' && !happy && <span class="drizzle"><i /><i /><i /></span>}
+          <span class="dancer-shadow" />
+        </span>
+      ))}
+    </div>
+  );
+}
+
+function Home({ s, save, wait, onStart, onReview, onAfter, afterState, onBook }: { s: State; save: Save; wait: string | null; onStart: () => void; onReview: () => void; onAfter: (() => void) | null; afterState: string; onBook: () => void }) {
+  const done = s.phase === 'results';
+  const vote = s.polls[s.day - 1] ?? 0;
+  const won = !!s.won[s.day - 1];
+  const nights = s.won.filter(Boolean).length;
+  const [copied, setCopied] = useState(false);
+  const share = `Mayor of Bad Town · ${pack.theme.name} · ${done ? `re-elected ${nights} of 7 nights` : `${DAY_NAMES[s.day - 1]}: ${won ? `re-elected, ${vote}%` : 'thrown out'}`}${save.streak.current > 1 ? ` · 🔥 ${save.streak.current}` : ''}\nbadtowngame.com`;
+  const approval = Object.fromEntries(GROUPS.map((g) => [g, s.meters[g]])) as Record<GroupId, number>;
+  return (
+    <div class="home">
+      <div class="home-town"><Town s={{ day: s.day, approval, flags: s.flags, fresh: null }} /><CastParade happy={done ? nights >= 4 : won} /></div>
+      <div class="home-card">
+        <small class="home-kicker">{pack.theme.name} · {done ? 'week complete' : `${DAY_NAMES[s.day - 1]} done`}</small>
+        <h2 class="home-title">{done ? `Re-elected ${nights} of 7 nights` : won ? `Re-elected with ${vote}%` : 'Thrown out. Back tomorrow.'}</h2>
+        <ol class="recap-days home-week">{DAY_NAMES.map((d, i) => <li key={d} class={s.won[i] === undefined ? '' : s.won[i] ? 'won' : 'lost'}><span>{d.replace('Day ', 'D')}</span><b>{s.won[i] === undefined ? '–' : s.won[i] ? '✓' : '✗'}</b></li>)}</ol>
+        <p class="home-stats"><span>🔥 <b>{save.streak.current}</b> in a row</span><span>📖 <b>{save.scrapbook.length}</b> endings</span><span>★ <b>{SECRETS.filter((w) => save.met.includes(w)).length}</b>/{SECRETS.length} secrets</span></p>
+        {wait ? <button class="btn primary" disabled>{wait}</button> : <button class="btn primary" onClick={onStart}>{done ? 'Start next week' : `Start ${DAY_NAMES[s.day] ?? 'tomorrow'}`}</button>}
+        {onAfter ? <button class="btn ah-btn" onClick={onAfter}>🌙 After Hours: 10 more if you want</button> : afterState === 'done' ? <button class="btn ah-btn" disabled>🌙 After Hours done for tonight</button> : null}
+        <div class="home-row">
+          <button class="btn" onClick={onBook}>Scrapbook</button>
+          <button class="btn" onClick={onReview}>{done ? 'Week in review' : "Tonight's Bugle"}</button>
+          <button class="btn" onClick={() => { try { void navigator.clipboard.writeText(share); setCopied(true); } catch { /* clipboard blocked */ } sfx('tap'); }}>{copied ? 'Copied' : 'Share'}</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 // ---------- the week in review (after the seventh night) ----------
 /** A nickname for the week, from what you actually did. */
 function nickname(s: State): string {
@@ -710,7 +757,7 @@ function nickname(s: State): string {
   const top = [...GROUPS].sort((a, b) => avg(b) - avg(a))[0]!;
   return { people: "the People's Champion", business: 'the Sponsored', law: 'the Strict', press: 'the Photogenic' }[top];
 }
-function WeekRecap({ s, streak, fresh, next, onNewWeek, onSkip }: { s: State; streak: number; fresh: { endings: string[]; deeds: string[] }; next: string | null; onNewWeek: () => void; onSkip: () => void }) {
+function WeekRecap({ s, streak, fresh, next, onNewWeek, onSkip, onHome }: { s: State; streak: number; fresh: { endings: string[]; deeds: string[] }; next: string | null; onNewWeek: () => void; onSkip: () => void; onHome: () => void }) {
   const nights = s.won.filter(Boolean).length;
   const played = DAY_NAMES.map((d, i) => ({ d, i, vote: s.polls[i], won: !!s.won[i], randy: s.daveDays.includes(i + 1) }));
   const mineDays = played.filter((x) => !x.randy && x.vote !== undefined);
@@ -737,7 +784,7 @@ function WeekRecap({ s, streak, fresh, next, onNewWeek, onSkip }: { s: State; st
       {fresh.deeds.map((id) => <p key={id} class="bonus"><b>Deed: {DEEDS.find((d) => d.id === id)!.name}.</b> {DEEDS.find((d) => d.id === id)!.how}.</p>)}
       <div class="dayend-btns">
         <button class="btn" onClick={() => { try { void navigator.clipboard.writeText(text); } catch { /* clipboard blocked */ } sfx('tap'); }}>Copy the week</button>
-        {next ? <button class="btn primary" disabled>{next}</button> : <button class="btn primary" onClick={onNewWeek}>Start next week</button>}
+        {next ? <button class="btn primary" onClick={onHome}>Done for this week</button> : <button class="btn primary" onClick={onNewWeek}>Start next week</button>}
       </div>
       {next && PREVIEW && <button class="linkbtn" onClick={onSkip}>Testing: skip to tomorrow</button>}
     </div>
@@ -802,7 +849,10 @@ export function App() {
   const [overlay, setOverlay] = useState<'book' | 'names' | 'dev' | 'goals' | null>(null);
   const [secretShown, setSecretShown] = useState<string | null>(null);
   const taps = useRef<number[]>([]);
-  const cal = useMemo(() => calendar(save.dayOffset), [save.dayOffset]);
+  const [, setTick] = useState(0);
+  useEffect(() => { const t = setInterval(() => setTick((n) => n + 1), 30000); return () => clearInterval(t); }, []);
+  const cal = calendar(save.dayOffset);
+  const [notice, setNotice] = useState<string | null>(null);
   const introKey = `${s.weekId}:${s.day}`;
   const showIntro = save.introSeen !== introKey && s.phase === 'card' && !(s.day === 1 && s.cardInDay === 0 && !s.daveDays.length && save.introSeen === '');
 
@@ -810,6 +860,7 @@ export function App() {
     // the next day opens on a later calendar day than the one you finished this one on
     if ((next.phase === 'dayEnd' || next.phase === 'results') && s.phase !== next.phase && !(s.phase === 'dayEnd' && next.phase === 'results')) patch = { ...patch, dayDoneOn: cal.dateKey };
     if (next.phase === 'card' && s.phase === 'dayEnd') patch = { ...patch, dayDoneOn: '' };
+    if ((next.day !== s.day || next.weekId !== s.weekId || !save.dayOn) && patch.dayOn === undefined) patch = { ...patch, dayOn: cal.dateKey };
     const rec = record({ ...save, ...patch }, next);
     if (rec.endings.length || rec.deeds.length) setFresh((f) => ({ endings: [...f.endings, ...rec.endings], deeds: [...f.deeds, ...rec.deeds] }));
     const sv = { ...rec.save, state: next };
@@ -857,11 +908,26 @@ export function App() {
   const advance = () => {
     if (open || s.day >= 7 || s.phase === 'recalled') { persist(reduce(s, { type: 'next' }, pack)); sfx('paper'); }
   };
+  /** A new calendar day with yesterday's cards unfinished: Randy covers the rest, and today is a fresh day. */
+  useEffect(() => {
+    if ((s.phase !== 'card' && s.phase !== 'recalled') || !s.profile || !save.dayOn || cal.dateKey <= save.dayOn) return;
+    const gap = daysBetween(save.dayOn, cal.dateKey);
+    const from = DAY_NAMES[s.day - 1];
+    const next = coverMissedDays(s, pack, Math.min(8, s.day + gap));
+    persist(next, { dayOn: cal.dateKey, dayDoneOn: '', homeOn: '' });
+    setReveal(null);
+    setNotice(`You didn't finish ${from}, so Randy covered the rest${gap > 1 ? ', and the days you missed' : ''}. ${next.phase === 'results' ? 'Your week is over.' : `${DAY_NAMES[next.day - 1]} starts now.`}`);
+  }, [cal.dateKey]);
+  /** The home screen: where you land once the night's review is done. */
+  const homeKey = `${s.weekId}:${s.day}:${s.phase}`;
+  const atHome = (s.phase === 'dayEnd' || s.phase === 'results') && save.homeOn === homeKey;
+  const goHome = () => { persist(s, { homeOn: homeKey }); sfx('paper'); };
+  const leaveHome = () => { persist(s, { homeOn: '' }); sfx('paper'); };
   /** After the week in review: the next week, once a new day has come round. */
   const newWeek = () => {
     if (!open) return;
     const weeksDone = save.weeksDone + 1;
-    const sv: Save = { ...save, weeksDone, dayDoneOn: '', state: null };
+    const sv: Save = { ...save, weeksDone, dayDoneOn: '', dayOn: cal.dateKey, homeOn: '', state: null };
     const next = boot(sv);
     const rec = record(sv, next);
     setSave({ ...rec.save, state: next }); setS(next); writeSave({ ...rec.save, state: next }); setFresh({ endings: [], deeds: [] }); sfx('paper');
@@ -893,7 +959,10 @@ export function App() {
       <div class="layout">
         <main class="main">
           {after !== null && <AfterHours key={after} round={after} start={afterStart} carry={afterCarry} had={save.scrapbook} have={save.scrapbook.length} onEndings={afterEndings} onCarry={carryOver} onClose={() => { setAfter(null); sfx('paper'); }} />}
-          {after === null && <>
+          {notice && <div class="notice" role="status"><span>{notice}</span><button class="btn" onClick={() => setNotice(null)}>OK</button></div>}
+          {after === null && atHome && <Home s={s} save={save} wait={(s.phase === 'results' ? !open : !open && s.day < 7) ? waitText(s.phase === 'results' ? 'Next week' : (DAY_NAMES[s.day] ?? 'Tomorrow')) : null}
+            onStart={s.phase === 'results' ? newWeek : advance} onReview={leaveHome} onAfter={afterOpen ? startAfter : null} afterState={afterState} onBook={() => { setOverlay('book'); sfx('paper'); }} />}
+          {after === null && !atHome && <>
           <Meters s={s} preview={choice} />
           {reveal && <ImpactReveal key={reveal.key} r={reveal} onDone={() => setReveal(null)} />}
           {secretIntro && !reveal && <SecretReveal who={card!.who} count={SECRETS.filter((w) => save.met.includes(w)).length + 1} onMeet={() => { setSecretShown(card!.who); sfx('paper'); }} />}
@@ -907,8 +976,8 @@ export function App() {
               <button class="btn primary" onClick={() => { persist(reduce(s, { type: 'next' }, pack)); sfx('paper'); }}>On with the evening</button>
             </div>
           )}
-          {s.phase === 'dayEnd' && !needSetup && !reveal && <DayReview s={s} streak={save.streak.current} fresh={fresh.endings} have={save.scrapbook.length} onNext={advance} onSkip={() => jump(1)} onAfter={afterOpen ? startAfter : null} after={afterState} nextLabel={s.day >= 7 ? 'The week in review' : `Start ${DAY_NAMES[s.day] ?? 'tomorrow'}`} wait={s.day >= 7 || open ? null : waitText(DAY_NAMES[s.day] ?? 'Tomorrow')} sub={<p class="cliff">{pack.cliffhangers[s.day - 1]}</p>} />}
-          {s.phase === 'results' && !reveal && <WeekRecap s={s} streak={save.streak.current} fresh={fresh} next={open ? null : waitText('Next week')} onNewWeek={newWeek} onSkip={() => jump(1)} />}
+          {s.phase === 'dayEnd' && !needSetup && !reveal && <DayReview s={s} streak={save.streak.current} fresh={fresh.endings} have={save.scrapbook.length} onNext={advance} onSkip={() => jump(1)} onHome={goHome} onAfter={afterOpen ? startAfter : null} after={afterState} nextLabel={s.day >= 7 ? 'The week in review' : `Start ${DAY_NAMES[s.day] ?? 'tomorrow'}`} wait={s.day >= 7 || open ? null : waitText(DAY_NAMES[s.day] ?? 'Tomorrow')} sub={<p class="cliff">{pack.cliffhangers[s.day - 1]}</p>} />}
+          {s.phase === 'results' && !reveal && <WeekRecap s={s} streak={save.streak.current} fresh={fresh} next={open ? null : waitText('Next week')} onNewWeek={newWeek} onSkip={() => jump(1)} onHome={goHome} />}
           </>}
         </main>
       </div>
