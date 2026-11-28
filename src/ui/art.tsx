@@ -1,5 +1,6 @@
 // All art is original SVG authored here: flat paper cut-out shapes with a dark outline.
 import type { ComponentChildren } from 'preact';
+import type { SkyClock } from './sky.ts';
 import { NEW_ART } from './art-new.ts';
 import { GROUPS } from '../engine/types.ts';
 import type { Effects, GroupId } from '../engine/types.ts';
@@ -582,12 +583,15 @@ export interface Burst { key: number; skill: 0 | 1 | 2 }
 export const HOME: Record<GroupId, [number, number, number]> = { people: [55, 60, 40], law: [211, 28, 40], press: [287, 76, 28], business: [347, 30, 20] };
 const HOME_NAME: Record<GroupId, string> = { people: 'SCHOOL', law: 'TOWN HALL', press: 'BUGLE', business: 'CHAD' };
 
-export function Town({ s, pulse, scene, burst, vb, children }: { s: TownView; pulse?: Pulse | null; scene?: string | null; burst?: Burst | null; vb?: string; children?: ComponentChildren }) {
+export function Town({ s, pulse, scene, burst, vb, children, clock }: { s: TownView; pulse?: Pulse | null; scene?: string | null; burst?: Burst | null; vb?: string; children?: ComponentChildren; clock?: SkyClock | null }) {
   const has = (id: string) => !!s.flags[`built:${id}`];
   const fresh = (id: string) => (s.fresh === `built:${id}` ? 'built fresh' : 'built');
   const f = s.flags;
-  const night = s.day >= 7;
-  const sky = SKY[Math.min(6, s.day - 1)]!;
+  // with a clock (the home screen), the sky follows real Eastern time; otherwise the day of the week sets it
+  const night = clock ? !clock.day : s.day >= 7;
+  const sky = clock?.sky ?? SKY[Math.min(6, s.day - 1)]!;
+  const sunX = clock ? clock.sunX : 60 + s.day * 45, sunY = clock ? clock.sunY : s.day > 4 ? 50 : 28;
+  const moonX = clock ? clock.moonX : 340, moonY = clock ? clock.moonY : 30;
   const geese = (f.gooseGrudge && !has('pond') ? 3 : 0) + (has('pond') ? 3 : 1);
   const O = { stroke: INK, 'stroke-width': 2, 'stroke-linejoin': 'round' as const };
   const win = night ? '#F7D774' : '#F2EBDD';
@@ -599,15 +603,15 @@ export function Town({ s, pulse, scene, burst, vb, children }: { s: TownView; pu
   return (
     <svg class={`town ${burst && burst.skill === 0 ? 'quake' : ''}`} key={burst && burst.skill === 0 ? burst.key : 0} viewBox={vb ?? '0 0 400 170'} role="img" aria-label={`Bad Town. Built: ${Object.keys(s.flags).filter((f) => f.startsWith('built:')).map((f) => f.slice(6)).join(', ') || 'nothing yet'}.`}>
       <rect width="400" height="170" fill={sky} />
-      {night ? <><circle cx="340" cy="30" r="14" fill="#F2EBDD" /><circle cx="346" cy="26" r="12" fill={sky} />{[30, 80, 140, 200, 260, 300, 370].map((x, i) => <circle key={x} class="blink" style={{ 'animation-delay': `${i * 0.3}s`, 'animation-duration': '3s' }} cx={x} cy={12 + ((i * 17) % 34)} r="1.4" fill="#F2EBDD" />)}</>
-        : <g class="sun"><circle cx={60 + s.day * 45} cy={s.day > 4 ? 50 : 28} r="15" fill="#F7D774" stroke={INK} stroke-width="2" /></g>}
+      {night ? <><circle cx={moonX} cy={moonY} r="22" fill="#F2EBDD" opacity=".12" /><circle cx={moonX} cy={moonY} r="14" fill="#F2EBDD" /><circle cx={moonX + 6} cy={moonY - 4} r="12" fill={sky} />{[30, 80, 140, 200, 260, 300, 370].map((x, i) => <circle key={x} class="blink" style={{ 'animation-delay': `${i * 0.3}s`, 'animation-duration': '3s' }} cx={x} cy={12 + ((i * 17) % 34)} r="1.4" fill="#F2EBDD" />)}</>
+        : <g class="sun"><circle cx={sunX} cy={sunY} r="15" fill={clock && clock.tone !== 'day' ? '#F2A65A' : '#F7D774'} stroke={INK} stroke-width="2" /></g>}
       {(f.moon || f.moonSold) && <g class="built" transform="translate(28 26)"><circle r="11" fill="#F2EBDD" stroke={INK} stroke-width="1.6" /><circle cx="-3" cy="-2" r="2.5" fill="#D9CDB6" /><circle cx="4" cy="4" r="1.8" fill="#D9CDB6" /><path d="M2 -10 v-12 l10 3 l-10 3" fill={f.moonSold ? '#3F8F5A' : '#C23B3B'} stroke={INK} stroke-width="1.4" stroke-linejoin="round" /></g>}
       {f.fireworks && [[120, 26, '#D9653B'], [250, 18, '#F7D774'], [180, 34, '#3B6FB6']].map(([x, y, c], i) => <g key={i} class="firework" style={{ 'animation-delay': `${i * 0.9}s` }} transform={`translate(${x} ${y})`}>{[0, 45, 90, 135, 180, 225, 270, 315].map((r) => <path key={r} d="M0 -4 v-7" stroke={c as string} stroke-width="2.2" stroke-linecap="round" transform={`rotate(${r})`} />)}</g>)}
       {/* weather follows the town's mood */}
       {gloomy && <rect width="400" height="170" fill="#3B4470" opacity=".22" />}
       {gloomy && [30, 150, 270].map((x, i) => <g key={x} class="cloud" style={{ 'animation-duration': `${50 + i * 15}s`, 'animation-delay': `${-i * 12}s` }}><path d={`M${x} 34 q-12 0 -11 -9 q1 -8 11 -7 q5 -10 16 -6 q10 3 8 13 q7 2 4 9z`} fill="#8C97A3" stroke={INK} stroke-width="1.5" /></g>)}
       {gloomy && Array.from({ length: 34 }, (_, i) => <path key={`r${i}`} class="rain" style={{ 'animation-delay': `${(i * 0.137) % 1}s` }} d={`M${(i * 37) % 400} ${(i * 23) % 60} l-3 9`} stroke="#7FB7D9" stroke-width="1.6" stroke-linecap="round" />)}
-      {sunny && !night && [0, 1, 2, 3, 4, 5].map((i) => <path key={`b${i}`} class="sunbeam" style={{ 'animation-delay': `${i * 0.4}s` }} d={`M${60 + s.day * 45} ${s.day > 4 ? 50 : 28} l${Math.cos(i) * 26} ${Math.sin(i) * 26}`} stroke="#F7D774" stroke-width="3" stroke-linecap="round" />)}
+      {sunny && !night && [0, 1, 2, 3, 4, 5].map((i) => <path key={`b${i}`} class="sunbeam" style={{ 'animation-delay': `${i * 0.4}s` }} d={`M${sunX} ${sunY} l${Math.cos(i) * 26} ${Math.sin(i) * 26}`} stroke="#F7D774" stroke-width="3" stroke-linecap="round" />)}
       {!night && [0, 1, 2].map((i) => <g key={`bird${i}`} class="bird" style={{ 'animation-delay': `${-i * 6}s`, 'animation-duration': `${18 + i * 4}s` }}><path class="flapw" d={`M0 ${20 + i * 9} q4 -4 7 0 q3 -4 7 0`} fill="none" stroke={INK} stroke-width="1.4" stroke-linecap="round" /></g>)}
       <g class="cloud"><path d="M40 40 q-10 0 -9 -8 q1 -7 9 -6 q4 -8 13 -5 q8 3 6 11 q6 2 3 8z" fill="#fff" opacity=".85" /></g>
       <g class="cloud slow"><path d="M40 62 q-8 0 -7 -6 q1 -6 7 -5 q3 -6 10 -4 q6 2 5 9 q5 2 2 6z" fill="#fff" opacity=".6" /></g>

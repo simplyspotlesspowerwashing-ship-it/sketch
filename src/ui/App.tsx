@@ -11,6 +11,7 @@ import { GROUPS, METERS } from '../engine/types.ts';
 import type { Card, Choice, Dir, GroupId, MeterId, Pack, Profile, State } from '../engine/types.ts';
 import { GROUP_COLOR, GROUP_NAME, Icon, LEADER, NAMES, ODDBALLS, SECRETS, Portrait, Town } from './art.tsx';
 import type { Mood, TownView } from './art.tsx';
+import { skyNow } from './sky.ts';
 import { TownStroll } from './stroll.tsx';
 import { DAY_NAMES, calendar, daysBetween, fetchCrowd, loadSave, sendVote, setMuted, sfx, writeSave } from './platform.ts';
 import type { Save } from './platform.ts';
@@ -704,9 +705,11 @@ function Home({ s, save, wait, onStart, onReview, onAfter, afterState, onBook }:
   const [copied, setCopied] = useState(false);
   const share = `Mayor of Bad Town · ${pack.theme.name} · ${done ? `re-elected ${nights} of 7 nights` : `${DAY_NAMES[s.day - 1]}: ${won ? `re-elected, ${vote}%` : 'thrown out'}`}${save.streak.current > 1 ? ` · 🔥 ${save.streak.current}` : ''}\nbadtowngame.com`;
   const approval = Object.fromEntries(GROUPS.map((g) => [g, s.meters[g]])) as Record<GroupId, number>;
+  const sky = skyNow();
   return (
     <div class="home">
-      <div class="home-town"><Town s={{ day: s.day, approval, flags: s.flags, fresh: null }} /><TownStroll happy={done ? nights >= 4 : won} /></div>
+      <Meters s={s} preview={null} />
+      <div class={`home-town tone-${sky.tone}`}><Town s={{ day: s.day, approval, flags: s.flags, fresh: null }} clock={sky} /><TownStroll happy={done ? nights >= 4 : won} /><span class="sky-time">{sky.day ? '☀️' : '🌙'} {sky.label}</span></div>
       <div class="home-card">
         <small class="home-kicker">{pack.theme.name} · {done ? 'week complete' : `${DAY_NAMES[s.day - 1]} done`}</small>
         <h2 class="home-title">{done ? `Re-elected ${nights} of 7 nights` : won ? `Re-elected with ${vote}%` : 'Thrown out. Back tomorrow.'}</h2>
