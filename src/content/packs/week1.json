@@ -7006,7 +7006,7 @@
      "then": [
       [
        "w1sc2a",
-       2
+       1
       ]
      ]
     },
@@ -7019,12 +7019,13 @@
      "then": [
       [
        "w1sc2b",
-       2
+       1
       ]
      ]
     }
    },
-   "followUp": true
+   "followUp": true,
+   "bonus": true
   },
   {
    "id": "w1sc2a",
@@ -7041,8 +7042,8 @@
      "reaction": "There's a trapdoor under your desk now. The bakery is ninety seconds away.",
      "then": [
       [
-       "w1sc3",
-       2
+       "w1sc4",
+       1
       ]
      ]
     },
@@ -7054,13 +7055,14 @@
      "reaction": "She's a bit hurt. She's left you a hard hat anyway. Just in case.",
      "then": [
       [
-       "w1sc3",
-       2
+       "w1sc4",
+       1
       ]
      ]
     }
    },
-   "followUp": true
+   "followUp": true,
+   "bonus": true
   },
   {
    "id": "w1sc2b",
@@ -7077,8 +7079,8 @@
      "reaction": "He came back a day later. Muddy. Radiant. He found £400 in old coins down there.",
      "then": [
       [
-       "w1sc3",
-       2
+       "w1sc4",
+       1
       ]
      ]
     },
@@ -7091,13 +7093,14 @@
      "reaction": "He came up through the fountain. Moira waved him off. He misses her already.",
      "then": [
       [
-       "w1sc3",
-       2
+       "w1sc4",
+       1
       ]
      ]
     }
    },
-   "followUp": true
+   "followUp": true,
+   "bonus": true
   },
   {
    "id": "w1sc3",
@@ -7127,7 +7130,119 @@
      ]
     }
    },
-   "followUp": true
+   "followUp": true,
+   "bonus": true
+  },
+  {
+   "id": "w1sc4",
+   "who": "moira",
+   "story": "secret_moira",
+   "text": "Moira here. Emergency. Forty geese are digging for worms in my tunnels. They're in my living room. Help me get them out?",
+   "options": {
+    "right": {
+     "label": "Yes. Evict the geese.",
+     "effects": {
+      "people": 5,
+      "law": 5
+     },
+     "reaction": "You lured them out with bread. Moira fixed her ceiling. She's named a tunnel after you.",
+     "then": [
+      [
+       "w1sc5a",
+       1
+      ]
+     ]
+    },
+    "left": {
+     "label": "No. Share the tunnels.",
+     "effects": {
+      "people": 5
+     },
+     "reaction": "Moira runs tunnel tours for geese now. Gerald has a season ticket.",
+     "then": [
+      [
+       "w1sc5b",
+       1
+      ]
+     ]
+    }
+   },
+   "followUp": true,
+   "bonus": true
+  },
+  {
+   "id": "w1sc5a",
+   "who": "moira",
+   "story": "secret_moira",
+   "text": "(Moira has dug you a secret tunnel. It goes from your office to the bakery. And the bank. And Chad's safe.) Use the Chad tunnel?",
+   "options": {
+    "right": {
+     "label": "Yes. Just a peek.",
+     "effects": {
+      "treasury": 10
+     },
+     "reaction": "Chad's safe holds one thing: a signed photo of Chad. You put it back. Moira is in hysterics.",
+     "then": [
+      [
+       "w1sc3",
+       1
+      ]
+     ]
+    },
+    "left": {
+     "label": "No. Bakery only.",
+     "effects": {
+      "people": 5,
+      "law": 5
+     },
+     "reaction": "Fresh buns every morning, ninety seconds door to door. You've never been so popular.",
+     "then": [
+      [
+       "w1sc3",
+       1
+      ]
+     ]
+    }
+   },
+   "followUp": true,
+   "bonus": true
+  },
+  {
+   "id": "w1sc5b",
+   "who": "gerald",
+   "story": "secret_moira",
+   "text": "HONK. (Gerald has come up through your floor, via Moira's tunnel. He'd like to sign a Goose-Mole Alliance.) Sign the treaty?",
+   "options": {
+    "right": {
+     "label": "Yes. Sign it.",
+     "effects": {
+      "people": 5,
+      "law": 5
+     },
+     "reaction": "Signed in mud. Geese above, moles below. Peace in Bad Town. For now.",
+     "then": [
+      [
+       "w1sc3",
+       1
+      ]
+     ]
+    },
+    "left": {
+     "label": "No treaties.",
+     "effects": {
+      "law": 5
+     },
+     "reaction": "They signed it anyway, without you. You're not invited to the picnic.",
+     "then": [
+      [
+       "w1sc3",
+       1
+      ]
+     ]
+    }
+   },
+   "followUp": true,
+   "bonus": true
   }
  ],
  "objectives": [

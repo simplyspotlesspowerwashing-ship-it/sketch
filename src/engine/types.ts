@@ -48,6 +48,7 @@ export interface Card {
   weight?: number; // in the open pool; default 1
   repeat?: boolean; // may be drawn more than once
   followUp?: boolean; // only appears when scheduled by a choice
+  bonus?: boolean; // a secret character's story: extra cards that don't count towards the day's 20
   riddle?: { answers: string[]; law: string }; // After Hours: type the answer to enact a sealed law (right = solved, left = not)
   options: Partial<Record<Dir, Choice>>;
 }

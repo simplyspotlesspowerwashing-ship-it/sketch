@@ -1179,3 +1179,4 @@ button.scorechip { font: inherit; font-size: 13px; cursor: pointer; color: var(-
 .seo h1 { font-family: var(--display); font-size: 32px; margin: 0 0 12px; }
 @media (max-width: 380px) { .tab { font-size: 12px; padding: 6px 6px; } .tabs { gap: 3px; } }
 .afterhours .riddle-card { align-self: center; }
+.hbar .danger, .rv-bar .danger { position: absolute; inset: 0 auto 0 0; z-index: 1; background: repeating-linear-gradient(45deg, rgba(194, 59, 59, .55) 0 3px, rgba(194, 59, 59, .18) 3px 6px); border-right: 2px solid #C23B3B; pointer-events: none; }

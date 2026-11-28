@@ -5965,7 +5965,7 @@
      "then": [
       [
        "w3sc2a",
-       2
+       1
       ]
      ]
     },
@@ -5978,12 +5978,13 @@
      "then": [
       [
        "w3sc2b",
-       2
+       1
       ]
      ]
     }
    },
-   "followUp": true
+   "followUp": true,
+   "bonus": true
   },
   {
    "id": "w3sc2a",
@@ -5999,8 +6000,8 @@
      "reaction": "It vanished for four seconds. When it came back, everyone was holding a rabbit.",
      "then": [
       [
-       "w3sc3",
-       2
+       "w3sc4",
+       1
       ]
      ]
     },
@@ -6012,13 +6013,14 @@
      "reaction": "He made Chad's yacht disappear instead. Chad is still looking for it.",
      "then": [
       [
-       "w3sc3",
-       2
+       "w3sc4",
+       1
       ]
      ]
     }
    },
-   "followUp": true
+   "followUp": true,
+   "bonus": true
   },
   {
    "id": "w3sc2b",
@@ -6035,8 +6037,8 @@
      "reaction": "Sawn in half, then put back. Slightly wrong. Your left foot is your right foot now.",
      "then": [
       [
-       "w3sc3",
-       2
+       "w3sc4",
+       1
       ]
      ]
     },
@@ -6049,13 +6051,14 @@
      "reaction": "Randy came back as two Randys. They both want to be deputy.",
      "then": [
       [
-       "w3sc3",
-       2
+       "w3sc4",
+       1
       ]
      ]
     }
    },
-   "followUp": true
+   "followUp": true,
+   "bonus": true
   },
   {
    "id": "w3sc3",
@@ -6085,7 +6088,119 @@
      ]
     }
    },
-   "followUp": true
+   "followUp": true,
+   "bonus": true
+  },
+  {
+   "id": "w3sc4",
+   "who": "zambini",
+   "story": "secret_zambini",
+   "text": "Zambini. For tonight's trick, I shall make the town's debt disappear. Doug is watching very closely. Shall I proceed?",
+   "options": {
+    "right": {
+     "label": "Yes. Vanish the debt.",
+     "effects": {
+      "treasury": 10
+     },
+     "reaction": "It vanished. Doug checked. It's gone. Doug fainted.",
+     "then": [
+      [
+       "w3sc5a",
+       1
+      ]
+     ]
+    },
+    "left": {
+     "label": "No. Something safer.",
+     "effects": {
+      "people": 5,
+      "press": 5
+     },
+     "reaction": "He made Randy's coat disappear instead. Randy is distraught. The cousins are cold.",
+     "then": [
+      [
+       "w3sc5b",
+       1
+      ]
+     ]
+    }
+   },
+   "followUp": true,
+   "bonus": true
+  },
+  {
+   "id": "w3sc5a",
+   "who": "doug",
+   "story": "secret_zambini",
+   "text": "Mayor. The debt is gone. Completely. I've checked nine times. Where did it go? Can I ask the rabbit?",
+   "options": {
+    "right": {
+     "label": "Yes. Ask him.",
+     "effects": {
+      "treasury": 5,
+      "people": 5
+     },
+     "reaction": "Zambini pulled the debt out of Doug's ear. Then made it vanish again. Doug needs a lie down.",
+     "then": [
+      [
+       "w3sc3",
+       1
+      ]
+     ]
+    },
+    "left": {
+     "label": "No. Don't ask.",
+     "effects": {
+      "people": 5
+     },
+     "reaction": "Doug is staring at his ledger. It's blank. It's perfect. He's afraid to blink.",
+     "then": [
+      [
+       "w3sc3",
+       1
+      ]
+     ]
+    }
+   },
+   "followUp": true,
+   "bonus": true
+  },
+  {
+   "id": "w3sc5b",
+   "who": "randy",
+   "story": "secret_zambini",
+   "text": "Boss. The rabbit took my coat. All of it. Every cousin was in it. Can you ask him to bring it back? Please?",
+   "options": {
+    "right": {
+     "label": "Yes. Bring it back.",
+     "effects": {
+      "people": 10
+     },
+     "reaction": "He pulled the coat out of a hat. With all forty cousins. They're furious. And dizzy.",
+     "then": [
+      [
+       "w3sc3",
+       1
+      ]
+     ]
+    },
+    "left": {
+     "label": "No. New coat.",
+     "effects": {
+      "business": 5,
+      "people": 5
+     },
+     "reaction": "Randy has a new coat. It's smaller. Only twenty cousins fit. He's rationing.",
+     "then": [
+      [
+       "w3sc3",
+       1
+      ]
+     ]
+    }
+   },
+   "followUp": true,
+   "bonus": true
   }
  ],
  "objectives": [

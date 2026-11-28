@@ -6230,7 +6230,7 @@
      "then": [
       [
        "w2sc2a",
-       2
+       1
       ]
      ]
     },
@@ -6244,12 +6244,13 @@
      "then": [
       [
        "w2sc2b",
-       2
+       1
       ]
      ]
     }
    },
-   "followUp": true
+   "followUp": true,
+   "bonus": true
   },
   {
    "id": "w2sc2a",
@@ -6266,8 +6267,8 @@
      "reaction": "Straw, with a feather. She waters the park every evening. Toby is overjoyed.",
      "then": [
       [
-       "w2sc3",
-       2
+       "w2sc4",
+       1
       ]
      ]
     },
@@ -6279,13 +6280,14 @@
      "reaction": "She's sharing anyway. Slowly. One plant at a time. Mostly Toby.",
      "then": [
       [
-       "w2sc3",
-       2
+       "w2sc4",
+       1
       ]
      ]
     }
    },
-   "followUp": true
+   "followUp": true,
+   "bonus": true
   },
   {
    "id": "w2sc2b",
@@ -6302,8 +6304,8 @@
      "reaction": "The town walks slowly now and complains less. Lesson two went badly.",
      "then": [
       [
-       "w2sc3",
-       2
+       "w2sc4",
+       1
       ]
      ]
     },
@@ -6315,13 +6317,14 @@
      "reaction": "Classes under Toby. Gerald is top of the class.",
      "then": [
       [
-       "w2sc3",
-       2
+       "w2sc4",
+       1
       ]
      ]
     }
    },
-   "followUp": true
+   "followUp": true,
+   "bonus": true
   },
   {
    "id": "w2sc3",
@@ -6351,7 +6354,117 @@
      ]
     }
    },
-   "followUp": true
+   "followUp": true,
+   "bonus": true
+  },
+  {
+   "id": "w2sc4",
+   "who": "gloria",
+   "story": "secret_gloria",
+   "text": "(Gloria has entered the Bad Town Fun Run. She's walking it. Slowly. She's in the lead. Nobody understands how.) Cheer her on?",
+   "options": {
+    "right": {
+     "label": "Yes. Cheer!",
+     "effects": {
+      "people": 10
+     },
+     "reaction": "The whole town cheered. Gloria crossed the line on day two. Coach Dunk wept.",
+     "then": [
+      [
+       "w2sc5a",
+       1
+      ]
+     ]
+    },
+    "left": {
+     "label": "No. Stay neutral.",
+     "effects": {
+      "law": 5,
+      "people": 5
+     },
+     "reaction": "Gloria won anyway. She gave you a long, unreadable look.",
+     "then": [
+      [
+       "w2sc5b",
+       1
+      ]
+     ]
+    }
+   },
+   "followUp": true,
+   "bonus": true
+  },
+  {
+   "id": "w2sc5a",
+   "who": "coach",
+   "story": "secret_gloria",
+   "text": "Mayor! Gloria won the Fun Run! Her prize is a medal! She'd prefer a cactus! Can we get her a cactus?",
+   "options": {
+    "right": {
+     "label": "Yes. Find a cactus.",
+     "effects": {
+      "people": 10
+     },
+     "reaction": "One cactus, delivered. She ate it. Then the medal. A true champion.",
+     "then": [
+      [
+       "w2sc3",
+       1
+      ]
+     ]
+    },
+    "left": {
+     "label": "No. Medals only.",
+     "effects": {
+      "business": 5
+     },
+     "reaction": "She's wearing the medal. On her hump. It really suits her.",
+     "then": [
+      [
+       "w2sc3",
+       1
+      ]
+     ]
+    }
+   },
+   "followUp": true,
+   "bonus": true
+  },
+  {
+   "id": "w2sc5b",
+   "who": "marge",
+   "story": "secret_gloria",
+   "text": "Mayor, Gloria gave the Bugle an interview. She said 'hmm' for an hour. Readers loved it. Can she have a column?",
+   "options": {
+    "right": {
+     "label": "Yes. Gloria's column.",
+     "effects": {
+      "press": 10
+     },
+     "reaction": "'HMM' by Gloria. Weekly. The most thoughtful thing in the paper.",
+     "then": [
+      [
+       "w2sc3",
+       1
+      ]
+     ]
+    },
+    "left": {
+     "label": "No. She's a camel.",
+     "effects": {
+      "people": 5
+     },
+     "reaction": "She's taken her 'hmm's to the radio instead. Ratings are through the roof.",
+     "then": [
+      [
+       "w2sc3",
+       1
+      ]
+     ]
+    }
+   },
+   "followUp": true,
+   "bonus": true
   }
  ],
  "objectives": [

@@ -205,8 +205,8 @@ describe('every night is a re-election', () => {
   });
   it('nobody is voted out for a wobbly day: if no meter bottoms out, you are re-elected', () => {
     let s = play(start(), TUNING.cardsPerDay - 1);
-    s = withMeters(s, { people: 22, business: 70, law: 30, press: 75, treasury: 20 });
-    s = { ...s, swipes: s.swipes.map((w) => ({ ...w, after: { people: 22, business: 70, law: 30, press: 75, treasury: 20 } })) };
+    s = withMeters(s, { people: 30, business: 70, law: 32, press: 75, treasury: 30 });
+    s = { ...s, swipes: s.swipes.map((w) => ({ ...w, after: { people: 30, business: 70, law: 32, press: 75, treasury: 30 } })) };
     s = swipe(s, steady(s));
     expect(s.phase).toBe('dayEnd');
     expect(s.won).toEqual([true]);
@@ -462,6 +462,12 @@ describe('secret characters', () => {
         if (!sec.steps.every(([id]) => s.seen.includes(id))) continue; // a day cut short before a step card
         expect(s.flags[`secret:${sec.who}`], `${p.id} seed ${k}`).toBe(true);
         expect(s.seen.includes(sec.start)).toBe(true);
+        // a five-card story, all bonus cards: the day still had its full 20 regular cards
+        const story = s.swipes.filter((w) => findCard(p, w.cardId).bonus);
+        expect(story.map((w) => w.cardId), `${p.id} story`).toHaveLength(5);
+        expect(story.at(-1)!.cardId).toBe(sec.start.replace(/1$/, '3'));
+        const day = story[0]!.day;
+        if (!s.recalledDays.includes(day)) expect(s.swipes.filter((w) => w.day === day && !findCard(p, w.cardId).bonus)).toHaveLength(TUNING.cardsPerDay);
         hit++;
       }
       expect(hit).toBe(1);

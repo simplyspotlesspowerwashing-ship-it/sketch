@@ -5742,7 +5742,7 @@
      "then": [
       [
        "w4sc2a",
-       2
+       1
       ]
      ]
     },
@@ -5756,12 +5756,13 @@
      "then": [
       [
        "w4sc2b",
-       2
+       1
       ]
      ]
     }
    },
-   "followUp": true
+   "followUp": true,
+   "bonus": true
   },
   {
    "id": "w4sc2a",
@@ -5777,8 +5778,8 @@
      "reaction": "Every street cleared by lunch. Shops are open. Barry is humming. Bev is jealous.",
      "then": [
       [
-       "w4sc3",
-       2
+       "w4sc4",
+       1
       ]
      ]
     },
@@ -5790,13 +5791,14 @@
      "reaction": "He made everyone cocoa instead. Huge hands. Tiny cups. Very careful.",
      "then": [
       [
-       "w4sc3",
-       2
+       "w4sc4",
+       1
       ]
      ]
     }
    },
-   "followUp": true
+   "followUp": true,
+   "bonus": true
   },
   {
    "id": "w4sc2b",
@@ -5813,8 +5815,8 @@
      "reaction": "'YETI IN BAD TOWN'. Barry read it. He's embarrassed. And thrilled.",
      "then": [
       [
-       "w4sc3",
-       2
+       "w4sc4",
+       1
       ]
      ]
     },
@@ -5827,13 +5829,14 @@
      "reaction": "No story. Barry left a thank-you footprint. It's eight feet long.",
      "then": [
       [
-       "w4sc3",
-       2
+       "w4sc4",
+       1
       ]
      ]
     }
    },
-   "followUp": true
+   "followUp": true,
+   "bonus": true
   },
   {
    "id": "w4sc3",
@@ -5863,7 +5866,116 @@
      ]
     }
    },
-   "followUp": true
+   "followUp": true,
+   "bonus": true
+  },
+  {
+   "id": "w4sc4",
+   "who": "barry",
+   "story": "secret_barry",
+   "text": "(Barry has been invited to the Winter Ball. He's never been to a party. He's made a bow tie out of an icicle.) Go with him?",
+   "options": {
+    "right": {
+     "label": "Yes. I'll go with you.",
+     "effects": {
+      "people": 10
+     },
+     "reaction": "You walked in together. The room went quiet. Then Bev asked him to dance.",
+     "then": [
+      [
+       "w4sc5a",
+       1
+      ]
+     ]
+    },
+    "left": {
+     "label": "No. You'll be fine.",
+     "effects": {
+      "people": 5
+     },
+     "reaction": "He went alone. He hid behind the curtains. The curtains were very popular.",
+     "then": [
+      [
+       "w4sc5b",
+       1
+      ]
+     ]
+    }
+   },
+   "followUp": true,
+   "bonus": true
+  },
+  {
+   "id": "w4sc5a",
+   "who": "bev",
+   "story": "secret_barry",
+   "text": "Barry dances like a dream, dear. I'd like to enter us in the county ice dance-off. Will the town sponsor us?",
+   "options": {
+    "right": {
+     "label": "Yes. Sponsor them.",
+     "effects": {
+      "people": 10
+     },
+     "reaction": "They won. Barry spun Bev so fast she left orbit briefly. Standing ovation.",
+     "then": [
+      [
+       "w4sc3",
+       1
+      ]
+     ]
+    },
+    "left": {
+     "label": "No sponsors.",
+     "effects": {
+      "business": 5
+     },
+     "reaction": "They entered anyway. Bev sold the curtains to pay. They still won.",
+     "then": [
+      [
+       "w4sc3",
+       1
+      ]
+     ]
+    }
+   },
+   "followUp": true,
+   "bonus": true
+  },
+  {
+   "id": "w4sc5b",
+   "who": "pam",
+   "story": "secret_barry",
+   "text": "The PTA would like to thank the yeti behind the curtains. The children have made him a card. It's enormous. Can they give it to him?",
+   "options": {
+    "right": {
+     "label": "Yes. Give him the card.",
+     "effects": {
+      "people": 10
+     },
+     "reaction": "He read it slowly. Then cried one small, cold tear. It's in the school museum now.",
+     "then": [
+      [
+       "w4sc3",
+       1
+      ]
+     ]
+    },
+    "left": {
+     "label": "No. Let him be.",
+     "effects": {
+      "law": 5
+     },
+     "reaction": "They left it on the hill. He found it at dawn. He keeps it under his arm.",
+     "then": [
+      [
+       "w4sc3",
+       1
+      ]
+     ]
+    }
+   },
+   "followUp": true,
+   "bonus": true
   }
  ],
  "objectives": [

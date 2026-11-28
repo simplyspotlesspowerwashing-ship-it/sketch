@@ -33,9 +33,9 @@ export const options = (card: Card): Dir[] => DIRS.filter((d) => card.options[d]
 
 /** Why a recall would happen now, or null. Both ends are dangerous for the four groups; the treasury only at zero. */
 export function recallCause(s: State): string | null {
-  for (const g of GROUPS) if (s.meters[g] <= 0) return `low:${g}`;
+  for (const g of GROUPS) if (s.meters[g] <= TUNING.recall.floor) return `low:${g}`;
   for (const g of GROUPS) if (s.meters[g] >= 100) return `high:${g}`;
-  if (s.meters.treasury <= 0) return 'low:treasury';
+  if (s.meters.treasury <= TUNING.recall.floor) return 'low:treasury';
   return null;
 }
 
@@ -206,7 +206,7 @@ export function reduce(state: State, action: Action, pack: Pack, rng: Rng = seed
       s.cardInDay = 0;
       s.defers = TUNING.defer.perDay;
       if (s.flags.__reset) { for (const k of METERS) s.meters[k] = TUNING.recall.reset; delete s.flags.__reset; }
-      if (s.overnight) { for (const k of METERS) if (s.overnight[k]) s.meters[k] = clamp(s.meters[k] + s.overnight[k]!, 10, 90); delete s.overnight; }
+      if (s.overnight) { for (const k of METERS) if (s.overnight[k]) s.meters[k] = clamp(s.meters[k] + s.overnight[k]!, TUNING.recall.floor + 5, 90); delete s.overnight; }
       s.dayStart = { ...s.meters };
       // yesterday's unfinished business opens the day, one card after another
       s.tomorrow.forEach((id, i) => s.queue.push({ cardId: id, at: s.count + i }));
@@ -251,7 +251,7 @@ export function reduce(state: State, action: Action, pack: Pack, rng: Rng = seed
       const cause = recallCause(s);
       // each week's recall endings are their own Scrapbook pages: 'low:people/week2'
       if (cause) { endEarly(s, lossEnding(s, pack, cause)); return s; }
-      s.cardInDay += 1;
+      if (!card.bonus) s.cardInDay += 1; // a secret character's story is extra: it doesn't use up the day's cards
       if (s.cardInDay >= TUNING.cardsPerDay) endDay(s, pack);
       else startCard(s, pack, rng);
       return s;

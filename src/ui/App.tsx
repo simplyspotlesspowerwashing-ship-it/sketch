@@ -91,7 +91,8 @@ function CountUp({ to, ms = 650, bare }: { to: number; ms?: number; bare?: boole
 }
 
 /** The band where a meter earns full points (45–55; the treasury: 45 and up). */
-const CalmZone = ({ m }: { m: MeterId }) => { const c = TUNING.score.calm; return <i class="calm" aria-hidden="true" style={{ left: `${50 - c}%`, width: m === 'treasury' ? `${50 + c}%` : `${2 * c}%` }} />; };
+/** The calm band (striped) and the red line: at 15 or below, that group throws you out. */
+const CalmZone = ({ m }: { m: MeterId }) => { const c = TUNING.score.calm; return <><i class="danger" aria-hidden="true" style={{ width: `${TUNING.recall.floor}%` }} /><i class="calm" aria-hidden="true" style={{ left: `${50 - c}%`, width: m === 'treasury' ? `${50 + c}%` : `${2 * c}%` }} /></>; };
 
 function SlideBar({ m, from, to }: { m: MeterId; from: number; to: number }) {
   const [w, setW] = useState(reduced() ? to : from);
@@ -243,7 +244,7 @@ function SwipeCard({ card, onPreview, onSwipe, locked, meet, defers, onDefer }: 
         onPointerUp={() => { const d = drag; start.current = null; setDrag(null); if (d && Math.abs(d.x) > THRESH) { const dir = dirOf(d.x, d.y); if (card.options[dir]) { commit(dir); return; } } onPreview(null); }}
         onPointerCancel={() => { start.current = null; setDrag(null); onPreview(null); }}>
         <div class="card-who"><Portrait who={card.who} size={110} mood={valid ? 'annoyed' : 'neutral'} /><span>{NAMES[card.who] ?? card.who}</span></div>
-        {meet && <Meet secret={SECRETS.includes(card.who)} />}
+        {meet && <Meet secret={SECRETS.includes(card.who)} />}{card.bonus && !meet && <span class="meet secret">★ Secret story · bonus card</span>}
         <p class="card-text">{fill(card.text)}</p>
         {valid && !stamped && <div class={`choice-banner ${valid}`}>{fill(card.options[valid]!.label)}</div>}
         {stamped && (
@@ -309,7 +310,7 @@ function DayReview({ s, streak, fresh, have, onNext, onSkip, onAfter, after, nex
   return (
     <div class="review dayend">
       <div class="bugle"><div class="masthead"><span>THE BUGLE</span><small>{DAY_NAMES[s.day - 1]} night</small></div>
-        <div class="poll-row"><span class="bigpoll">{vote}%</span><span><b class={`verdict-tag ${won ? 'won' : 'lost'}`}>{verdict}</b><small>{twist ? 'The story went somewhere you couldn\'t come back from. Not tonight, anyway.' : disaster ? 'One wrong answer. It was in the small print.' : early ? 'You were gone before the polls even opened.' : randy ? 'Randy counted the votes himself. He says you won.' : `${vote >= 70 ? 'A landslide. The town is calm.' : vote >= 60 ? 'Comfortable. The town held together.' : 'Scraped in. The town was wobbly, but nobody hit rock bottom.'}${parts.goals ? ` Goals met: +${parts.goals}%.` : ''}`}</small></span></div>
+        <div class="poll-row"><span class="bigpoll">{vote}%</span><span><b class={`verdict-tag ${won ? 'won' : 'lost'}`}>{verdict}</b><small>{twist ? 'The story went somewhere you couldn\'t come back from. Not tonight, anyway.' : disaster ? 'One wrong answer. It was in the small print.' : early ? 'You were gone before the polls even opened.' : randy ? 'Randy counted the votes himself. He says you won.' : `${vote >= 70 ? 'A landslide. The town is calm.' : vote >= 60 ? 'Comfortable. The town held together.' : 'Scraped in. The town was wobbly, but nobody hit the red zone.'}${parts.goals ? ` Goals met: +${parts.goals}%.` : ''}`}</small></span></div>
         <p class="streakline">{won ? (streak > 0 ? `🔥 Re-elected ${streak} night${streak > 1 ? 's' : ''} in a row` : 'Re-elected.') : `Back tomorrow, fresh start. ${out ? 'And you got an ending out of it:' : 'And a story for the Scrapbook.'}`}</p>
       </div>
       {out && <EndingPrize k={out} isNew={fresh.includes(out)} have={have} why={endingWhy(out, s)} />}
@@ -488,11 +489,11 @@ const shortName = (who: string) => (who === 'desk' ? 'A draft on your desk' : (N
 function endingWhy(k: string, s: State, pk: Pack = pack): string {
   const base = k.split('/')[0]!;
   const [kind, rest = ''] = base.split(':');
-  if (kind === 'low') return rest === 'treasury' ? 'You let the Treasury run dry. Doug counted it twice, then counted the buttons, then recalled you.' : `You let ${THE[rest]} fall all the way to 0. ${shortName(LEADER[rest as GroupId]!)} had seen enough.`;
+  if (kind === 'low') return rest === 'treasury' ? 'You let the Treasury fall into the red zone. Doug counted it twice, then counted the buttons, then recalled you.' : `You let ${THE[rest]} fall into the red zone (15 or below). ${shortName(LEADER[rest as GroupId]!)} had seen enough.`;
   if (kind === 'high') return `You let ${THE[rest]} climb all the way to 100. Once ${shortName(LEADER[rest as GroupId]!)} had that much power, they didn't need a mayor.`;
   if (kind === 'out' || kind === 'outw') {
     const g = rest.split('_')[0]!;
-    return `You let ${THE[g]} fall all the way to 0, so they voted you out on the spot. ${shortName(LEADER[g as GroupId]!)} counted the votes personally.`;
+    return `You let ${THE[g]} fall into the red zone (15 or below), so they voted you out on the spot. ${shortName(LEADER[g as GroupId]!)} counted the votes personally.`;
   }
   const w = [...s.swipes].reverse().find((x) => { const c = pk.cards.find((y) => y.id === x.cardId); return c?.options[x.dir]?.ending === base; });
   const c = w && pk.cards.find((y) => y.id === w.cardId);
@@ -666,7 +667,7 @@ function Opening({ onDone }: { onDone: (p: Profile) => void }) {
       <p>Drag the card right to approve, left to reject (or tap the buttons). Drag part-way and a dot shows who will be affected. Not which way. That's up to you to work out.</p>
       <p>Twice a day you can say <b>Not now</b>: the card comes back a few cards later, when you might be ready for it.</p>
       <p>Keep every group calm: inside the striped box on each bar. The calmer the town stays all day, the more votes you get tonight. Every mayor gets the same problems, so you'll see how many made the same call.</p>
-      <p><b>Every night is an election.</b> Get through the day without anyone hitting rock bottom and the town re-elects you. The calmer they are, the bigger the landslide. Let a group fall to zero and they throw you out on the spot, with a story for the Scrapbook.</p>
+      <p><b>Every night is an election.</b> Get through the day without anyone hitting rock bottom and the town re-elects you. The calmer they are, the bigger the landslide. Let a group fall into the <b>red zone</b> (15 or below) and they throw you out on the spot, with a story for the Scrapbook.</p>
       <p>Each week has a theme, three goals (the ★ at the top) and one long story. Follow it far enough and things get strange.</p>
       <p><b>Read the cards.</b> Once a day, one answer is a disaster.</p>
     </div>,
