@@ -8,6 +8,14 @@ Vertical 1080×1920, 30fps, H.264 + AAC, loudness-normalised. Captions are burne
 | `out/02-reginald.mp4` | 26s | "Reginald has been crossing this road since 1987." | He forgot his lettuce. "See you in 2065." |
 | `out/03-finn.mp4` | 10.9s | "Finn has pitched this 47 times today." | "…Who are you?" Seamless loop: it replays into the opening. |
 
+### Round 2: original skits (pose-to-pose animation, face rig, shot/reverse-shot)
+| File | Length | Format | Payoff |
+|---|---|---|---|
+| `out/04-pov-9am.mp4` | 27.6s | POV, first person at the desk | The stamp gets arrested, then 400 cousins. "It is now 9:04am." |
+| `out/05-goose-union.mp4` | 31.2s | Negotiation, shot/reverse-shot | "That was 'thank you'. He's still taking the car." |
+| `out/06-cloudia.mp4` | 26.5s | Split-screen news broadcast | "It's complicated." Thunderstorm in the studio. |
+| `out/07-fire-safety.mp4` | 30.1s | Classroom | Pip passes, the certificate catches fire. "Can I get a laminated one?" |
+
 ## Posting copy (suggested)
 - **01:** "Never. Let. The raccoon. Press the button. 🦝🔴" Pin a comment: "Who's your deputy in Bad Town?"
 - **02:** "39 years. 4 metres. 1 lettuce. 🐢🥬" Pin a comment: "Should the town build him a bridge? Yes or no."

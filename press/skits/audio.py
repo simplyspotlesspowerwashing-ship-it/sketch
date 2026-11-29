@@ -77,6 +77,9 @@ VOICES = {
     "finn": dict(f0=430, spread=0.32, saw=0.35, bright=3000, vib=(14, 0.06), gain=0.42),
     "mayor": dict(f0=150, spread=0.2, saw=0.6, bright=2200, vib=(4, 0.01), gain=0.45),
     "barb": dict(f0=195, spread=0.15, saw=0.7, bright=2600, vib=(3, 0.005), gain=0.5),
+    "whiskers": dict(f0=150, spread=0.14, saw=0.6, bright=2000, vib=(4.5, 0.012), gain=0.5),
+    "cloudia": dict(f0=245, spread=0.3, saw=0.45, bright=2600, vib=(5.5, 0.03), gain=0.46),
+    "pinchy": dict(f0=320, spread=0.35, saw=0.8, bright=3400, vib=(10, 0.02), gain=0.5),
     "marge": dict(f0=230, spread=0.25, saw=0.55, bright=2800, vib=(5, 0.02), gain=0.45),
 }
 VOWELS = [(730, 1090), (530, 1840), (270, 2290), (570, 840), (300, 870), (660, 1700)]
@@ -100,6 +103,14 @@ def syllable(v, d, pitch, seed):
 
 
 def babble(cue):
+    if cue["voice"] == "gerald":  # Gerald only honks
+        syl = cue["syll"]
+        out = np.zeros(int((syl[-1][0] + 0.6) * SR))
+        for i, (st, d) in enumerate(syl):
+            y = honk({"f": 330 + 40 * (i % 3), "d": max(0.22, d * 1.4)}) * (1.6 if cue.get("text", "").isupper() else 0.9)
+            a = int(st * SR)
+            out[a : a + len(y)] += y[: len(out) - a]
+        return out * cue.get("gain", 1) * 1.6
     v = VOICES.get(cue["voice"], VOICES["mayor"])
     syl = cue["syll"]
     total = syl[-1][0] + syl[-1][1] + 0.1
@@ -314,9 +325,9 @@ def hiss(c):
 
 
 def honk(c):
-    d = 0.32
+    d = c.get("d", 0.32)
     tt = tvec(d)
-    f = 360 * (1 + 0.12 * np.sin(np.pi * tt / d))
+    f = c.get("f", 360) * (1 + 0.12 * np.sin(np.pi * tt / d))
     y = osc(f, d, "saw") + osc(f * 1.01, d, "square") * 0.5
     y = fftfilter(y, lambda fr: 0.1 + np.exp(-((fr - 1100) / 300) ** 2) + 0.8 * np.exp(-((fr - 2400) / 500) ** 2))
     return y * env(len(tt), 0.01, 0.06) * 0.35
@@ -396,8 +407,127 @@ def rewind(c):
     return lowpass(y, 5000) * env(len(tt), 0.02, 0.05) * 0.35
 
 
+def stamp(c):
+    d = 0.35
+    tt = tvec(d)
+    y = np.sin(2 * np.pi * 75 * tt) * expdecay(len(tt), 0.06) * 1.2 + lowpass(noise(d), 1200) * expdecay(len(tt), 0.025) * 1.4
+    y[: int(0.004 * SR)] += highpass(noise(0.004), 2000) * 0.8
+    return y * 0.8
+
+
+def horn(c):
+    out = np.zeros(int(0.7 * SR))
+    for st in (0, 0.3):
+        d = 0.22
+        y = lowpass(osc(420, d, "square") + osc(530, d, "square"), 2500) * env(int(d * SR), 0.01, 0.03) * 0.18
+        a = int(st * SR)
+        out[a : a + len(y)] += y
+    return out
+
+
+def engine(c):
+    d = c.get("d", 2.0)
+    tt = tvec(d)
+    f = 48 + 30 * np.sin(np.pi * tt / d)
+    y = lowpass(osc(f, d, "saw") + 0.5 * osc(f * 2.01, d, "saw"), 600) + lowpass(noise(d), 300) * 0.6
+    pan = np.sin(np.pi * tt / d) ** 2  # drive-by swell
+    return y * pan * 0.5
+
+
+def thunder(c):
+    d = c.get("d", 2.2)
+    tt = tvec(d)
+    crack = highpass(noise(0.15), 1500) * expdecay(int(0.15 * SR), 0.03) * 1.2
+    roll = lowpass(noise(d), 220) * expdecay(len(tt), 0.7) * (1 + 0.6 * np.sin(2 * np.pi * 3 * tt)) * 2.2
+    roll[: len(crack)] += crack
+    return roll * 0.8
+
+
+def rain(c):
+    d = c.get("d", 3.0)
+    tt = tvec(d)
+    y = bandpass(noise(d), 2500, 0.5) * 0.35 + lowpass(noise(d), 700) * 0.2
+    return y * env(len(tt), 0.3, 0.4) * c.get("gain", 1)
+
+
+def bell(c):
+    d = c.get("d", 1.4)
+    n = int(d * SR)
+    out = np.zeros(n)
+    for k in range(0, n - 2000, int(SR / 22)):
+        y = ding({"f": 2400, "d": 0.12})[:2000] * 0.6
+        out[k : k + len(y)] += y
+    return out * env(n, 0.01, 0.2)
+
+
+def munch(c):
+    d = c.get("d", 1.0)
+    n = int(d * SR)
+    out = np.zeros(n)
+    for k in range(int(d * 6)):
+        a = int((k / 6 + rng.uniform(0, 0.03)) * SR)
+        y = bandpass(rng.standard_normal(3000), 1800, 1) * expdecay(3000, 0.02)
+        out[a : a + 3000] += y[: n - a]
+    return out * 0.8
+
+
+def burst(c):
+    d = 0.6
+    tt = tvec(d)
+    return (slam(c)[: len(tt)] * 1.6 + lowpass(noise(d), 2500) * expdecay(len(tt), 0.12) * 0.6)
+
+
+def chatter(c):
+    d = c.get("d", 2.0)
+    n = int(d * SR)
+    out = np.zeros(n)
+    for k in range(int(d * 40)):
+        a = rng.integers(0, max(1, n - 4000))
+        f0 = rng.uniform(600, 1100)
+        dd = rng.uniform(0.04, 0.09)
+        tt = tvec(dd)
+        y = osc(f0 * (1 + 0.3 * tt / dd), dd, "saw")
+        y = lowpass(y, 3500) * env(len(tt), 0.004, 0.02) * 0.12
+        out[a : a + len(y)] += y[: n - a]
+    return out * env(n, 0.05, 0.3)
+
+
+def jingle(c):
+    out = np.zeros(int(1.6 * SR))
+    for i, (st, f) in enumerate([(0, 784), (0.18, 659), (0.36, 523), (0.6, 1046)]):
+        y = ding({"f": f, "d": 1.0 if i == 3 else 0.5}) * 1.2
+        a = int(st * SR)
+        out[a : a + len(y)] += y[: len(out) - a]
+    return out
+
+
+def drone(c):
+    d = c.get("d", 3.0)
+    tt = tvec(d)
+    y = lowpass(osc(55, d, "saw") + osc(55 * 1.5, d, "saw") * 0.5 + osc(110.6, d, "saw") * 0.3, 500)
+    return y * env(len(tt), 0.6, 0.3) * 0.25
+
+
+def splash(c):
+    d = 0.8
+    tt = tvec(d)
+    return lowpass(noise(d), 3000) * expdecay(len(tt), 0.15) * 0.9 + bubble(0.1, 500) * 0.3 if False else lowpass(noise(d), 3000) * expdecay(len(tt), 0.15) * 0.9
+
+
+def zap(c):
+    d = 0.3
+    tt = tvec(d)
+    return highpass(noise(d), 3000) * (np.sin(2 * np.pi * 60 * tt) > 0) * expdecay(len(tt), 0.08) * 0.7
+
+
+def gasp(c):
+    d = 0.35
+    tt = tvec(d)
+    return bandpass(noise(d), 1400, 1.2) * np.linspace(0.2, 1, len(tt)) * env(len(tt), 0.01, 0.06) * 0.6
+
+
 SFX = {k: v for k, v in globals().items() if callable(v) and k in (
-    "pop whoosh click thud slam tick ding sting choir rumble creak alarm sparkle sneeze fwoosh crackle hiss honk boing skate scratch drumroll snore timelapse bloop rewind clap".split())}
+    "pop whoosh click thud slam tick ding sting choir rumble creak alarm sparkle sneeze fwoosh crackle hiss honk boing skate scratch drumroll snore timelapse bloop rewind clap stamp horn engine thunder rain bell munch burst chatter jingle drone splash zap gasp".split())}
 SFX["cheer"] = lambda c: crowd(c, "cheer")
 SFX["aww"] = lambda c: crowd(c, "aww")
 SFX["bubble"] = lambda c: bubble(0.08, c.get("f", 800)) * 0.4
@@ -443,6 +573,8 @@ STYLES = {
     "bouncy": dict(bpm=124, bass=[48, 55, 52, 55, 53, 57, 55, 50], mel=[72, None, 76, 79, None, 77, 76, None], swing=0.12),
     # tense: single repeating low note
     "tense": dict(bpm=100, bass=[43, None, 43, None, 43, None, 44, None], mel=[None] * 8, swing=0),
+    # newsroom: steady pulse
+    "news": dict(bpm=120, bass=[45, 45, 52, 45, 48, 48, 55, 50], mel=[None, 69, None, 72, None, 69, None, 76], swing=0),
     # jaunty startup: quick major plucks
     "startup": dict(bpm=132, bass=[50, 57, 54, 57, 55, 59, 57, 52], mel=[74, 78, None, 81, 79, None, 78, 76], swing=0.08),
 }

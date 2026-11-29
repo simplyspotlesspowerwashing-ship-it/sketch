@@ -181,6 +181,7 @@ export class Actor {
       hd += Math.sin(ph / 2) * 4 * amp;
       tl = Math.sin(ph / 2) * 13 * amp;
     }
+    if (talkO > 0.02 && !this.mouth) fig += ` scale(${1 - talkO * 0.025}, ${1 + talkO * 0.045})`;
     if (P.figure) tf(P.figure, fig);
     if (P.head) tf(P.head, `rotate(${hd}deg)`);
     if (P.armF) tf(P.armF, `rotate(${armF ?? aF}deg)`);
@@ -358,4 +359,180 @@ export function register({ stage, duration, render, music }) {
   stage.sfx.sort((a, b) => a.t - b.t);
   window.SKIT = { duration, fps: FPS, render, sfx: stage.sfx, music: music ?? null };
   window.SKIT_READY = true;
+}
+
+// =====================================================================
+// v2: pose-to-pose timing, cartoon cadence, face rig, emotes, shots
+// =====================================================================
+
+// animate characters "on twos" (12 drawings a second), the classic cartoon cadence
+export const twos = (t) => Math.floor(t * 12 + 1e-6) / 12;
+
+// pose-to-pose: hold a value, then SNAP to the next one in `d` seconds with overshoot.
+// ks: [[time, value], ...] — at `time` the snap to `value` begins.
+export function snap(t, ks, d = 0.14, e = ease.back) {
+  let v = ks[0][1];
+  for (let i = 1; i < ks.length; i++) {
+    const [t0, v1, dd, ee] = ks[i];
+    if (t < t0) break;
+    const k = seg(t, t0, t0 + (dd ?? d));
+    v = lerp(v, v1, (ee ?? e)(k));
+  }
+  return v;
+}
+// a "take": anticipation squash → stretch → settle. Returns {sx, sy, lift}
+export function take(t, t0, amt = 1) {
+  if (t < t0 - 0.1) return { sx: 1, sy: 1, lift: 0 };
+  const a = seg(t, t0 - 0.1, t0);                    // squash down
+  const b = t >= t0 ? Math.exp(-(t - t0) * 7) * Math.cos((t - t0) * 30) : 0; // spring out
+  const sq = t < t0 ? ease.out(a) * 0.12 : 0;
+  return { sx: 1 + (sq - b * 0.14) * amt, sy: 1 - (sq - b * 0.2) * amt, lift: Math.max(0, b) * 30 * amt };
+}
+
+// ---------- face rig for the human portraits (Mayor, Barb, Marge, Doug, Pam, Bev, Nora, Carl) ----------
+const BROWS = {
+  flat: ['M-15 -9 L-6 -9', 'M6 -9 L15 -9'],
+  angry: ['M-15 -13 L-5 -6', 'M5 -6 L15 -13'],
+  worried: ['M-15 -8 L-6 -13', 'M6 -13 L15 -8'],
+  up: ['M-15 -14 L-6 -15', 'M6 -15 L15 -14'],
+  skeptic: ['M-15 -15 L-6 -13', 'M6 -8 L15 -9'],
+};
+const MOUTHS = {
+  smile: 'M-6 12 q6 3 12 0', grin: 'M-8 11 q8 8 16 0z', frown: 'M-7 14 q7 -7 14 0', flat: 'M-6 13 h12',
+  wobble: 'M-7 13 q2 -2 3.5 0 t3.5 0 t3.5 0 t3.5 0', smug: 'M-6 13 q8 2 12 -3',
+};
+export class Face {
+  constructor(svg) {
+    const g = [...svg.querySelectorAll('g[transform]')].find((n) => n.getAttribute('transform').replace(/\s+/g, ' ') === 'translate(50 46)');
+    if (!g) { this.ok = false; return; }
+    this.ok = true;
+    const S = `stroke="${INK}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"`;
+    g.innerHTML = `
+      <path class="bl" d="" ${S} fill="none"/><path class="br" d="" ${S} fill="none"/>
+      <g class="eyes">
+        <g class="el"><circle class="ew" cx="-10" cy="-1" r="4.4" fill="#fff" ${S} stroke-width="1.8"/><circle class="ep" cx="-10" cy="-1" r="2.6" fill="${INK}"/><path class="ec" d="M-13.5 -1 q3.5 3 7 0" ${S} fill="none"/></g>
+        <g class="er"><circle class="ew" cx="10" cy="-1" r="4.4" fill="#fff" ${S} stroke-width="1.8"/><circle class="ep" cx="10" cy="-1" r="2.6" fill="${INK}"/><path class="ec" d="M6.5 -1 q3.5 3 7 0" ${S} fill="none"/></g>
+        <path class="lids" d="M-14.5 -3 h9 M5.5 -3 h9" ${S} fill="none"/>
+      </g>
+      <path class="m" d="" ${S} fill="none"/>
+      <g class="mo"><ellipse class="moe" cx="0" cy="13" rx="5" ry="4" fill="#5A2A22" ${S} stroke-width="2.2"/><ellipse class="mot" cx="0" cy="15" rx="3" ry="1.4" fill="#D9776A"/></g>`;
+    this.q = (s) => g.querySelector(s);
+    this.qa = (s) => [...g.querySelectorAll(s)];
+  }
+  // f: {brow, eyes: 'dot'|'wide'|'closed'|'half', look:[dx,dy], mouth, open (0..1 extra mouth opening), blink}
+  set(f) {
+    if (!this.ok) return;
+    const key = JSON.stringify(f);
+    if (key === this._k) return; this._k = key;
+    const [bl, br] = BROWS[f.brow ?? 'flat'];
+    const by = f.browY ?? 0;
+    this.q('.bl').setAttribute('d', bl); this.q('.br').setAttribute('d', br);
+    this.q('.bl').setAttribute('transform', `translate(0 ${by})`); this.q('.br').setAttribute('transform', `translate(0 ${by})`);
+    const eyes = f.blink ? 'closed' : f.eyes ?? 'dot';
+    const [lx, ly] = f.look ?? [0, 0];
+    for (const ew of this.qa('.ew')) ew.style.display = eyes === 'wide' ? '' : 'none';
+    for (const ep of this.qa('.ep')) {
+      ep.style.display = eyes === 'closed' ? 'none' : '';
+      ep.setAttribute('r', eyes === 'wide' ? 1.8 : 2.6);
+      ep.setAttribute('transform', `translate(${lx} ${ly})`);
+    }
+    for (const ec of this.qa('.ec')) ec.style.display = eyes === 'closed' ? '' : 'none';
+    this.q('.lids').style.display = eyes === 'half' ? '' : 'none';
+    const open = f.open ?? 0;
+    const m = this.q('.m'), mo = this.q('.mo');
+    const shape = f.mouth ?? 'smile';
+    if (shape === 'O' || open > 0.08) {
+      m.style.display = 'none'; mo.style.display = '';
+      const rx = shape === 'O' ? 3.6 : 4 + open * 2.5, ry = shape === 'O' ? 4.6 : 1.4 + open * 4.4;
+      this.q('.moe').setAttribute('rx', rx); this.q('.moe').setAttribute('ry', ry);
+      this.q('.mot').setAttribute('ry', Math.max(0.4, ry * 0.32)); this.q('.mot').setAttribute('cy', 13 + ry * 0.45);
+    } else {
+      m.style.display = ''; mo.style.display = 'none';
+      m.setAttribute('d', MOUTHS[shape]); m.setAttribute('fill', shape === 'grin' ? '#5A2A22' : 'none');
+    }
+  }
+}
+
+// a rigged close-up portrait (shot/reverse-shot talking head). Falls back to mood swaps for non-human faces.
+export class Head {
+  static async load(stage, id, opts = {}) { const h = new Head(stage, id, opts); await h.init(); return h; }
+  constructor(stage, id, { parent, size = 760, name, color = INK } = {}) {
+    this.stage = stage; this.id = id; this.size = size;
+    this.wrap = el('div', 'portrait head', parent ?? stage.hud);
+    this.wrap.style.width = this.wrap.style.height = `${size}px`;
+    this.face = el('div', 'face', this.wrap);
+    if (name) { this.tag = el('div', 'nametag', this.wrap, name); this.tag.style.background = color; }
+    this.moods = {};
+  }
+  async init() {
+    for (const m of ['neutral', 'pleased', 'annoyed']) {
+      const s = svgEl(await fetchText(`${CAST}/${this.id}/${this.id}-${m}.svg`));
+      s.setAttribute('width', '100%'); s.setAttribute('height', '100%');
+      s.innerHTML = s.innerHTML.replaceAll(`clip-${this.id}`, `clip-${this.id}-h${m}`);
+      const d = el('div', 'mood', this.face); d.appendChild(s); this.moods[m] = d;
+      if (m === 'neutral') { this.rig = new Face(s); }
+    }
+    return this;
+  }
+  talkAt(t) { return Portrait.prototype.talkAt.call(this, t); }
+  // o: {x,y,s,rot, mood (non-rig), face:{...}, shake, sx, sy, hidden}
+  set(t, o = {}) {
+    const { x = 540, y = 820, s = 1, rot = 0, hidden = false, sx = 1, sy = 1, shake = 0 } = o;
+    show(this.wrap, !hidden); if (hidden) return;
+    const talk = this.talkAt(t);
+    const shx = shake ? noise(t * 40) * shake : 0, shy = shake ? noise(t * 47 + 3) * shake : 0;
+    const bob = talk * 0.02;
+    tf(this.wrap, `translate(${x - this.size / 2 + shx}px, ${y - this.size / 2 + shy}px) rotate(${rot + talk * Math.sin(t * 9) * 1.2}deg) scale(${s * sx * (1 + bob * 0.3)}, ${s * sy * (1 + bob)})`);
+    if (this.rig?.ok && o.mood == null) {
+      for (const [m, d] of Object.entries(this.moods)) show(d, m === 'neutral');
+      const f = { ...(o.face ?? {}) };
+      // blink every ~3.4s unless eyes are forced
+      const ph = (t + this.id.length) % 3.4;
+      if (f.eyes !== 'closed' && f.noBlink !== true && ph < 0.1) f.blink = true;
+      if (talk > 0.05) f.open = talk;
+      this.rig.set(f);
+    } else {
+      for (const [m, d] of Object.entries(this.moods)) show(d, m === (o.mood ?? 'neutral'));
+    }
+  }
+}
+
+// ---------- emotes: cartoon symbols that pop on and jiggle ----------
+const EMOTES = {
+  anger: `<g><path d="M-30 -8 q14 -2 18 -18 M8 -26 q2 14 18 18 M26 8 q-14 2 -18 18 M-8 26 q-2 -14 -18 -18" stroke="#C23B3B" stroke-width="11" stroke-linecap="round" fill="none"/></g>`,
+  sweat: `<path d="M0 -34 q26 34 26 50 a26 26 0 0 1 -52 0 q0 -16 26 -50z" fill="#9CC9E8" stroke="${INK}" stroke-width="7"/><ellipse cx="-8" cy="14" rx="6" ry="10" fill="#fff" opacity=".8"/>`,
+  bang: `<g><path d="M-10 -60 h20 l-4 70 h-12z" fill="#C23B3B" stroke="${INK}" stroke-width="7" stroke-linejoin="round"/><circle cy="34" r="11" fill="#C23B3B" stroke="${INK}" stroke-width="7"/></g>`,
+  bang2: `<g transform="translate(-26 0) rotate(-10)"><path d="M-10 -60 h20 l-4 70 h-12z" fill="#C23B3B" stroke="${INK}" stroke-width="7" stroke-linejoin="round"/><circle cy="34" r="11" fill="#C23B3B" stroke="${INK}" stroke-width="7"/></g><g transform="translate(26 -6) rotate(10)"><path d="M-10 -60 h20 l-4 70 h-12z" fill="#C23B3B" stroke="${INK}" stroke-width="7" stroke-linejoin="round"/><circle cy="34" r="11" fill="#C23B3B" stroke="${INK}" stroke-width="7"/></g>`,
+  question: `<text y="36" text-anchor="middle" font-family="Fredoka" font-weight="700" font-size="120" fill="#3B6FB6" stroke="${INK}" stroke-width="9" paint-order="stroke">?</text>`,
+  dots: `<g fill="${INK}"><circle cx="-34" r="10"/><circle r="10"/><circle cx="34" r="10"/></g>`,
+  sparkle: `<path d="M0 -50 q8 42 50 50 q-42 8 -50 50 q-8 -42 -50 -50 q42 -8 50 -50z" fill="#F7D774" stroke="${INK}" stroke-width="7" stroke-linejoin="round"/>`,
+  heart: `<path d="M0 34 q-52 -30 -52 -60 q0 -26 26 -26 q18 0 26 18 q8 -18 26 -18 q26 0 26 26 q0 30 -52 60z" fill="#E8657A" stroke="${INK}" stroke-width="7"/>`,
+  steam: `<g fill="#F2EBDD" stroke="${INK}" stroke-width="6"><circle cx="-20" cy="0" r="22"/><circle cx="14" cy="-14" r="26"/><circle cx="30" cy="16" r="18"/></g>`,
+  lines: `<g stroke="${INK}" stroke-width="9" stroke-linecap="round"><path d="M-50 -30 l-26 -16"/><path d="M-56 0 h-30"/><path d="M-50 30 l-26 16"/></g>`,
+};
+export class Emote {
+  constructor(parent, kind, { size = 1 } = {}) {
+    this.e = svgEl(`<svg class="prop emote" viewBox="-100 -100 200 200" width="200" height="200" style="overflow:visible">${EMOTES[kind]}</svg>`);
+    parent.appendChild(this.e); this.size = size; show(this.e, false);
+  }
+  // visible from t0 to t1 at (x, y)
+  render(t, t0, t1, x, y, { rot = 0, jiggle = true } = {}) {
+    const on = t >= t0 && t < t1; show(this.e, on); if (!on) return;
+    const p = spring(t, t0, { f: 3, d: 7 }) * (1 - ease.backIn(seg(t, t1 - 0.12, t1)));
+    const j = jiggle ? 1 + Math.sin(t * 22) * 0.05 : 1;
+    tf(this.e, `translate(${x - 100}px, ${y - 100}px) rotate(${rot}deg) scale(${p * this.size * j})`);
+  }
+}
+
+// ---------- shots: hard cuts between set-ups ----------
+export class Shots {
+  constructor(stage) { this.stage = stage; this.layers = {}; }
+  layer(name, parent) { const d = el('div', `shot shot-${name}`, parent ?? this.stage.world); d.style.position = 'absolute'; d.style.left = d.style.top = '0'; this.layers[name] = d; return d; }
+  // list: [[t, name], ...]; returns {name, t0, local}
+  pick(t, list) {
+    let cur = list[0];
+    for (const s of list) if (t >= s[0]) cur = s;
+    for (const [n, d] of Object.entries(this.layers)) show(d, n === cur[1]);
+    return { name: cur[1], t0: cur[0], local: t - cur[0] };
+  }
 }
