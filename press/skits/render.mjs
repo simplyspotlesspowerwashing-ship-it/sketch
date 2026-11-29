@@ -18,6 +18,7 @@ const skit = args[0];
 const opt = (k, d) => { const i = args.indexOf(`--${k}`); return i >= 0 ? args[i + 1] : d; };
 const stills = opt('stills', null);
 const workers = +opt('workers', 4);
+const silent = args.includes('--silent');
 const outDir = path.join(here, 'out');
 fs.mkdirSync(outDir, { recursive: true });
 
@@ -73,6 +74,14 @@ await Promise.all(pages.map(async (page, w) => {
 console.log('frames done');
 await browser.close(); server.close();
 
+if (silent) {
+  const mp4 = path.join(outDir, `${name}.mp4`);
+  execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-framerate', String(info.fps), '-i', path.join(tmp, 'f%05d.png'),
+    '-c:v', 'libx264', '-preset', 'slow', '-crf', '17', '-pix_fmt', 'yuv420p', '-profile:v', 'high', '-an', '-movflags', '+faststart', mp4], { stdio: 'inherit' });
+  fs.rmSync(tmp, { recursive: true, force: true });
+  console.log(mp4);
+  process.exit(0);
+}
 const cues = path.join(tmp, 'cues.json');
 fs.writeFileSync(cues, JSON.stringify({ duration: to - from, offset: from, sfx: info.sfx, music: info.music }));
 const wav = path.join(tmp, 'audio.wav');

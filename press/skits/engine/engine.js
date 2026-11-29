@@ -567,3 +567,29 @@ export function travel(t, pts) {
 }
 // gait phase from distance so feet never slide: one step = one stride
 export const stridePhase = (actor, dist, s, amp = 1) => dist / Math.max(1, 2 * actor.legLen * Math.sin((26 * amp * Math.PI) / 180) * s);
+
+// ---------- series furniture: title card, iris-out, "Part N" card ----------
+export function seriesCard(stage, series, part) {
+  const c = el('div', '', stage.hud, `<div style="font:700 44px Fredoka;letter-spacing:6px;color:#F7D774">${series}</div><div style="font:700 110px Fredoka;color:#FBF7EE;margin-top:6px">Part ${part}</div>`);
+  Object.assign(c.style, { position: 'absolute', left: '50%', top: '260px', textAlign: 'center', background: INK, padding: '30px 70px 44px', borderRadius: '36px', transformOrigin: '50% 50%', whiteSpace: 'nowrap' });
+  return { render(t, t0, t1) { const on = t >= t0 && t < t1; show(c, on); if (!on) return; const e = spring(t, t0, { f: 2.2, d: 8 }), o = ease.backIn(seg(t, t1 - 0.25, t1)); tf(c, `translateX(-50%) rotate(-2deg) scale(${e * (1 - o)})`); } };
+}
+// classic cartoon iris-out on a screen point; then the next-part card on black
+export function irisOut(stage, nextLabel) {
+  const ov = el('div', '', stage.hud); Object.assign(ov.style, { position: 'absolute', inset: 0, background: INK });
+  const txt = el('div', '', stage.hud, nextLabel); Object.assign(txt.style, { position: 'absolute', left: 0, width: '1080px', top: '860px', textAlign: 'center', font: '700 110px Fredoka', color: '#FBF7EE' });
+  const sub = el('div', '', stage.hud, 'Mayor of Bad Town · badtowngame.com'); Object.assign(sub.style, { position: 'absolute', left: 0, width: '1080px', top: '1010px', textAlign: 'center', font: '600 40px Fredoka', color: '#F7D774' });
+  return {
+    render(t, t0, x, y, { close = 0.8, r0 = 1400, hold = 0.25, rh = 170 } = {}) {
+      const on = t >= t0; show(ov, on); show(txt, false); show(sub, false); if (!on) return;
+      const k = seg(t, t0, t0 + close);
+      // the circle shrinks to a small hold, pauses, then closes
+      const r = k < 0.75 ? lerp(r0, rh, ease.inOut(k / 0.75)) : t < t0 + close + hold ? rh : lerp(rh, 0, ease.in(seg(t, t0 + close + hold, t0 + close + hold + 0.25)));
+      const m = `radial-gradient(circle ${Math.max(0, r)}px at ${x}px ${y}px, transparent ${Math.max(0, r - 1)}px, black ${Math.max(0, r)}px)`;
+      ov.style.webkitMaskImage = m; ov.style.maskImage = m;
+      const done = t >= t0 + close + hold + 0.25;
+      show(txt, done); show(sub, done);
+      if (done) { const e = spring(t, t0 + close + hold + 0.25, { f: 2, d: 7 }); tf(txt, `scale(${e})`); op(sub, seg(t, t0 + close + hold + 0.5, t0 + close + hold + 0.8)); }
+    },
+  };
+}
