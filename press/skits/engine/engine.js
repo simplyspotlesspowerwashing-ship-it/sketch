@@ -80,8 +80,8 @@ const ORIGIN = { figure: '50% 100%', head: '50% 100%', arm: '50% 0', leg: '50% 0
 const K = 10; // internal svg pixel density
 export class Actor {
   static async load(stage, id, opts = {}) { const a = new Actor(stage, id, opts); await a.init(); return a; }
-  constructor(stage, id, { parent, mouth, eyes } = {}) {
-    this.stage = stage; this.id = id; this.parent = parent ?? stage.world;
+  constructor(stage, id, { parent, mouth, eyes, calm = false } = {}) {
+    this.stage = stage; this.id = id; this.parent = parent ?? stage.world; this.calm = calm;
     this.mouthCfg = mouth; this.eyesCfg = eyes;
     this.wrap = el('div', `actor a-${id}`, this.parent);
     this.inner = el('div', 'inner', this.wrap);
@@ -158,9 +158,9 @@ export class Actor {
     const talkO = talk ? this.talkAt(t) : 0;
     // idle breathing
     const br = Math.sin(t * 2 * Math.PI / 2.6 + this.id.length);
-    let fig = `translateY(${-lift}px) scale(${1 - br * 0.008}, ${1 + br * 0.014})`;
-    let hd = head + talkO * 5 * Math.sin(t * 19);
-    let aF = 0, aB = 0, lF = 0, lB = 0, tl = Math.sin(t * 2.2) * 6;
+    let fig = this.calm ? `translateY(${-lift}px)` : `translateY(${-lift}px) scale(${1 - br * 0.008}, ${1 + br * 0.014})`;
+    let hd = head + (this.calm ? 0 : talkO * 5 * Math.sin(t * 19));
+    let aF = 0, aB = 0, lF = 0, lB = 0, tl = this.calm ? 0 : Math.sin(t * 2.2) * 6;
     // gaits (cycle = phase in steps; 1 step = one leg swing)
     if (gait) {
       const ph = phase * Math.PI;
@@ -181,7 +181,7 @@ export class Actor {
       hd += Math.sin(ph / 2) * 4 * amp;
       tl = Math.sin(ph / 2) * 13 * amp;
     }
-    if (talkO > 0.02 && !this.mouth) fig += ` scale(${1 - talkO * 0.025}, ${1 + talkO * 0.045})`;
+    if (talkO > 0.02 && !this.mouth && !this.calm) fig += ` scale(${1 - talkO * 0.025}, ${1 + talkO * 0.045})`;
     if (P.figure) tf(P.figure, fig);
     if (P.head) tf(P.head, `rotate(${hd}deg)`);
     if (P.armF) tf(P.armF, `rotate(${armF ?? aF}deg)`);
@@ -189,8 +189,8 @@ export class Actor {
     if (P.legF) tf(P.legF, `rotate(${legF ?? lF}deg)`);
     if (P.legB) tf(P.legB, `rotate(${legB ?? lB}deg)`);
     if (P.tail) tf(P.tail, `rotate(${tail ?? tl}deg)`);
-    if (P.wing) tf(P.wing, `rotate(${o.wingRot ?? (Math.sin(t * 5) * 4 + (gait ? Math.sin(phase * Math.PI) * 8 : 0))}deg)`);
-    if (P.wings) tf(P.wings, `rotate(${o.wingsRot ?? Math.sin(t * 28) * 9}deg)`);
+    if (P.wing) tf(P.wing, `rotate(${o.wingRot ?? ((this.calm ? 0 : Math.sin(t * 5) * 4) + (gait ? Math.sin(phase * Math.PI) * 8 : 0))}deg)`);
+    if (P.wings) tf(P.wings, `rotate(${o.wingsRot ?? (this.calm ? 0 : Math.sin(t * 28) * 9)}deg)`);
     if (P.bowl) tf(P.bowl, `rotate(${o.bowlRot ?? Math.sin(t * 2 * Math.PI / 2.2) * 4}deg)`);
     if (P.fish) tf(P.fish, `translateX(${o.fishX ?? Math.sin(t * 2 * Math.PI / 3.2) * 2}px) ${o.fishFlip ? 'scaleX(-1)' : ''}`);
     for (const w of P.wheels) tf(w, `rotate(${o.wheel ?? 0}deg)`);
@@ -200,7 +200,7 @@ export class Actor {
     // blink: deterministic, roughly every 3s, 0.12s long
     let lid = 1;
     if (blink) {
-      const per = 3.1 + (this.id.length % 3) * 0.4, ph = (t + this.id.length * 0.7) % per;
+      const per = this.calm ? 4.6 + (this.id.length % 3) * 0.9 : 3.1 + (this.id.length % 3) * 0.4, ph = (t + this.id.length * 0.7) % per;
       if (ph < 0.12) lid = 0.1 + 0.9 * Math.abs(ph / 0.06 - 1);
     }
     if (o.eyes != null) lid = o.eyes;
@@ -281,9 +281,9 @@ export function say(stage, who, t, text, { voice, rate = 13, hold = 0.7, label, 
 }
 
 export class Captions {
-  constructor(stage, { y = 1240 } = {}) {
-    this.stage = stage;
-    this.box = el('div', 'caption', stage.hud); this.box.style.top = `${y}px`; this.box.dataset.top = y;
+  constructor(stage, { y = 1240, calm = false } = {}) {
+    this.stage = stage; this.calm = calm;
+    this.box = el('div', calm ? 'caption calm' : 'caption', stage.hud); this.box.style.top = `${y}px`; this.box.dataset.top = y;
     this.label = el('div', 'speaker', this.box);
     this.text = el('div', 'ctext', this.box);
     this.dirBox = el('div', 'direction', stage.hud);
@@ -304,6 +304,12 @@ export class Captions {
       box.style.top = L.yOverride != null ? `${L.yOverride}px` : (box.dataset.top ? `${box.dataset.top}px` : '');
     }
     const spans = text.children;
+    if (this.calm) {
+      const a = seg(t, L.t, L.t + 0.15) * (1 - seg(t, L.t + L.dur - 0.15, L.t + L.dur));
+      tf(box, 'translateX(-50%)'); op(box, a);
+      for (const sp of spans) { op(sp, 1); }
+      return;
+    }
     for (let i = 0; i < spans.length; i++) {
       const e = spring(t, L.wordT[i] - 0.02, { f: 3, d: 10 });
       tf(spans[i], `translateY(${(1 - e) * 26}px) scale(${0.6 + 0.4 * e})`);

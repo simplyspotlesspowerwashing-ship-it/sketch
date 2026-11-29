@@ -580,7 +580,55 @@ STYLES = {
 }
 
 
+def piano(f, d, vel=1.0):
+    tt = tvec(d)
+    y = sum(np.sin(2 * np.pi * f * h * tt * (1 + 0.0004 * h)) * a * np.exp(-tt * (2.2 + h * 1.1)) for h, a in [(1, 1), (2, 0.42), (3, 0.2), (4, 0.1), (5, 0.05)])
+    y = y + np.sin(2 * np.pi * f * tt) * 0.25 * np.exp(-tt * 0.9)
+    return y * env(len(tt), 0.003, 0.08) * vel
+
+
+def jazz(seg, total):
+    """soft swung piano trio vamp: rootless voicings + walking bass + brushed hats"""
+    bpm = seg.get("bpm", 92)
+    beat = 60 / bpm
+    t0, t1 = seg["t0"], min(seg["t1"], total)
+    L = int((t1 - t0) * SR)
+    out = np.zeros(L + SR * 2)
+    # Fmaj7 | Bb7 | Am7 D7 | Gm7 C7  (two bars each in 4/4)
+    chords = [([57, 60, 64, 67], [41, 45, 48, 52]), ([56, 60, 62, 65], [46, 50, 53, 50]), ([55, 60, 64, 65], [45, 48, 50, 54]), ([53, 58, 60, 64], [43, 46, 48, 47])]
+    bar = 0
+    t = 0.0
+    while t < t1 - t0:
+        voic, walk = chords[bar % 4]
+        for b in range(4):  # walking bass, quarter notes
+            y = lowpass(pluck_cached(note(walk[b] - 12), 0.6), 900) * 0.7
+            a = int((t + b * beat) * SR)
+            if a < L:
+                out[a : a + len(y)] += y[: len(out) - a]
+        for st, vel in ((0.0, 0.5), (1.66, 0.38), (2.66, 0.32)):  # swung comping hits
+            for n in voic:
+                y = piano(note(n), 1.4, vel * 0.16)
+                a = int((t + st * beat) * SR)
+                if a < L:
+                    out[a : a + len(y)] += y[: len(out) - a]
+        for b in range(4):  # brushes on 2 and 4
+            if b % 2 == 1:
+                y = bandpass(rng.standard_normal(int(0.18 * SR)), 5000, 0.6) * expdecay(int(0.18 * SR), 0.06) * 0.05
+                a = int((t + b * beat) * SR)
+                if a < L:
+                    out[a : a + len(y)] += y[: len(out) - a]
+        t += 4 * beat
+        bar += 1
+    out = out[:L]
+    fi, fo = int(seg.get("fi", 0.5) * SR), int(seg.get("fo", 1.0) * SR)
+    out[:fi] *= np.linspace(0, 1, fi)
+    out[-fo:] *= np.linspace(1, 0, fo)
+    return out * seg.get("gain", 0.3)
+
+
 def music(seg, total):
+    if seg["style"] == "jazz":
+        return jazz(seg, total)
     st = STYLES[seg["style"]]
     beat = 60 / st["bpm"] / 2  # eighth notes
     t0, t1 = seg["t0"], min(seg["t1"], total)
