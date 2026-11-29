@@ -131,6 +131,7 @@ export class Actor {
       host.appendChild(m); this.mouth = m; m.style.opacity = 0;
       if (this.mouthCfg.hide) this.mouthHide = [...host.querySelectorAll(this.mouthCfg.hide)];
     }
+    this.legLen = this.p.legF ? this.p.legF.getBBox().height : 12;
     this.stage.actors.push(this);
     this.set(0, {});
     return this;
@@ -151,6 +152,7 @@ export class Actor {
     show(this.wrap, !hidden); if (hidden) return;
     if (z != null && this.wrap._z !== z) { this.wrap.style.zIndex = z; this.wrap._z = z; }
     const k = s / K;
+    const liftU = lift / Math.max(0.01, s); // lift is given in screen px
     tf(this.wrap, `translate(${x}px, ${y}px)`);
     tf(this.inner, `rotate(${rot}deg) scale(${(flip ? -1 : 1) * k * sx}, ${k * sy})`);
     op(this.wrap, alpha);
@@ -158,7 +160,7 @@ export class Actor {
     const talkO = talk ? this.talkAt(t) : 0;
     // idle breathing
     const br = Math.sin(t * 2 * Math.PI / 2.6 + this.id.length);
-    let fig = this.calm ? `translateY(${-lift}px)` : `translateY(${-lift}px) scale(${1 - br * 0.008}, ${1 + br * 0.014})`;
+    let fig = this.calm ? `translateY(${-liftU}px)` : `translateY(${-liftU}px) scale(${1 - br * 0.008}, ${1 + br * 0.014})`;
     let hd = head + (this.calm ? 0 : talkO * 5 * Math.sin(t * 19));
     let aF = 0, aB = 0, lF = 0, lB = 0, tl = this.calm ? 0 : Math.sin(t * 2.2) * 6;
     // gaits (cycle = phase in steps; 1 step = one leg swing)
@@ -167,7 +169,8 @@ export class Actor {
       const sw = Math.sin(ph) * 26 * amp;
       lF = sw; lB = -sw; aF = -sw * 0.9; aB = sw * 0.9;
       const bob = Math.abs(Math.sin(ph)) * 2.4 * amp;
-      if (gait === 'walk' || gait === 'trot' || gait === 'plod' || gait === 'waddle') fig = `translateY(${-bob - lift}px)`;
+      if (gait === 'walk' || gait === 'trot' || gait === 'plod' || gait === 'waddle') fig = `translateY(${-bob - liftU}px)`;
+      if (gait === 'run') fig = `translateY(${-bob * 2.2 - liftU}px)`;
       if (gait === 'plod') { lF *= 0.6; lB *= 0.6; }
       if (gait === 'scuttle') { lF = Math.sin(ph) * 16 * amp; lB = -lF; }
       if (gait === 'waddle' && P.waddle) tf(P.waddle, `rotate(${Math.sin(ph / 2) * 7 * amp}deg)`);
@@ -175,7 +178,7 @@ export class Actor {
         const c = (phase / 2) % 1; // one hop per 2 steps
         const up = Math.sin(Math.PI * c);
         const squash = c < 0.12 ? 1 - c / 0.12 : c > 0.9 ? (c - 0.9) / 0.1 : 0;
-        fig = `translateY(${-up * 17 * amp - lift}px) scale(${1 + 0.16 * squash * amp}, ${1 - 0.18 * squash * amp})`;
+        fig = `translateY(${-up * 17 * amp - liftU}px) scale(${1 + 0.16 * squash * amp}, ${1 - 0.18 * squash * amp})`;
         lF = lB = 0;
       }
       hd += Math.sin(ph / 2) * 4 * amp;
@@ -542,3 +545,25 @@ export class Shots {
     return { name: cur[1], t0: cur[0], local: t - cur[0] };
   }
 }
+
+// ---------- travel along a path with planted feet ----------
+// pts: [[t, x, y], ...] — straight segments at constant speed between keys (holds when x,y repeat).
+// Returns x, y, facing (+1 right, -1 left), moving, dist (cumulative px travelled).
+export function travel(t, pts) {
+  let dist = 0, face = Math.sign((pts[1]?.[1] ?? pts[0][1]) - pts[0][1]) || 1;
+  if (t <= pts[0][0]) return { x: pts[0][1], y: pts[0][2], face, moving: false, dist: 0 };
+  for (let i = 1; i < pts.length; i++) {
+    const [t0, x0, y0] = pts[i - 1], [t1, x1, y1] = pts[i];
+    const len = Math.hypot(x1 - x0, y1 - y0);
+    if (x1 !== x0) face = Math.sign(x1 - x0);
+    if (t < t1) {
+      const k = (t - t0) / (t1 - t0);
+      return { x: lerp(x0, x1, k), y: lerp(y0, y1, k), face, moving: len > 0.5, dist: dist + len * k };
+    }
+    dist += len;
+  }
+  const L = pts[pts.length - 1];
+  return { x: L[1], y: L[2], face, moving: false, dist };
+}
+// gait phase from distance so feet never slide: one step = one stride
+export const stridePhase = (actor, dist, s, amp = 1) => dist / Math.max(1, 2 * actor.legLen * Math.sin((26 * amp * Math.PI) / 180) * s);
