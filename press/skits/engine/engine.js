@@ -596,8 +596,8 @@ export function irisOut(stage, nextLabel) {
 }
 
 // ---------- social overlays: top text hook (TikTok-style) and a small series sticker ----------
-export function hookText(stage, { y = 330 } = {}) {
-  const e = el('div', '', stage.hud); Object.assign(e.style, { position: 'absolute', left: '50%', top: `${y}px`, width: 'max-content', maxWidth: '900px', textAlign: 'center', font: '600 58px/1.2 Fredoka', color: INK, background: '#FBF7EE', padding: '18px 34px 22px', borderRadius: '22px', boxShadow: `0 0 0 6px ${INK}`, transformOrigin: '50% 50%' });
+export function hookText(stage, { y = 330, size = 54 } = {}) {
+  const e = el('div', '', stage.hud); Object.assign(e.style, { position: 'absolute', left: '50%', top: `${y}px`, width: 'max-content', maxWidth: '960px', textAlign: 'center', font: `600 ${size}px/1.2 Fredoka`, color: INK, background: '#FBF7EE', padding: '18px 34px 22px', borderRadius: '22px', boxShadow: `0 0 0 6px ${INK}`, transformOrigin: '50% 50%' });
   return { render(t, lines) { const L = lines.find(([a, b]) => t >= a && t < b); show(e, !!L); if (!L) return; if (e._txt !== L[2]) { e.innerHTML = L[2]; e._txt = L[2]; } const k = spring(t, L[0], { f: 3, d: 9 }), o = seg(t, L[1] - 0.12, L[1]); tf(e, `translateX(-50%) scale(${(0.9 + 0.1 * k) * (1 - o * 0.1)})`); op(e, Math.min(1, (t - L[0]) * 10) * (1 - o)); } };
 }
 export function seriesSticker(stage, text, { x = 50, y = 210 } = {}) {
