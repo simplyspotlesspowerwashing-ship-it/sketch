@@ -1,17 +1,17 @@
 # THE LAST SLICE: a short serialised show for Reels/TikTok/Shorts
 
-One pizza and the whole town wants it. Six parts, 12–16s each. Dialogue-free physical comedy.
-**Exported silent** (video only): add a trending sound in the app.
-Each part opens on a "THE LAST SLICE · Part N" card and ends on a cliffhanger with an iris-out to "Part N+1 →".
+**Premise:** Randy has waited 45 minutes for his pizza and only wants to eat it. In each part the pizza passes to the next thief, and every thief acts on a trait from the character guide.
+**Format:** about 10–11s of story, then an iris-out and the game end card (logo, "Play now · badtowngame.com", "Part N tomorrow"). Exported **silent**: add a trending sound in the app.
+**Social choices:** action from frame one; a short text hook at the top (or the bottom when the top holds the action); a small "THE LAST SLICE · N/5" sticker; key action kept clear of the bottom and right UI zones.
 
-| Part | File | Story beat | Cliffhanger |
+| Part | File | Story (cause → effect) | Cliffhanger |
 |---|---|---|---|
-| 1 · The Pizza | `out/12-slice-p1.mp4` | Randy dives for a wind-blown pizza and faceplants, Gerald steals it, the geese chase Randy. The box drops back down: empty. | Randy follows the crumb trail. Reginald sits on the empty box. |
-| 2 · The Trail | `out/13-slice-p2.mp4` | Randy and Inspector Biscuit follow the crumbs. A bump, a lamppost climb; the pole flings Randy into the Town Hall clock. | The tilt up reveals the thief (a seagull silhouette with the slice) sitting next to dazed Randy. She's visible on the roof all episode. |
-| 3 · The Corridor | planned | Inside Town Hall: the door chase after a shadow. | All the doors slam; a feather floats down. |
-| 4 · Downhill | planned | The feather leads to Bad Hill. Randy takes Finn's skateboard and launches off Reginald into the pond. | From the water, they see Lorraine fly over with the slice. |
-| 5 · The Trap | planned | A decoy pizza at Pinchy's. Randy hides in a bin, Biscuit wears a disguise. Chain-reaction failure. | Lorraine leaves a single chip as a calling card. |
-| 6 · The Last Slice | planned | Rooftop chase, Lorraine cornered. She gives the slice back as a gift (she always returns what she steals). Randy shares it. | Reginald arrives last and sits on it. |
+| 1 · Wrong Customer | `out/14-ls-p1.mp4` | Pinchy walks sideways, so he scuttles past Randy and drops the pizza on Gerald. Randy charges; the Goose Union walls him off; he flees. Gerald opens the box. | A shadow, then Lorraine swoops in and steals it. Gerald stares. |
+| 2 · The Roof | `out/15-ls-p2.mp4` | Lorraine is eating it on the Town Hall roof. Randy can't reach, so he climbs the lamppost and uses it as a catapult. Tug of war on the roof. | Lorraine takes off with Randy dangling from the box over Bad Town. |
+| 3 · Downhill | planned | Randy loses his grip over Bad Hill and lands on Finn's skateboard. The box falls and rolls downhill. Chase; launch off Reginald. | The pizza lands in the duck pond, beside Reginald. |
+| 4 · The Trap | planned | Randy and Biscuit set a decoy-pizza trap. Chain-reaction failure. | A knock at Randy's door. |
+| 5 · The Last Slice | planned | Lorraine at the door, returning the pizza with a bow (she always returns what she steals). Randy shares it with everyone. | Reginald arrives last and sits on the empty box. |
 
-Posting: same time each day, numbered in the caption ("Part 2 of 6"), and pin a comment on each that links the previous part.
-Hook comments: Part 1 "who took it?"; Part 2 "did you spot the thief before the end?".
+Superseded drafts: `12-slice-p1`, `13-slice-p2` (first version of the story).
+
+Posting: same time daily; caption "Part N of 5"; pin a comment linking the previous part.

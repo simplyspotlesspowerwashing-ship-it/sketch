@@ -39,3 +39,4 @@ body { width: 1080px; height: 1920px; overflow: hidden; }
 .caption.calm .ctext { font-family: 'Fredoka'; font-weight: 500; font-size: 60px; line-height: 1.2; color: #29231F; -webkit-text-stroke: 0; }
 .caption.calm .speaker { display: none; }
 .caption.calm .w { display: inline; }
+.endcard .next { font-weight: 700; font-size: 56px; color: #29231F; margin-top: -10px; }

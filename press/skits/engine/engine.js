@@ -340,12 +340,12 @@ export class Title {
 }
 
 // ---------- end card ----------
-export function endCard(stage, { tagline = '20 problems a day. Yes or no.', cta = 'Play now · badtowngame.com', cast = ['randy', 'gerald', 'bev', 'clive'] } = {}) {
+export function endCard(stage, { tagline = '20 problems a day. Yes or no.', cta = 'Play now · badtowngame.com', cast = ['randy', 'gerald', 'bev', 'clive'], next = null } = {}) {
   const c = el('div', 'endcard', stage.hud, `
     <div class="cast">${cast.map((id) => `<img src="${CAST}/${id}/${id}-pleased.png">`).join('')}</div>
     <div class="logo"><span class="of">Mayor of</span><span class="pill">Bad Town</span></div>
     <div class="tag">${tagline}</div>
-    <div class="cta">${cta}</div>`);
+    <div class="cta">${cta}</div>${next ? `<div class="next">${next}</div>` : ''}`);
   return {
     render(t, t0) {
       const on = t >= t0; show(c, on); if (!on) return;
@@ -356,6 +356,7 @@ export function endCard(stage, { tagline = '20 problems a day. Yes or no.', cta 
       tf(lg, `scale(${spring(t, t0 + 0.05, { f: 2, d: 7 })}) rotate(-2deg)`);
       op(tg, seg(t, t0 + 0.35, t0 + 0.55)); tf(tg, `translateY(${(1 - ease.out(seg(t, t0 + 0.35, t0 + 0.7))) * 30}px)`);
       const p = spring(t, t0 + 0.6, { f: 2.2, d: 7 }); tf(ct, `scale(${p * (1 + 0.03 * Math.sin((t - t0) * 8))})`);
+      const nx = c.querySelector('.next'); if (nx) { op(nx, seg(t, t0 + 0.8, t0 + 1.0)); tf(nx, `translateY(${(1 - ease.out(seg(t, t0 + 0.8, t0 + 1.1))) * 24}px)`); }
     },
   };
 }
@@ -593,3 +594,15 @@ export function irisOut(stage, nextLabel) {
     },
   };
 }
+
+// ---------- social overlays: top text hook (TikTok-style) and a small series sticker ----------
+export function hookText(stage, { y = 330 } = {}) {
+  const e = el('div', '', stage.hud); Object.assign(e.style, { position: 'absolute', left: '50%', top: `${y}px`, width: 'max-content', maxWidth: '900px', textAlign: 'center', font: '600 58px/1.2 Fredoka', color: INK, background: '#FBF7EE', padding: '18px 34px 22px', borderRadius: '22px', boxShadow: `0 0 0 6px ${INK}`, transformOrigin: '50% 50%' });
+  return { render(t, lines) { const L = lines.find(([a, b]) => t >= a && t < b); show(e, !!L); if (!L) return; if (e._txt !== L[2]) { e.innerHTML = L[2]; e._txt = L[2]; } const k = spring(t, L[0], { f: 3, d: 9 }), o = seg(t, L[1] - 0.12, L[1]); tf(e, `translateX(-50%) scale(${(0.9 + 0.1 * k) * (1 - o * 0.1)})`); op(e, Math.min(1, (t - L[0]) * 10) * (1 - o)); } };
+}
+export function seriesSticker(stage, text, { x = 50, y = 210 } = {}) {
+  const e = el('div', '', stage.hud, text); Object.assign(e.style, { position: 'absolute', left: `${x}px`, top: `${y}px`, font: '700 34px Fredoka', letterSpacing: '2px', color: '#F7D774', background: INK, padding: '8px 20px 10px', borderRadius: '14px', transform: 'rotate(-3deg)' });
+  return { render(t, t1) { show(e, t < t1); } };
+}
+// world point of an actor-local point (svg units), ignoring part rotation
+export const attach = (a, o, lx, ly) => [o.x + (o.flip ? -1 : 1) * lx * o.s, o.y + ly * o.s];
