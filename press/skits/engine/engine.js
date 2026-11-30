@@ -80,14 +80,14 @@ const ORIGIN = { figure: '50% 100%', head: '50% 100%', arm: '50% 0', leg: '50% 0
 const K = 10; // internal svg pixel density
 export class Actor {
   static async load(stage, id, opts = {}) { const a = new Actor(stage, id, opts); await a.init(); return a; }
-  constructor(stage, id, { parent, mouth, eyes, calm = false } = {}) {
-    this.stage = stage; this.id = id; this.parent = parent ?? stage.world; this.calm = calm;
+  constructor(stage, id, { parent, mouth, eyes, calm = false, src = null } = {}) {
+    this.stage = stage; this.id = id; this.src = src; this.parent = parent ?? stage.world; this.calm = calm;
     this.mouthCfg = mouth; this.eyesCfg = eyes;
     this.wrap = el('div', `actor a-${id}`, this.parent);
     this.inner = el('div', 'inner', this.wrap);
   }
   async init() {
-    const src = await fetchText(`${CAST}/${this.id}/${this.id}-fullbody.svg`);
+    const src = await fetchText(this.src ?? `${CAST}/${this.id}/${this.id}-fullbody.svg`);
     const svg = svgEl(src);
     const [vx, vy, vw, vh] = svg.getAttribute('viewBox').split(/\s+/).map(Number);
     // pad the viewBox so swinging limbs never clip
@@ -114,6 +114,7 @@ export class Actor {
     if (this.p.puff) this.p.puff.style.opacity = 0;
     // eyes for blinking: small round shapes inside the head (or figure for headless characters)
     const scope = this.p.head ?? this.p.fish ?? this.p.figure;
+    if (!this.eyesCfg && svg.dataset.eyes) this.eyesCfg = svg.dataset.eyes;
     const eyeSel = this.eyesCfg ?? 'circle';
     this.eyes = [...scope.querySelectorAll(eyeSel)].filter((c) => {
       if (this.eyesCfg) return true;

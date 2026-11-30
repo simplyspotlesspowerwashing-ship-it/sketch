@@ -1,6 +1,6 @@
 # Ep 04 · The hedge (REJECTED)
 
-- **File:** `ep04-pebbles-hedge.mp4` (1080×1920, 12.7s, H.264, **no audio track**)
+- **File:** `ep04-pebbles-hedge.mp4` (1080×1920, 13.7s, H.264, **no audio track**)
 - **Cover:** `cover.jpg` (the card with the REJECTED stamp)
 - **Post order:** 4
 
@@ -17,7 +17,7 @@ Told the goat no. 🐐 Would you have said yes? 👇
 Play the real thing: badtowngame.com. Would you have let him eat the hedge?
 
 ## Audio
-Add a trending sound in the app. The big beat lands at **5.5s** (he bites the TOWN HALL sign). Business accounts: pick from the platform's commercial music library.
+Add a trending sound in the app. The big beat lands at **10.7s** (he eats the screen: cut to black). Business accounts: pick from the platform's commercial music library.
 
 ## Alt text
-Cartoon game card: Councillor Pebbles the goat asks to eat the hedge outside Town Hall. The Mayor rejects it. He eats the rejection card, a bite of the Town Hall sign, the front door and the approval meter, but not the hedge, then walks up and eats the screen. The end card has a bite out of it.
+Cartoon game card: Councillor Pebbles, a goat standing upright in a councillor's sash, asks to eat the hedge outside Town Hall. The Mayor rejects it. He catches the rejection card and eats it like a sandwich, bites the Town Hall sign and the front door, politely pats the hedge without eating it, eats the approval meter, then walks up and eats the screen. The end card has a bite out of it.

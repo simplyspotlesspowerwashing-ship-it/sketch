@@ -1,8 +1,8 @@
-# Ep 07 · The peace offering (APPROVED)
+# Ep 03 · The peace offering (APPROVED)
 
-- **File:** `ep07-lorraine-gifts.mp4` (1080×1920, 14.4s, H.264, **no audio track**)
+- **File:** `ep03-lorraine-gifts.mp4` (1080×1920, 14.4s, H.264, **no audio track**)
 - **Cover:** `cover.jpg` (the card with the APPROVED stamp)
-- **Post order:** 7
+- **Post order:** 3
 
 ## Caption: TikTok / Instagram Reels
 Never accept a seagull’s chip. 🍟 YES or NO? 👇

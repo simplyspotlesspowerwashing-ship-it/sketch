@@ -1,4 +1,4 @@
-// Ep 3 (remake) · The waiter (APPROVED). Pinchy can only walk sideways. Every dish goes to the wrong guest. Randy finally gets his: a tyre.
+// Ep 5 · The waiter (APPROVED). Randy is starving at the VIP seat. Pinchy can only walk sideways — along the table. Every dish lands on the wrong guest. Randy finally gets his: a tyre.
 import { Stage, Actor, register, seg, spring, ring, ease, lerp, tf, op, show, svgEl, el, INK, within, twos, travel, stridePhase, Emote, take, endCard, hookText, attach } from '../engine/engine.js';
 import { makeTown } from '../engine/town.js';
 import { gameCard, gameMeter } from '../engine/gamecard.js';
@@ -45,26 +45,32 @@ const gerald = await C('gerald', guestsL), biscuit = await C('bounce', guestsL, 
 const randy = await C('randy', guestsL, { mouth: { in: '.head > g', x: 0, y: 11.5, rx: 3.6, ry: 3.2, sw: 2.2, hide: 'path[d="M-5 10 q5 5 10 0"]' } });
 { const g = document.createElementNS(SVGNS, 'g'); g.innerHTML = `<path d="M-9 -36 h18 l-9 15z" fill="#FBF7EE" stroke="${INK}" stroke-width="1.5" stroke-linejoin="round"/>`; randy.p.figure.insertBefore(g, randy.p.legF); }
 const pinchy = await C('pinchy', front);
+// no ladle: that claw is carrying the plate now
+pinchy.p.clawF.querySelectorAll('[stroke="#B9B2A6"], [fill="#B9B2A6"]').forEach((n) => n.remove());
 const card = gameCard(st, { who: 'pinchy', name: 'CHEF PINCHY · A CRAB', text: '“MAYOR! Can I be the waiter at the town banquet? <i>*clack clack*</i>”', pick: 'yes', no: 'Absolutely not', yes: 'You’re hired', delay: 0 });
 const meter = gameMeter(st, { label: 'People', color: '#D9653B', from: 60, to: 41 });
 const hook = hookText(st, { y: 210 });
 const end = endCard(st, { cast: ['pinchy', 'randy', 'gerald', 'bounce'], next: 'Would <i>you</i> have hired him? 👇' });
 const E = (k, s) => new Emote(st.hud, k, { size: s });
-const eAnger = E('anger', 1.1), eHeart = E('heart', 0.8), eDots = E('dots', 0.9), eBang = E('bang2', 1.2), eLines = E('lines', 1.0), eSpark = E('sparkle', 0.9), eSweat = E('sweat', 1.0);
+const eAnger = E('anger', 1.1), eHeart = E('heart', 0.8), eDots = E('dots', 0.9), eBang = E('bang2', 1.2), eLines = E('lines', 1.0), eSpark = E('sparkle', 0.9), eSweat = E('sweat', 1.0), eGrowl = E('lines', 0.9);
 
-const S0 = card.T.scene;
+const S0 = card.T.scene, S1 = S0 + 1.1;   // S0..S1: Randy starving at the VIP seat
+const PS = 6.0, PY = TABLE + 6, CLAW = [20 * PS, -31 * PS];   // Pinchy walks ON the table; the plate rides on his right claw
 // guest seats (feet behind the table)
 const SEAT = { gerald: 230, biscuit: 430, pip: 620, randy: 830 };
-// Pinchy's runs: each is a path; the dish lands where he stops
+// where each wrong dish ends up (the mess)
+const HIT = { gerald: [SEAT.gerald - 30 + 76, GROUND - 7.6 * 58], biscuit: [SEAT.biscuit, GROUND - 120 - 7.2 * 40], pip: [SEAT.pip + 6, GROUND - 40 - 7.4 * 58], randy: [SEAT.randy, TABLE + 6] };
+const stopFor = (n) => HIT[n][0] - CLAW[0];
+// Pinchy's runs: in, (overshoot), stop with the plate over the wrong guest, toss, out
 const RUNS = [
-  { dish: 'soup', at: S0 + 0.1, path: [[S0 + 0.1, -250], [S0 + 0.9, 1350], [S0 + 1.15, 1350], [S0 + 1.75, SEAT.gerald + 40]], drop: S0 + 1.85, on: 'gerald' },
-  { dish: 'cake', at: S0 + 2.25, path: [[S0 + 2.25, 1350], [S0 + 2.95, SEAT.biscuit + 40]], drop: S0 + 3.05, on: 'biscuit' },
-  { dish: 'spag', at: S0 + 3.35, path: [[S0 + 3.35, -250], [S0 + 3.85, SEAT.pip + 20]], drop: S0 + 3.95, on: 'pip' },
-  { dish: 'cloche', at: S0 + 4.35, path: [[S0 + 4.35, 1350], [S0 + 5.15, SEAT.randy - 40]], drop: S0 + 5.25, on: 'randy' },
+  { dish: 'soup', at: S1, path: [[S1, -160], [S1 + 0.85, 1250], [S1 + 1.0, 1250], [S1 + 1.65, stopFor('gerald')], [S1 + 1.9, stopFor('gerald')], [S1 + 2.05, -160]], arrive: S1 + 1.65, drop: S1 + 1.8, on: 'gerald' },
+  { dish: 'cake', at: S1 + 2.1, path: [[S1 + 2.1, -160], [S1 + 2.4, stopFor('biscuit')], [S1 + 2.6, stopFor('biscuit')], [S1 + 2.85, -160]], arrive: S1 + 2.4, drop: S1 + 2.52, on: 'biscuit' },
+  { dish: 'spag', at: S1 + 2.9, path: [[S1 + 2.9, 1200], [S1 + 3.3, stopFor('pip')], [S1 + 3.5, stopFor('pip')], [S1 + 3.9, 1200]], arrive: S1 + 3.3, drop: S1 + 3.42, on: 'pip' },
+  { dish: 'cloche', at: S1 + 3.95, path: [[S1 + 3.95, -160], [S1 + 4.55, stopFor('randy')], [S1 + 4.8, stopFor('randy')], [S1 + 5.1, -160]], arrive: S1 + 4.55, drop: S1 + 4.65, on: 'randy' },
 ];
-const T = { reveal: S0 + 5.75, bite: S0 + 6.65, meter: S0 + 7.5, end: S0 + 8.7 };
+const T = { reveal: S1 + 5.15, bite: S1 + 6.05, meter: S1 + 6.9, end: S1 + 8.1 };
 const DURATION = T.end + 2.4;
-const TEXT = [[0, S0, 'POV: you’re the Mayor of Bad Town'], [S0 + 1.9, S0 + 3.3, 'Pinchy can only walk sideways.'], [T.reveal + 0.1, T.meter, 'Pinchy’s Fine Dining <b>& Tyres</b>.'], [T.meter, T.end, 'Randy waited all night for this. 👇']];
+const TEXT = [[0, S0, 'POV: you’re the Mayor of Bad Town'], [S0 + 0.1, S1 + 0.6, 'VIP table. Starving.'], [S1 + 1.9, S1 + 3.4, 'Pinchy can only walk sideways.'], [T.reveal + 0.1, T.meter, 'Pinchy’s Fine Dining <b>& Tyres</b>.'], [T.meter, T.end, 'Randy waited all night for this. 👇']];
 
 function render(t) {
   const q = twos(t);
@@ -75,33 +81,40 @@ function render(t) {
 
   // guests: each reacts when their wrong dish lands
   const hit = (n) => RUNS.find((r) => r.on === n).drop;
+  eGrowl.render(t, S0 + 0.2, S1 - 0.2, 900, 1010);
   const gTk = take(q, hit('gerald'), 0.6), bTk = take(q, hit('biscuit'), 0.6), pTk = take(q, hit('pip'), 0.6);
   gerald.set(q, { x: SEAT.gerald - 30, y: GROUND, s: 7.6, sx: gTk.sx, sy: gTk.sy, eyes: q > hit('gerald') ? 0.4 : null, z: 1 });
   biscuit.set(q, { x: SEAT.biscuit, y: GROUND - 120, s: 7.2, sx: bTk.sx, sy: bTk.sy, rot: q > hit('biscuit') + 0.3 ? Math.sin(q * 14) * 4 : 0, z: 1 });
   pip.set(q, { x: SEAT.pip, y: GROUND - 40, s: 7.4, sx: pTk.sx, sy: pTk.sy, eyes: within(q, hit('pip'), hit('pip') + 0.8) ? 0.15 : null, z: 1 });
   // Randy: hopeful, follows every dish going past, gets the cloche, bites the tyre, bounces
   const rTk = take(q, T.reveal, 1.0), boing = within(q, T.bite, T.bite + 0.6) ? Math.sin(Math.PI * seg(q, T.bite, T.bite + 0.6)) * 220 : 0;
-  const passing = RUNS.find((r) => q >= r.at && q < r.drop);
+  const passing = RUNS.find((r) => q >= r.at && q < r.arrive);
   randy.set(q, { x: SEAT.randy + 30, y: GROUND + 10, s: 7.4, flip: true, lift: boing, sx: rTk.sx, sy: rTk.sy, rot: boing ? -20 * Math.sin(Math.PI * seg(q, T.bite, T.bite + 0.6)) : 0,
-    head: passing && q < S0 + 5 ? (Math.sin(q * 4) > 0 ? -8 : 8) : within(q, T.bite - 0.3, T.bite) ? 22 : 0, armF: within(q, RUNS[3].drop, T.reveal) ? -160 : null,
-    eyes: q >= T.reveal ? 1.3 : null, mouth: within(q, T.bite - 0.2, T.bite) ? 1 : undefined, z: 1 });
+    head: within(q, S0, S1 - 0.15) ? 14 : passing && q < RUNS[3].arrive ? (Math.sin(q * 4) > 0 ? -8 : 8) : within(q, T.bite - 0.3, T.bite) ? 22 : 0,
+    armF: within(q, S0 + 0.15, S1 - 0.15) ? -70 + (Math.sin((q - S0) * 22) > 0 ? 18 : 0) : within(q, RUNS[3].drop, T.reveal) ? -160 : null,
+    eyes: q >= T.reveal ? 1.3 : within(q, S0, S1 - 0.15) ? 0.4 : within(q, S1 - 0.15, S1 + 0.5) ? 1.25 : null, mouth: within(q, T.bite - 0.2, T.bite) ? 1 : undefined, z: 1 });
   tf(fork, `translate(${0}px, ${-boing}px)`);
 
-  // Pinchy + the dish he's carrying
-  const run = RUNS.find((r) => q >= r.at && q < r.drop + 0.35);
+  // Pinchy (on the table) + the plate on his claw
+  const run = [...RUNS].reverse().find((r) => q >= r.at && (r.stay || q < r.path[r.path.length - 1][0]));
+  let px = null;
   if (run) {
-    const p = travel(q, run.path.map(([a, x]) => [a, x, GROUND + 150]));
-    pinchy.set(q, { x: p.x, y: GROUND + 150, s: 7.2, gait: p.moving ? 'scuttle' : null, phase: stridePhase(pinchy, p.dist, 6.2, 0.8) * 1.6, amp: 0.8, z: 10 });
+    const p = travel(q, run.path.map(([a, x]) => [a, x, PY])); px = p.x;
+    const tk = take(q, run.drop, 0.35);
+    pinchy.set(q, { x: p.x, y: PY, s: PS, sx: tk.sx, sy: tk.sy, gait: p.moving ? 'scuttle' : null, phase: stridePhase(pinchy, p.dist, 6.2, 0.8) * 1.6, amp: 0.8, z: 10,
+      eyes: within(q, run.drop, run.drop + 0.4) ? 0.3 : null });
   } else pinchy.set(q, { hidden: true });
   for (const r of RUNS) {
-    const e = dish[r.dish];
-    const carried = run === r && q < r.drop;
-    const landed = q >= r.drop;
-    if (q < r.at || (landed && r.dish !== 'cloche')) { show(e, false); continue; }
+    const e = dish[r.dish], vb = e.viewBox.baseVal;
+    e.style.transformOrigin = `${-vb.x}px ${-vb.y}px`;
+    const place = (x, y, sc = 1.2, rot = 0) => tf(e, `translate(${x + vb.x}px, ${y + vb.y}px) rotate(${rot}deg) scale(${sc})`);
+    if (q < r.at || (q >= r.drop && r.dish !== 'cloche')) { show(e, false); continue; }
     show(e, true);
-    const vb = e.viewBox.baseVal;
-    if (carried) { const p = travel(q, r.path.map(([a, x]) => [a, x, GROUND + 150])); tf(e, `translate(${p.x - vb.width / 2}px, ${GROUND + 150 - 7.2 * 84 + vb.y + Math.sin(q * 26) * 5}px) scale(1.2)`); }
-    else tf(e, `translate(${SEAT.randy - vb.width / 2}px, ${TABLE + vb.y + 6}px) scale(1.2)`);
+    if (q < r.arrive && run === r) { place(px + CLAW[0], PY + CLAW[1] + Math.abs(Math.sin(q * 26)) * -6); continue; }   // riding on the claw
+    // toss: claw → the wrong guest (or, at last, set down in front of Randy)
+    const k = seg(q, r.arrive, r.drop), [hx, hy] = HIT[r.on], cx = stopFor(r.on) + CLAW[0], cy = PY + CLAW[1];
+    if (r.dish === 'cloche') place(lerp(cx, hx, ease.inOut(k)), lerp(cy, hy, ease.inOut(k)));
+    else place(lerp(cx, hx, k), lerp(cy, hy, k) - Math.sin(Math.PI * k) * 120, 1.2, -k * 160);
   }
   // messes on the wrong guests
   const M = (g, x, y, s, at) => { show(g, q >= at); g.setAttribute('transform', `translate(${x} ${y}) scale(${s * (1 + 0.3 * Math.exp(-(q - at) * 12))})`); };

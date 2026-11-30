@@ -6,15 +6,15 @@ Each video is one turn of the game. A request card appears, a finger swipes YES 
 |---|---|---|---|---|
 | 1 | `out/16-yn-pip.mp4` (13s) | Pip: "Can I light the candles on Randy's birthday cake?" | APPROVED | Perfect careful flame, everyone cheers… a sugar flake, "ah… ah…", SNEEZE. Everyone soot-black, candle still lit; Randy blows it out. People −20. |
 | 2 | `out/17-yn-gerald.mp4` (14.7s) | Gerald: "HONK. (Rename the duck pond Gerald Pond.)" | REJECTED | Gerald reads the letter and turns to camera, eye twitching. Night: the Goose Union sneaks round with paint. Morning: WELCOME TO GERALD TOWN. Randy's coffee spit-take. Law −15. |
-| 3 | `out/23-yn-pinchy.mp4` | Pinchy: "Can I be the waiter at the town banquet?" | APPROVED | He walks sideways, so soup goes on Gerald, cake on Bounce, spaghetti on Pip. Randy's dish: a tyre. He bites it and bounces. |
-| 4 | `out/24-yn-pebbles.mp4` | Pebbles: "I'd like to eat the hedge." | REJECTED | He eats the REJECTED card, the sign, the door, the meter, but not the hedge. Then the screen. The end card has a bite out of it. |
-| 5 | `out/25-yn-biscuit.mp4` | Biscuit: "Found the sausage thief. Arrest?" | APPROVED | A line-up; everyone's innocent; the sausage is on his own tail (visible the whole time). He cuffs himself. |
-| 6 | `out/26-yn-cloudia.mp4` | Cloudia: "Can I do the weather at the picnic?" | REJECTED | Hurt feelings: tear, drizzle, downpour, flood. Randy and Pip float off on the blanket; Gerald's never been happier. |
-| 7 | `out/22-yn-lorraine.mp4` | Lorraine's single-chip peace offering. Accept? | APPROVED | Ever bigger gifts, ending with a bin with Randy in it. |
+| 3 | `out/22-yn-lorraine.mp4` (14.4s) | Lorraine's single-chip peace offering. Accept? | APPROVED | Ever bigger gifts, ending with a bin with Randy in it. |
+| 4 | `out/24-yn-pebbles.mp4` (13.7s) | Pebbles: "I'd like to eat the hedge." | REJECTED | Upright Pebbles (`assets/pebbles-upright.svg`) catches the REJECTED card and eats it like a sandwich, then bites the sign and the door, politely pats the hedge (not eaten), eats the meter, then the screen. The end card has a bite out of it. |
+| 5 | `out/23-yn-pinchy.mp4` (14.8s) | Pinchy: "Can I be the waiter at the town banquet?" | APPROVED | Setup: Randy starving at the VIP seat. Pinchy scuttles sideways along the table, plate on his claw: soup on Gerald, cake on Bounce, spaghetti on Pip. Randy's dish: a tyre. He bites it and bounces. |
+| 6 | `out/26-yn-cloudia.mp4` (15.5s) | Cloudia: "Can I do the weather at the picnic?" | REJECTED | "Cloudia is fine." She holds it in… "Cloudia is not fine." Tear, drizzle, downpour, flood. Gerald's never been happier. Button: Randy drifts past the camera on the blanket, "Randy is fine." |
+| 7 | `out/25-yn-biscuit.mp4` (14.5s) | Biscuit: "Found the sausage thief. Arrest?" | APPROVED | Line-up; he sniffs everyone (nose, no props); a visible scent trail leads to his own tail. He cuffs himself, hops in the police car and eats the evidence in the back window. |
 
 Retired (not funny enough without lore): 18-barb, 19-finn, 20-bounce, 21-reginald.
 
-## What makes an episode work (learned from 1, 2 and 7)
+## What makes an episode work (learned from 1, 2 and 3)
 1. The request reads in one line with no Bad Town lore.
 2. The viewer can predict the disaster, and it arrives bigger (fake-out or escalation chain).
 3. It ends on a reaction or button beat (often Randy).
@@ -37,3 +37,9 @@ Retired (not funny enough without lore): 18-barb, 19-finn, 20-bounce, 21-reginal
 - Bounce: "I caught a fish! It's Gerald! Do I keep him?!" (APPROVED: Gerald becomes team mascot and bites the whole team.)
 - Finn: "Big idea! Can we sell Clive the cone merch?" (REJECTED: Finn forgets, pitches it again, and again; the loop.)
 - Reginald: "He's reached the other side of Main Street. Hold a ceremony?" (APPROVED: the fireworks startle him back across.)
+
+
+## Art rules (from review)
+- Props must be held by a body part that can hold them (claws, hooves, mouth). No floating props.
+- Characters who need hands are drawn upright (see the Pebbles redraw).
+- Every episode gets a setup beat (want) before the card's consequence and a deadpan button after it.

@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-30 -80 60 87" width="480" height="696" data-eyes=".eye">
+<ellipse class="shadow" cx="0" cy="0" rx="13" ry="3" fill="#29231F" opacity="0.22"/>
+<g class="figure c-pebbles">
+  <g class="tail"><path d="M-9 -20 q-8 -2 -8 -10 q5 1 9 6z" fill="#F4EFE6" stroke="#29231F" stroke-width="1.8" stroke-linejoin="round"/></g>
+  <g class="leg b">
+    <path d="M-4 -16 v13" stroke="#29231F" stroke-width="6" stroke-linecap="round"/>
+    <path d="M-4 -16 v13" stroke="#E2D8C6" stroke-width="3.4" stroke-linecap="round"/>
+    <path d="M-7.5 -3 h7 l-0.5 3 h-6z M-4 -3 v3" fill="#3A322C" stroke="#29231F" stroke-width="1.3" stroke-linejoin="round"/>
+  </g>
+  <g class="leg f">
+    <path d="M4 -16 v13" stroke="#29231F" stroke-width="6" stroke-linecap="round"/>
+    <path d="M4 -16 v13" stroke="#EDE5D6" stroke-width="3.4" stroke-linecap="round"/>
+    <path d="M0.5 -3 h7 l-0.5 3 h-6z M4 -3 v3" fill="#3A322C" stroke="#29231F" stroke-width="1.3" stroke-linejoin="round"/>
+  </g>
+  <g class="arm b">
+    <path d="M-11 -33 q-3 7 -2 13" stroke="#29231F" stroke-width="5.4" stroke-linecap="round" fill="none"/>
+    <path d="M-11 -33 q-3 7 -2 13" stroke="#E2D8C6" stroke-width="3" stroke-linecap="round" fill="none"/>
+    <path d="M-15.5 -20.5 h5 l-0.5 3 h-4z M-13 -20.5 v3" fill="#3A322C" stroke="#29231F" stroke-width="1.2" stroke-linejoin="round"/>
+  </g>
+  <path d="M-10 -36 q10 -5 20 0 q4 12 2 23 q-12 5 -24 0 q-2 -11 2 -23z" fill="#F4EFE6" stroke="#29231F" stroke-width="2" stroke-linejoin="round"/>
+  <ellipse cx="-3" cy="-29" rx="4.5" ry="3" fill="#fff" opacity=".3"/>
+  <path d="M-12 -22 a12 9 0 0 0 24 0" fill="#29231F" opacity=".08"/>
+  <path d="M-9 -35 l5 -1.5 l14 20 l-5 2z" fill="#3B6FB6" stroke="#29231F" stroke-width="1.5" stroke-linejoin="round"/>
+  <g transform="translate(3 -25)"><circle r="3.8" fill="#3B6FB6" stroke="#29231F" stroke-width="1.3"/><circle r="1.6" fill="#E8C55A"/></g>
+  <g class="arm f">
+    <path d="M11 -33 q3 7 2 13" stroke="#29231F" stroke-width="5.4" stroke-linecap="round" fill="none"/>
+    <path d="M11 -33 q3 7 2 13" stroke="#E2D8C6" stroke-width="3" stroke-linecap="round" fill="none"/>
+    <path d="M10.5 -20.5 h5 l-0.5 3 h-4z M13 -20.5 v3" fill="#3A322C" stroke="#29231F" stroke-width="1.2" stroke-linejoin="round"/>
+  </g>
+  <g class="head">
+    <g transform="translate(0 -35) scale(1.18) translate(-17.5 20)">
+      <path d="M13 -38 q-4 -9 -11 -8 q6 2 7 9z M22 -38 q4 -9 11 -8 q-6 2 -7 9z" fill="#B8B1A4" stroke="#29231F" stroke-width="1.5" stroke-linejoin="round"/>
+      <path d="M11 -33 q-7 -2 -10 2 q4 3 10 1z M24 -33 q7 -2 10 2 q-4 3 -10 1z" fill="#F4EFE6" stroke="#29231F" stroke-width="1.4" stroke-linejoin="round"/>
+      <path d="M11 -36 q6 -5 13 0 q2 9 -1.5 17 q-5 3 -10 0 q-3.5 -8 -1.5 -17z" fill="#F4EFE6" stroke="#29231F" stroke-width="1.6" stroke-linejoin="round"/>
+      <path d="M15.6 -19.5 l1.9 8 l1.9 -8z" fill="#D8CDB8" stroke="#29231F" stroke-width="1.2" stroke-linejoin="round"/>
+      <ellipse cx="15.2" cy="-34" rx="2.4" ry="1.6" fill="#fff" opacity=".35"/>
+      <g class="eye"><ellipse cx="14.5" cy="-30.5" rx="2.4" ry="1.9" fill="#E8C55A" stroke="#29231F" stroke-width="0.9"/><rect x="13.1" y="-31" width="2.8" height="1.1" fill="#29231F"/></g>
+      <g class="eye"><ellipse cx="20.5" cy="-30.5" rx="2.4" ry="1.9" fill="#E8C55A" stroke="#29231F" stroke-width="0.9"/><rect x="19.1" y="-31" width="2.8" height="1.1" fill="#29231F"/></g>
+      <path class="lids" d="M12.2 -31.2 q2.3 -1.6 4.6 0 M18.2 -31.2 q2.3 -1.6 4.6 0" fill="none" stroke="#29231F" stroke-width="1"/>
+      <path d="M16.3 -24.6 l0.9 0.8 M18.7 -24.6 l-0.9 0.8" stroke="#29231F" stroke-width="0.9" stroke-linecap="round"/>
+      <path class="smile" d="M15.8 -22.4 q1.7 1.6 3.4 0" fill="none" stroke="#29231F" stroke-width="1.2" stroke-linecap="round"/>
+    </g>
+  </g>
+</g>
+</svg>

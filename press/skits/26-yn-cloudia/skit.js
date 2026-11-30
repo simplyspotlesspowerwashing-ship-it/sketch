@@ -1,4 +1,4 @@
-// Ep 6 (remake) · The picnic (REJECTED). Cloudia is a rain cloud with feelings. Sniffle → drizzle → downpour → flood. Gerald loves it.
+// Ep 6 · The picnic (REJECTED). Cloudia is a rain cloud with feelings. She tries not to cry → drizzle → downpour → flood. Gerald loves it. Randy drifts past, deadpan.
 import { Stage, Actor, register, seg, spring, ring, ease, lerp, tf, op, show, svgEl, el, INK, within, twos, Emote, take, endCard, hookText, rand } from '../engine/engine.js';
 import { makeTown, mix } from '../engine/town.js';
 import { gameCard, gameMeter } from '../engine/gamecard.js';
@@ -44,10 +44,22 @@ const end = endCard(st, { cast: ['cloudia', 'randy', 'gerald', 'pip'], next: 'Wo
 const E = (k, s) => new Emote(st.hud, k, { size: s });
 const eTear1 = E('sweat', 0.9), eTear2 = E('sweat', 0.8), eHeart = E('heart', 0.9), eHeart2 = E('heart', 0.6), eDots = E('dots', 0.9), eQ = E('question', 0.9);
 
+// end button: the raft drifts past the camera (foreground, in the HUD), Randy deadpan
+const endEl = [...st.hud.querySelectorAll('.endcard')].pop();
+const fgWater = svgEl(`<svg viewBox="0 0 1080 400" width="1080" height="400" style="position:absolute;left:0;top:1520px;overflow:visible"><path class="w" d="" fill="#7FB7D9" stroke="${INK}" stroke-width="10"/></svg>`);
+st.hud.insertBefore(fgWater, endEl);
+const fgW = fgWater.querySelector('.w');
+const fg = el('div', '', st.hud); Object.assign(fg.style, { position: 'absolute', left: 0, top: 0, transformOrigin: '0 0' });
+st.hud.insertBefore(fg, endEl);
+const picFg = pic.cloneNode(true), brollyFg = brolly.cloneNode(true); fg.appendChild(picFg); fg.appendChild(brollyFg);
+const fgActors = el('div', '', fg);
+const randyFg = await Actor.load(st, 'randy', { parent: fgActors, calm: true }), pipFg = await Actor.load(st, 'pip', { parent: fgActors, calm: true });
+brollyFg.style.zIndex = 9; picFg.style.zIndex = 3;
 const S0 = card.T.scene;
-const T = { drift: S0, drop: S0 + 0.9, drizzle: S0 + 1.6, pour: S0 + 2.4, thunder: S0 + 2.9, flood: S0 + 3.0, full: S0 + 4.4, cheer: S0 + 4.7, sun: S0 + 5.2, meter: S0 + 6.3, end: S0 + 7.5 };
+const T = { drift: S0, hold: S0 + 0.8, drop: S0 + 1.7, drizzle: S0 + 2.4, pour: S0 + 3.2, thunder: S0 + 3.7, flood: S0 + 3.8, full: S0 + 5.2, cheer: S0 + 5.5, sun: S0 + 6.0, meter: S0 + 6.9, button: S0 + 7.9, end: S0 + 9.9 };
 const DURATION = T.end + 2.4;
-const TEXT = [[0, S0, 'POV: you’re the Mayor of Bad Town'], [S0 + 0.1, T.pour, 'Cloudia took it personally.'], [T.full, T.meter, 'Gerald has never been happier.'], [T.meter, T.end, 'Should’ve said yes. 👇']];
+const TEXT = [[0, S0, 'POV: you’re the Mayor of Bad Town'], [S0 + 0.1, T.drop, 'Cloudia is fine. Totally fine.'], [T.drop + 0.1, T.pour + 0.4, 'Cloudia is not fine.'], [T.full, T.meter, 'Gerald has never been happier.'], [T.meter, T.button, 'Should’ve said yes. 👇']];
+const TOP = [[0, S0, 'POV: you’re the Mayor of Bad Town'], [T.button + 0.2, T.end, 'Randy is fine.']];
 const BL = [500, GROUND + 40];
 
 function render(t) {
@@ -56,7 +68,7 @@ function render(t) {
   const sad = t < T.drop ? 0 : t < T.drizzle ? 0.3 : t < T.pour ? 0.6 : t < T.sun ? 1 : 0;
   op(gloom, (t < T.sun ? sad : 1 - seg(t, T.sun, T.sun + 0.6)) * 0.55);
   town.render(t, { color: mix('#CFE3EE', '#7C8796', t < T.sun ? sad : 1 - seg(t, T.sun, T.sun + 0.6)), sunXY: sad > 0.5 ? [-300, -300] : [880, 300], hours: 13 });
-  hook.render(t, TEXT.slice(1)); hookTop.render(t, TEXT.slice(0, 1));
+  hook.render(t, TEXT.slice(1)); hookTop.render(t, TOP);
   card.render(t);
   op(flash, within(t, T.thunder, T.thunder + 0.12) ? 0.8 : 0);
   op(rainbow, t >= T.sun ? ease.out(seg(t, T.sun, T.sun + 0.8)) * 0.9 : 0);
@@ -64,9 +76,13 @@ function render(t) {
   // ---- Cloudia: drifts over, sulks, sobs, then cheers up seeing Gerald ----
   const sob = t >= T.pour && t < T.sun ? Math.sin(t * 18) * 0.05 : 0;
   const shiver = within(t, T.drop, T.pour) ? Math.sin(t * 40) * 3 : 0;
+  const inBtn = t >= T.button;
   const happy = t >= T.cheer;
   const cx = lerp(1300, 560, ease.out(seg(t, T.drift, T.drift + 0.8)));
-  cloudia.set(q, { x: cx + shiver, y: 1010 + Math.sin(q * 2) * 12, s: 8.4, sx: 1 + sob, sy: 1 - sob, rot: happy ? Math.sin(q * 8) * 4 : 0, shadow: 0, z: 2 });
+  const hold = within(t, T.hold, T.drop) ? ease.inOut(seg(t, T.hold, T.drop - 0.15)) : 0;   // holding it in: puffs up, trembles
+  const dTk = take(q, T.drop, 0.5);
+  const tremble = hold ? Math.sin(t * 60) * 2 + Math.sin(t * 60) * 5 * hold : 0;
+  cloudia.set(q, { x: cx + shiver + tremble, y: 1010 + Math.sin(q * 2) * 12, s: 8.4, sx: (1 + sob - hold * 0.07) * dTk.sx, sy: (1 - sob + hold * 0.1) * dTk.sy, eyes: hold > 0.2 ? 0.25 : null, rot: happy ? Math.sin(q * 8) * 4 : 0, shadow: 0, z: 2 });
   const f = happy ? 'saturate(1.2) sepia(.35) hue-rotate(-30deg)' : `brightness(${1 - sad * 0.45}) saturate(${1 - sad * 0.7})`;
   if (cloudia.wrap._f !== f) { cloudia.wrap.style.filter = f; cloudia.wrap._f = f; }
 
@@ -95,18 +111,29 @@ function render(t) {
   // ---- Randy + Pip on the blanket; Gerald swims happily ----
   const rTk = take(q, T.drop + 0.4, 0.6);
   const lookUp = q >= T.drop + 0.4 && q < T.pour;
-  randy.set(q, { x: BL[0] + drift + 90, y: by - 30, s: 6.8, flip: true, sx: rTk.sx, sy: rTk.sy, head: lookUp ? -20 : 0, armF: q >= T.drizzle ? -150 : null, eyes: q >= T.full ? 0.4 : null, rot: bob, z: 6 });
-  pip.set(q, { x: BL[0] + drift - 110, y: by - 20, s: 6.2, head: lookUp ? -18 : 0, eyes: q >= T.thunder ? 1.3 : null, armF: q >= T.flood ? -170 : null, rot: bob, z: 6 });
-  show(brolly, q >= T.drizzle);
+  randy.set(q, { x: BL[0] + drift + 90, y: by - 30, s: 6.8, flip: true, sx: rTk.sx, sy: rTk.sy, head: lookUp ? -20 : 0, armF: q >= T.drizzle ? -150 : null, eyes: q >= T.full ? 0.4 : null, rot: bob, z: 6, hidden: inBtn });
+  pip.set(q, { x: BL[0] + drift - 110, y: by - 20, s: 6.2, head: lookUp ? -18 : 0, eyes: q >= T.thunder ? 1.3 : null, armF: q >= T.flood ? -170 : null, rot: bob, z: 6, hidden: inBtn });
+  show(brolly, q >= T.drizzle && !inBtn); show(pic, !inBtn); show(basket, !inBtn);
   tf(brolly, `translate(${BL[0] + drift + 90 - 8 - 40}px, ${by - 30 - 6.8 * 70 - 60}px) rotate(${bob - 8}deg) scale(1.5)`);
   const gx = 860 + (floating ? Math.sin(t * 1.6) * 160 - 120 : 0);
   gerald.set(q, { x: gx, y: floating ? wave(gx) + 120 : GROUND + 60, s: 6.6, flip: floating && Math.cos(t * 1.6) < 0, wingRot: q >= T.pour ? -50 + Math.sin(q * 20) * 25 : null, head: q >= T.pour ? -10 : 0, z: 7 });
 
+  // ---- end button: foreground raft drifts across, Randy deadpan with his umbrella ----
+  show(fg, inBtn && t < T.end); show(fgWater, inBtn && t < T.end);
+  if (inBtn && t < T.end) {
+    const k = seg(t, T.button, T.end), F = 1.9, sxp = lerp(-650, 1750, k), bobF = Math.sin(t * 3) * 3;
+    tf(fg, `translate(${sxp - 500 * F}px, ${1640 - BL[1] * F}px) scale(${F})`);
+    fgW.setAttribute('d', `M0 400 L${Array.from({ length: 23 }, (_, i) => `${i * 50} ${(60 + Math.sin(i * 0.9 + t * 4) * 14).toFixed(1)}`).join(' L')} L1080 400z`);
+    tf(picFg, `translate(${500 - 260}px, ${BL[1] - 60}px) rotate(${bobF}deg)`);
+    randyFg.set(q, { x: 590, y: BL[1] - 30, s: 6.8, flip: true, armF: -150, eyes: 0.4, rot: bobF, z: 6 });
+    pipFg.set(q, { x: 390, y: BL[1] - 20, s: 6.2, eyes: 0.4, rot: bobF, z: 6 });
+    tf(brollyFg, `translate(${590 - 8 - 40}px, ${BL[1] - 30 - 6.8 * 70 - 60}px) rotate(${bobF - 8}deg) scale(1.5)`);
+  }
   eTear1.render(t, T.drop - 0.1, T.pour, 470, 820); eTear2.render(t, T.drizzle, T.sun, 650, 830);
   eQ.render(t, T.drop + 0.5, T.drizzle, 700, 820);
-  eHeart.render(t, T.pour + 0.2, T.end, 940, 1040); eHeart2.render(t, T.cheer, T.end, 720, 420);
+  eHeart.render(t, T.pour + 0.2, T.button, 940, 1040); eHeart2.render(t, T.cheer, T.button, 720, 420);
   eDots.render(t, T.sun + 0.4, T.meter, 690, 840, { jiggle: false });
-  meter.render(t, T.meter, T.end);
+  meter.render(t, T.meter, T.button);
   end.render(t, T.end);
 }
 register({ stage: st, duration: DURATION, render });

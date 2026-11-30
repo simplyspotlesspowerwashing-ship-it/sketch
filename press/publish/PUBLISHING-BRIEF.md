@@ -10,7 +10,7 @@ Publish the posts below in order, one per day, on **TikTok, Instagram Reels and 
 
 ## Rules
 1. **The videos have no audio.** Add a trending sound in each app before posting; each post's `post.md` says where the big beat lands. On business or brand accounts, use only the platform's commercial music library. Don't use unlicensed popular tracks.
-2. Upload the `.mp4` as-is: 1080×1920, under 15s, no re-encoding or cropping. Key text sits inside the safe zone.
+2. Upload the `.mp4` as-is: 1080×1920, 13–16s, no re-encoding or cropping. Key text sits inside the safe zone.
 3. Set the cover to `cover.jpg` where the platform allows a custom cover.
 4. Pin the given comment straight after posting. Put **badtowngame.com** in the profile bio link on every platform.
 5. Don't invent stats, reviews, "#1" claims or prices. Don't tag real people or brands.
@@ -21,15 +21,15 @@ Publish the posts below in order, one per day, on **TikTok, Instagram Reels and 
 |---|---|---|---|---|---|
 | 1 | `ep01-pip-candle/` | APPROVED | 13.0s | The baby dragon asked nicely. 🎂🐉 YES or NO? 👇 | Never let the baby dragon light the candles 🐉🎂 #shorts |
 | 2 | `ep02-gerald-pond/` | REJECTED | 14.7s | You said no to the goose. 🪿 Would you have said yes? 👇 | Never say no to the goose 🪿 #shorts |
-| 3 | `ep03-pinchy-waiter/` | APPROVED | 14.3s | He can only walk sideways. 🦀 YES or NO? 👇 | Never hire a crab as a waiter 🦀 #shorts |
-| 4 | `ep04-pebbles-hedge/` | REJECTED | 12.7s | Told the goat no. 🐐 Would you have said yes? 👇 | Never say no to a hungry goat 🐐 #shorts |
-| 5 | `ep05-biscuit-arrest/` | APPROVED | 14.0s | The detective is a dog. 🐶🌭 YES or NO? 👇 | The police dog found the sausage thief 🌭 #shorts |
-| 6 | `ep06-cloudia-picnic/` | REJECTED | 13.1s | Never upset the weather. 🌧️ Would you have said yes? 👇 | Never tell a rain cloud no 🌧️ #shorts |
-| 7 | `ep07-lorraine-gifts/` | APPROVED | 14.4s | Never accept a seagull’s chip. 🍟 YES or NO? 👇 | Never accept a seagull’s peace offering 🍟 #shorts |
+| 3 | `ep03-lorraine-gifts/` | APPROVED | 14.4s | Never accept a seagull’s chip. 🍟 YES or NO? 👇 | Never accept a seagull’s peace offering 🍟 #shorts |
+| 4 | `ep04-pebbles-hedge/` | REJECTED | 13.7s | Told the goat no. 🐐 Would you have said yes? 👇 | Never say no to a hungry goat 🐐 #shorts |
+| 5 | `ep05-pinchy-waiter/` | APPROVED | 14.8s | He can only walk sideways. 🦀 YES or NO? 👇 | Never hire a crab as a waiter 🦀 #shorts |
+| 6 | `ep06-cloudia-picnic/` | REJECTED | 15.5s | Never upset the weather. 🌧️ Would you have said yes? 👇 | Never tell a rain cloud no 🌧️ #shorts |
+| 7 | `ep07-biscuit-arrest/` | APPROVED | 14.5s | The detective is a dog. 🐶🌭 YES or NO? 👇 | The police dog found the sausage thief 🌭 #shorts |
 
 Hashtags (all posts): `#mayorofbadtown #indiegame #browsergame #cozygames #animation`
 
-Full copy, alt text and audio notes for each post are in its `post.md`. The same data, machine-readable, is in `manifest.json` (with sha256 checksums for the videos).
+The running episode list is in `EPISODES.md`. Full copy, alt text and audio notes for each post are in its `post.md`. The same data, machine-readable, is in `manifest.json` (with sha256 checksums for the videos).
 
 ## Coming next
 More episodes will arrive in the same format. Keep alternating APPROVED and REJECTED.
