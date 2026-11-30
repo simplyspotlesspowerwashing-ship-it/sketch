@@ -1,0 +1,65 @@
+{
+  "series": "Would you approve it?",
+  "game": "Mayor of Bad Town",
+  "link": "https://badtowngame.com",
+  "posts": [
+    {
+      "order": 1,
+      "id": "ep01-pip-candle",
+      "title": "Pip's candle",
+      "pick": "APPROVED",
+      "video": "ep01-pip-candle/ep01-pip-candle.mp4",
+      "cover": "ep01-pip-candle/cover.jpg",
+      "duration_s": 13.0,
+      "resolution": "1080x1920",
+      "audio": "none (add trending sound in-app)",
+      "sha256": "59bd8b08ff44dfacd8dcdf645893563828bc0530e2c50b10600327be902c98ce",
+      "caption": "The baby dragon asked nicely. 🎂🐉 YES or NO? 👇",
+      "hashtags": [
+        "#mayorofbadtown",
+        "#indiegame",
+        "#browsergame",
+        "#cozygames",
+        "#animation"
+      ],
+      "youtube_title": "Never let the baby dragon light the candles 🐉🎂 #shorts",
+      "youtube_description": "You're the Mayor of Bad Town. 20 problems a day, yes or no. Play: badtowngame.com",
+      "pinned_comment": "Play the real thing: badtowngame.com. Would you have said NO?",
+      "audio_sync_beat_s": 7.0,
+      "platforms": [
+        "tiktok",
+        "instagram_reels",
+        "youtube_shorts"
+      ]
+    },
+    {
+      "order": 2,
+      "id": "ep02-gerald-pond",
+      "title": "Gerald Pond",
+      "pick": "REJECTED",
+      "video": "ep02-gerald-pond/ep02-gerald-pond.mp4",
+      "cover": "ep02-gerald-pond/cover.jpg",
+      "duration_s": 14.7,
+      "resolution": "1080x1920",
+      "audio": "none (add trending sound in-app)",
+      "sha256": "60bd2456c60785537c0e7739d259c1c14ece10e6ea507dd58917e9054cc2cf99",
+      "caption": "You said no to the goose. 🪿 Would you have said yes? 👇",
+      "hashtags": [
+        "#mayorofbadtown",
+        "#indiegame",
+        "#browsergame",
+        "#cozygames",
+        "#animation"
+      ],
+      "youtube_title": "Never say no to the goose 🪿 #shorts",
+      "youtube_description": "You're the Mayor of Bad Town. 20 problems a day, yes or no. Play: badtowngame.com",
+      "pinned_comment": "Play the real thing: badtowngame.com. Was \"no\" the right call?",
+      "audio_sync_beat_s": 8.3,
+      "platforms": [
+        "tiktok",
+        "instagram_reels",
+        "youtube_shorts"
+      ]
+    }
+  ]
+}
