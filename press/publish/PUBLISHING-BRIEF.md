@@ -21,10 +21,10 @@ Publish the posts below in order, one per day, on **TikTok, Instagram Reels and 
 |---|---|---|---|---|---|
 | 1 | `ep01-pip-candle/` | APPROVED | 13.0s | The baby dragon asked nicely. 🎂🐉 YES or NO? 👇 | Never let the baby dragon light the candles 🐉🎂 #shorts |
 | 2 | `ep02-gerald-pond/` | REJECTED | 14.7s | You said no to the goose. 🪿 Would you have said yes? 👇 | Never say no to the goose 🪿 #shorts |
-| 3 | `ep03-barb-duck/` | APPROVED | 12.8s | Police vs. a giant inflatable duck. 🦆🚁 YES or NO? 👇 | The police tried to pop the giant duck 🦆 #shorts |
-| 4 | `ep04-finn-merch/` | REJECTED | 13.9s | He has a 3-second memory. 🐟 Would you have said yes? 👇 | Never say no to a goldfish CEO 🐟 #shorts |
-| 5 | `ep05-bounce-mascot/` | APPROVED | 13.4s | The coach is a beach ball. The mascot is a goose. 🪿 YES or NO? 👇 | Never make a goose the team mascot 🪿 #shorts |
-| 6 | `ep06-reginald-protest/` | REJECTED | 14.9s | He waited 9 days for a ceremony. 🐢 Would you have said yes? 👇 | Never cancel the tortoise’s ceremony 🐢 #shorts |
+| 3 | `ep03-pinchy-waiter/` | APPROVED | 14.3s | He can only walk sideways. 🦀 YES or NO? 👇 | Never hire a crab as a waiter 🦀 #shorts |
+| 4 | `ep04-pebbles-hedge/` | REJECTED | 12.7s | Told the goat no. 🐐 Would you have said yes? 👇 | Never say no to a hungry goat 🐐 #shorts |
+| 5 | `ep05-biscuit-arrest/` | APPROVED | 14.0s | The detective is a dog. 🐶🌭 YES or NO? 👇 | The police dog found the sausage thief 🌭 #shorts |
+| 6 | `ep06-cloudia-picnic/` | REJECTED | 13.1s | Never upset the weather. 🌧️ Would you have said yes? 👇 | Never tell a rain cloud no 🌧️ #shorts |
 | 7 | `ep07-lorraine-gifts/` | APPROVED | 14.4s | Never accept a seagull’s chip. 🍟 YES or NO? 👇 | Never accept a seagull’s peace offering 🍟 #shorts |
 
 Hashtags (all posts): `#mayorofbadtown #indiegame #browsergame #cozygames #animation`
