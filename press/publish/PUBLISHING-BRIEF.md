@@ -21,10 +21,15 @@ Publish the posts below in order, one per day, on **TikTok, Instagram Reels and 
 |---|---|---|---|---|---|
 | 1 | `ep01-pip-candle/` | APPROVED | 13.0s | The baby dragon asked nicely. 🎂🐉 YES or NO? 👇 | Never let the baby dragon light the candles 🐉🎂 #shorts |
 | 2 | `ep02-gerald-pond/` | REJECTED | 14.7s | You said no to the goose. 🪿 Would you have said yes? 👇 | Never say no to the goose 🪿 #shorts |
+| 3 | `ep03-barb-duck/` | APPROVED | 12.8s | Police vs. a giant inflatable duck. 🦆🚁 YES or NO? 👇 | The police tried to pop the giant duck 🦆 #shorts |
+| 4 | `ep04-finn-merch/` | REJECTED | 13.9s | He has a 3-second memory. 🐟 Would you have said yes? 👇 | Never say no to a goldfish CEO 🐟 #shorts |
+| 5 | `ep05-bounce-mascot/` | APPROVED | 13.4s | The coach is a beach ball. The mascot is a goose. 🪿 YES or NO? 👇 | Never make a goose the team mascot 🪿 #shorts |
+| 6 | `ep06-reginald-protest/` | REJECTED | 14.9s | He waited 9 days for a ceremony. 🐢 Would you have said yes? 👇 | Never cancel the tortoise’s ceremony 🐢 #shorts |
+| 7 | `ep07-lorraine-gifts/` | APPROVED | 14.4s | Never accept a seagull’s chip. 🍟 YES or NO? 👇 | Never accept a seagull’s peace offering 🍟 #shorts |
 
-Hashtags (both): `#mayorofbadtown #indiegame #browsergame #cozygames #animation`
+Hashtags (all posts): `#mayorofbadtown #indiegame #browsergame #cozygames #animation`
 
 Full copy, alt text and audio notes for each post are in its `post.md`. The same data, machine-readable, is in `manifest.json` (with sha256 checksums for the videos).
 
 ## Coming next
-Episodes 3–4 (Barb's inflatable duck: APPROVED; Finn's merch idea: REJECTED) will arrive in the same format. Keep alternating APPROVED and REJECTED.
+More episodes will arrive in the same format. Keep alternating APPROVED and REJECTED.

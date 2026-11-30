@@ -26,6 +26,7 @@
       "youtube_description": "You're the Mayor of Bad Town. 20 problems a day, yes or no. Play: badtowngame.com",
       "pinned_comment": "Play the real thing: badtowngame.com. Would you have said NO?",
       "audio_sync_beat_s": 7.0,
+      "alt_text": "Cartoon game card: Pip, a baby dragon, asks to light Randy the raccoon's birthday candle. The Mayor approves. Pip lights it perfectly, then sneezes a fireball; everyone except Pip is covered in soot, and the candle is still lit.",
       "platforms": [
         "tiktok",
         "instagram_reels",
@@ -55,6 +56,157 @@
       "youtube_description": "You're the Mayor of Bad Town. 20 problems a day, yes or no. Play: badtowngame.com",
       "pinned_comment": "Play the real thing: badtowngame.com. Was \"no\" the right call?",
       "audio_sync_beat_s": 8.3,
+      "alt_text": "Cartoon game card: Gerald the goose asks to rename the duck pond \"Gerald Pond\". The Mayor rejects it. That night the geese sneak round with paint; in the morning every sign reads \"Gerald Town\". Randy the raccoon spits out his coffee.",
+      "platforms": [
+        "tiktok",
+        "instagram_reels",
+        "youtube_shorts"
+      ]
+    },
+    {
+      "order": 3,
+      "id": "ep03-barb-duck",
+      "title": "The giant duck",
+      "pick": "APPROVED",
+      "video": "ep03-barb-duck/ep03-barb-duck.mp4",
+      "cover": "ep03-barb-duck/cover.jpg",
+      "duration_s": 12.77,
+      "resolution": "1080x1920",
+      "audio": "none (add trending sound in-app)",
+      "sha256": "d864a35ddff924e1765d98675b415fe0c5f1ee1b9de280b743fa68c7dedd8827",
+      "caption": "Police vs. a giant inflatable duck. 🦆🚁 YES or NO? 👇",
+      "hashtags": [
+        "#mayorofbadtown",
+        "#indiegame",
+        "#browsergame",
+        "#cozygames",
+        "#animation"
+      ],
+      "youtube_title": "The police tried to pop the giant duck 🦆 #shorts",
+      "youtube_description": "You're the Mayor of Bad Town. 20 problems a day, yes or no. Play: badtowngame.com",
+      "pinned_comment": "Play the real thing: badtowngame.com. Would you have left the duck alone?",
+      "audio_sync_beat_s": 6.0,
+      "alt_text": "Cartoon game card: Chief Barb asks to take down a giant inflatable duck blocking the sun. The Mayor approves. Her helicopter pokes it with a giant pin; the pin bends, the duck honks and floats away with the helicopter. Gerald the goose falls in love.",
+      "platforms": [
+        "tiktok",
+        "instagram_reels",
+        "youtube_shorts"
+      ]
+    },
+    {
+      "order": 4,
+      "id": "ep04-finn-merch",
+      "title": "Clive merch",
+      "pick": "REJECTED",
+      "video": "ep04-finn-merch/ep04-finn-merch.mp4",
+      "cover": "ep04-finn-merch/cover.jpg",
+      "duration_s": 13.87,
+      "resolution": "1080x1920",
+      "audio": "none (add trending sound in-app)",
+      "sha256": "7ff94253623a7e852199953d436b914ed034ca5a4618b45dd195c4de9b22e963",
+      "caption": "He has a 3-second memory. 🐟 Would you have said yes? 👇",
+      "hashtags": [
+        "#mayorofbadtown",
+        "#indiegame",
+        "#browsergame",
+        "#cozygames",
+        "#animation"
+      ],
+      "youtube_title": "Never say no to a goldfish CEO 🐟 #shorts",
+      "youtube_description": "You're the Mayor of Bad Town. 20 problems a day, yes or no. Play: badtowngame.com",
+      "pinned_comment": "Play the real thing: badtowngame.com. How many times would you say no?",
+      "audio_sync_beat_s": 8.2,
+      "alt_text": "Cartoon game card: Finn, a goldfish CEO, asks to sell merch of Clive the traffic cone. The Mayor rejects it. Finn forgets and asks again and again while the REJECTED stamps pile up; then the whole town is wearing traffic-cone hats at his merch stall.",
+      "platforms": [
+        "tiktok",
+        "instagram_reels",
+        "youtube_shorts"
+      ]
+    },
+    {
+      "order": 5,
+      "id": "ep05-bounce-mascot",
+      "title": "The mascot",
+      "pick": "APPROVED",
+      "video": "ep05-bounce-mascot/ep05-bounce-mascot.mp4",
+      "cover": "ep05-bounce-mascot/cover.jpg",
+      "duration_s": 13.37,
+      "resolution": "1080x1920",
+      "audio": "none (add trending sound in-app)",
+      "sha256": "a590340145f2a78024e872f98e1992550008bae9804033c171304a86384c7cd0",
+      "caption": "The coach is a beach ball. The mascot is a goose. 🪿 YES or NO? 👇",
+      "hashtags": [
+        "#mayorofbadtown",
+        "#indiegame",
+        "#browsergame",
+        "#cozygames",
+        "#animation"
+      ],
+      "youtube_title": "Never make a goose the team mascot 🪿 #shorts",
+      "youtube_description": "You're the Mayor of Bad Town. 20 problems a day, yes or no. Play: badtowngame.com",
+      "pinned_comment": "Play the real thing: badtowngame.com. Would you have kept him?",
+      "audio_sync_beat_s": 7.45,
+      "alt_text": "Cartoon game card: Coach Bounce, a beach ball, asks to keep Gerald the goose as team mascot. The Mayor approves. Gerald chases the team across the pitch, then pecks Bounce, who pops and zooms round the pitch like a balloon before landing flat.",
+      "platforms": [
+        "tiktok",
+        "instagram_reels",
+        "youtube_shorts"
+      ]
+    },
+    {
+      "order": 6,
+      "id": "ep06-reginald-protest",
+      "title": "No ceremony",
+      "pick": "REJECTED",
+      "video": "ep06-reginald-protest/ep06-reginald-protest.mp4",
+      "cover": "ep06-reginald-protest/cover.jpg",
+      "duration_s": 14.87,
+      "resolution": "1080x1920",
+      "audio": "none (add trending sound in-app)",
+      "sha256": "ee1a977848d6fc3943d4bbcd6b09a64e4d7ad8a4988b016a412351eb80dcecbb",
+      "caption": "He waited 9 days for a ceremony. 🐢 Would you have said yes? 👇",
+      "hashtags": [
+        "#mayorofbadtown",
+        "#indiegame",
+        "#browsergame",
+        "#cozygames",
+        "#animation"
+      ],
+      "youtube_title": "Never cancel the tortoise’s ceremony 🐢 #shorts",
+      "youtube_description": "You're the Mayor of Bad Town. 20 problems a day, yes or no. Play: badtowngame.com",
+      "pinned_comment": "Play the real thing: badtowngame.com. Was it worth it?",
+      "audio_sync_beat_s": 6.55,
+      "alt_text": "Cartoon game card: Reginald the tortoise has crossed Main Street after nine days; hold a ceremony? The Mayor rejects it. Reginald walks back into the middle of the road and hides in his shell. Over nine days the traffic jam grows to include a tent, a campfire and a bread stand.",
+      "platforms": [
+        "tiktok",
+        "instagram_reels",
+        "youtube_shorts"
+      ]
+    },
+    {
+      "order": 7,
+      "id": "ep07-lorraine-gifts",
+      "title": "The peace offering",
+      "pick": "APPROVED",
+      "video": "ep07-lorraine-gifts/ep07-lorraine-gifts.mp4",
+      "cover": "ep07-lorraine-gifts/cover.jpg",
+      "duration_s": 14.37,
+      "resolution": "1080x1920",
+      "audio": "none (add trending sound in-app)",
+      "sha256": "39357f44e0850697b4a9c972151257721e061720258cc509753836e641727e14",
+      "caption": "Never accept a seagull’s chip. 🍟 YES or NO? 👇",
+      "hashtags": [
+        "#mayorofbadtown",
+        "#indiegame",
+        "#browsergame",
+        "#cozygames",
+        "#animation"
+      ],
+      "youtube_title": "Never accept a seagull’s peace offering 🍟 #shorts",
+      "youtube_description": "You're the Mayor of Bad Town. 20 problems a day, yes or no. Play: badtowngame.com",
+      "pinned_comment": "Play the real thing: badtowngame.com. Would you have said shoo?",
+      "audio_sync_beat_s": 9.65,
+      "alt_text": "Cartoon game card: Lorraine the seagull leaves a single chip on the Mayor's desk as a peace offering. The Mayor accepts. She returns with ever bigger gifts: a bag of chips, a chef's hat, a letter from Chad's sign, the Town Hall clock, and finally a bin with Randy the raccoon asleep inside.",
       "platforms": [
         "tiktok",
         "instagram_reels",

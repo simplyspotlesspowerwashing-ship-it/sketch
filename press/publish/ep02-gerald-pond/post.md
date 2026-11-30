@@ -1,8 +1,8 @@
 # Ep 02 · Gerald Pond (REJECTED)
 
 - **File:** `ep02-gerald-pond.mp4` (1080×1920, 14.7s, H.264, **no audio track**)
-- **Cover:** `cover.jpg` (frame at 2.75s: the card with the REJECTED stamp)
-- **Post order:** 2nd (the day after Ep 01)
+- **Cover:** `cover.jpg` (the card with the REJECTED stamp)
+- **Post order:** 2
 
 ## Caption: TikTok / Instagram Reels
 You said no to the goose. 🪿 Would you have said yes? 👇
@@ -17,7 +17,7 @@ You said no to the goose. 🪿 Would you have said yes? 👇
 Play the real thing: badtowngame.com. Was "no" the right call?
 
 ## Audio
-Add a trending sound in the app. Best fit: something ominous or "villain" in tone for the night sneak (5.6s), switching mood at the morning reveal (**8.3s**). Business accounts: use the commercial music library.
+Add a trending sound in the app. The big beat lands at **8.3s** (the morning reveal of GERALD TOWN). Business accounts: pick from the platform's commercial music library.
 
 ## Alt text
-Cartoon game card: Gerald the goose asks to rename the duck pond "Gerald Pond". The Mayor rejects it. Gerald stares, eye twitching; that night the geese sneak round with paint; in the morning every sign reads "Gerald Town". Randy the raccoon spits out his coffee.
+Cartoon game card: Gerald the goose asks to rename the duck pond "Gerald Pond". The Mayor rejects it. That night the geese sneak round with paint; in the morning every sign reads "Gerald Town". Randy the raccoon spits out his coffee.
