@@ -897,6 +897,20 @@ export function App() {
     setReveal(null);
     setNotice(`You didn't finish ${from}, so Randy covered the rest${gap > 1 ? ', and the days you missed' : ''}. ${next.phase === 'results' ? 'Your week is over.' : `${DAY_NAMES[next.day - 1]} starts now.`}`);
   }, [cal.dateKey]);
+  /** Days pass whether you play or not: a day you finished, then days away. Randy covers the days you missed, and you
+   *  pick up on today's day (or the week's results, if it ended while you were gone). */
+  useEffect(() => {
+    if (s.phase !== 'dayEnd' || s.day >= 7 || !s.profile || !save.dayDoneOn) return;
+    const gap = daysBetween(save.dayDoneOn, cal.dateKey);
+    if (gap < 2) return; // tomorrow is simply the next day
+    const first = s.day + 1, target = Math.min(8, s.day + gap);
+    const next = coverMissedDays(reduce(s, { type: 'next' }, pack), pack, target);
+    persist(next, { dayOn: cal.dateKey, homeOn: '' });
+    setReveal(null);
+    const covered = Math.min(target, 8) - first; // days Randy played
+    const span = covered === 1 ? DAY_NAMES[first - 1] : `${DAY_NAMES[first - 1]} to ${DAY_NAMES[first + covered - 2]}`;
+    setNotice(`You were away, so Randy covered ${span}. ${next.phase === 'results' ? 'Your week is over.' : `${DAY_NAMES[next.day - 1]} starts now.`}`);
+  }, [cal.dateKey]);
   /** The home screen: where you land once the night's review is done. */
   const homeKey = `${s.weekId}:${s.day}:${s.phase}`;
   const atHome = (s.phase === 'dayEnd' || s.phase === 'results') && save.homeOn === homeKey;
