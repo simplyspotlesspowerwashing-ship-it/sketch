@@ -3,9 +3,10 @@
  "title": "Week 3: The Bad Town Festival",
  "theme": {
   "name": "Festival Week",
-  "text": "The Bad Town Festival is on. Cameras everywhere. The Press creeps up every few cards.",
+  "text": "The Bad Town Festival is on. Cameras everywhere. Someone ordered 400 fireworks. The Press and the Treasury slip a little every few cards.",
   "drift": {
-   "press": 1
+   "press": -1,
+   "treasury": -1
   }
  },
  "cards": [
