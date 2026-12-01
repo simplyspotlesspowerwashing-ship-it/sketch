@@ -153,53 +153,55 @@ export function sendVote(pack: string, week: string, card: string, dir: string) 
   } catch { /* offline: the vote is simply not counted */ }
 }
 
-// ---------- visitor counts: anonymous, one ping per kind per day ----------
-// What is sent: today's date, the date of this browser's first visit (its 'cohort'), whether a day was finished,
-// and seconds spent with the game visible. No IDs, no cookies. That's enough for the stats worker to count
-// visitors, new visitors, days finished, time spent and how many new visitors came back the next day.
+// ---------- visitor counts: anonymous counters on Abacus (abacus.jasoncameron.dev), no account needed ----------
+// Like the urge-helper site: the game adds one to a few named counters per day, and a private page on the owner's
+// computer ("Bad Town Counter.html") reads them back. Nothing personal is sent: no IDs, no cookies. The browser keeps
+// two dates (its first visit and its last) so it can tell a new visitor from a returning one.
+//   v-YYYYMMDD  visitors (one per browser per day)       n-YYYYMMDD  new visitors (first visit ever)
+//   d-YYYYMMDD  days played through to the night's vote  f-YYYYMMDD  new visitors who finished a day on their first day
+//   r-YYYYMMDD  visitors first seen that date who came back the next day (counted the next day, keyed by first-visit date)
+//   m-YYYYMMDD  minutes with the game on screen          v-all, n-all, d-all  running totals
+// Counts only on the live site, so tests and previews don't add to them.
+const COUNTER = 'https://abacus.jasoncameron.dev/hit/badtowngame-com/';
+const COUNTING = typeof location !== 'undefined' && /(^|\.)badtowngame\.com$/.test(location.hostname);
 const SEEN_KEY = 'badtown.seen';
 interface Seen { first: string; last: string; doneFirst?: boolean }
 const realToday = () => calendar(0).dateKey;
+const compact = (d: string) => d.replace(/-/g, '');
 function readSeen(): Seen | null { try { return JSON.parse(localStorage.getItem(SEEN_KEY) ?? 'null') as Seen | null; } catch { return null; } }
 function writeSeen(s: Seen) { try { localStorage.setItem(SEEN_KEY, JSON.stringify(s)); } catch { /* storage unavailable */ } }
-function sendEvent(body: Record<string, unknown>) {
-  if (!STATS_ENABLED) return;
-  const data = JSON.stringify(body);
-  try {
-    // text/plain needs no CORS preflight, and sendBeacon still gets through as the tab closes
-    if (navigator.sendBeacon?.(`${STATS_URL}/event`, new Blob([data], { type: 'text/plain' }))) return;
-    void fetch(`${STATS_URL}/event`, { method: 'POST', headers: { 'content-type': 'text/plain' }, body: data, keepalive: true }).catch(() => {});
-  } catch { /* offline: not counted */ }
+function hit(...keys: string[]) {
+  if (!COUNTING) return;
+  for (const k of keys) { try { void fetch(COUNTER + k, { keepalive: true, cache: 'no-store' }).catch(() => {}); } catch { /* offline: not counted */ } }
 }
-/** Once per calendar day: a visit. `played` marks someone who played before tracking existed (their first day is unknown). */
+/** Once per calendar day: a visit. `played` marks someone who played before counting began (not counted as new). */
 export function trackVisit(played: boolean) {
   const day = realToday();
   const s = readSeen() ?? { first: played ? 'before' : day, last: '' };
   if (s.last === day) return;
+  const keys = [`v-${compact(day)}`, 'v-all'];
+  if (s.first === day) keys.push(`n-${compact(day)}`, 'n-all');
+  if (s.first !== 'before' && s.last === s.first && daysBetween(s.first, day) === 1) keys.push(`r-${compact(s.first)}`); // back the day after their first visit
   s.last = day; writeSeen(s);
-  sendEvent({ e: 'visit', day, cohort: s.first });
+  hit(...keys);
 }
-/** A day played through to the night's vote. `first` is this browser's first ever finished day. */
+/** A day played through to the night's vote. */
 export function trackDayDone() {
   const s = readSeen(); if (!s) return;
-  sendEvent({ e: 'daydone', day: realToday(), cohort: s.first, first: !s.doneFirst });
+  const day = realToday();
+  const keys = [`d-${compact(day)}`, 'd-all'];
+  if (!s.doneFirst && s.first === day) keys.push(`f-${compact(day)}`);
   if (!s.doneFirst) { s.doneFirst = true; writeSeen(s); }
+  hit(...keys);
 }
-let shownSince = 0, banked = 0;
-function flushTime() {
-  if (shownSince) { banked += (Date.now() - shownSince) / 1000; shownSince = document.visibilityState === 'visible' ? Date.now() : 0; }
-  const secs = Math.min(1800, Math.round(banked));
-  const s = readSeen();
-  if (secs >= 1 && s) { sendEvent({ e: 'time', day: realToday(), cohort: s.first, secs }); banked = 0; }
-}
-/** Time spent: counts only while the game is on screen; sent when it's hidden or closed, and every five minutes. */
+/** Minutes on screen: one tick per full minute the game is visible. */
 export function startTimeTracking(played: boolean) {
-  if (!STATS_ENABLED || typeof document === 'undefined') return;
-  shownSince = document.visibilityState === 'visible' ? Date.now() : 0;
-  document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'hidden') flushTime();
-    else { shownSince = Date.now(); trackVisit(played); } // coming back to an open tab on a new day is a new day's visit
-  });
-  addEventListener('pagehide', flushTime);
-  setInterval(flushTime, 300000);
+  if (!COUNTING || typeof document === 'undefined') return;
+  let visibleFor = 0;
+  setInterval(() => {
+    if (document.visibilityState !== 'visible') return;
+    visibleFor += 15;
+    if (visibleFor >= 60) { visibleFor -= 60; hit(`m-${compact(realToday())}`); }
+  }, 15000);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') trackVisit(played); }); // an open tab on a new day is a new day's visit
 }
