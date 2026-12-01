@@ -67,8 +67,7 @@ function Meters({ s, preview }: { s: State; preview: Choice | null }) {
             <span class="m-top"><MeterIcon m={m} mood={v <= 35 ? 'annoyed' : v >= 65 ? 'pleased' : 'neutral'} /><b class="m-val">{v}</b></span>
             <span class="hbar small"><i class="now" style={{ width: `${v}%` }} /><CalmZone m={m} /></span>
             <span class="m-name">{METER_NAME[m]}</span>
-            {/* which way each group moves, not by how much (a bigger arrow means a bigger change) */}
-            {hint ? <i class={`hintdot ${hint > 0 ? 'up' : 'down'} ${Math.abs(hint) >= 10 ? 'big' : ''}`} aria-label={hint > 0 ? 'will go up' : 'will go down'}>{hint > 0 ? '▲' : '▼'}</i> : null}
+            {hint ? <i class={`hintdot ${Math.abs(hint) >= 10 ? 'big' : ''}`} aria-label="will change" /> : null}
           </div>
         );
       })}
@@ -663,7 +662,7 @@ function Opening({ onDone }: { onDone: (p: Profile) => void }) {
     <div class="op-slide" key="4">
       <div class="op-demo"><span class="op-card"><Portrait who="gerald" size={70} mood="annoyed" /><small>The geese would like a pond. In your office.</small></span><span class="op-hand">👆</span></div>
       <h2 class="op-title">20 problems a day. Yes or no.</h2>
-      <p>Drag the card right to approve, left to reject (or tap the buttons). Drag part-way and an arrow shows which groups go up or down. Not by how much. That's up to you to work out.</p>
+      <p>Drag the card right to approve, left to reject (or tap the buttons). Drag part-way and a dot shows who will be affected. Not which way. That's up to you to work out.</p>
       <p>Twice a day you can say <b>Not now</b>: the card comes back a few cards later, when you might be ready for it.</p>
       <p>Keep every group calm: inside the striped box on each bar. The calmer the town stays all day, the more votes you get tonight. Every mayor gets the same problems, so you'll see how many made the same call.</p>
       <p><b>Every night is an election.</b> Get through the day without anyone hitting rock bottom and the town re-elects you. The calmer they are, the bigger the landslide. Let a group fall into the <b>red zone</b> (15 or below) and they throw you out on the spot, with a story for the Scrapbook.</p>

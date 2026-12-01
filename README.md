@@ -31,7 +31,7 @@ CONTENT_GUIDE.md  how to write cards and stories
 
 ## Rules
 
-- **Every card is a yes or a no.** Drag right to approve, left to reject (or tap, or press Y / N). Dragging part-way (or hovering a button) shows an arrow on each meter the answer moves, ▲ up or ▼ down, bigger for a big move, but never by how much. Effects are fixed, never random, and follow the story: spending costs the Treasury, a headline moves the Press, trade moves Business, rules and safety move the Law. Every group gets a fair share of cards (see `sim/`).
+- **Every card is a yes or a no.** Drag right to approve, left to reject (or tap, or press Y / N). Dragging part-way (or hovering a button) shows a dot on each meter the answer moves, bigger for a big move, but never which way: you work that out from the card and the characters. Effects are fixed, never random, and follow the story: spending costs the Treasury, a headline moves the Press, trade moves Business, rules and safety move the Law. Every group gets a fair share of cards (see `sim/`).
 - **Not now** (button or D): twice a day, push a card back; it returns three decisions later. Not in the last four cards of the day. A rubber stamp marks the card APPROVED or REJECTED; it then turns over to show the character's face, what they said, the bars that moved and how many mayors chose the same.
 - **20 cards a day, seven days a week**, the same deck for every mayor (`dayDeck`). Each day opens with its main story, has one law to sign or refuse, one catastrophe and one mini-game (sneak or ribbon); side stories fill the rest. See CONTENT_GUIDE.md.
 - **Rabbit holes.** Yes and no lead to different next cards, straight away (`then`), four or five deep in a day's main story. Some consequences come back the next morning (`next`).
