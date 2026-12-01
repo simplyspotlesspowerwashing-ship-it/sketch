@@ -70,7 +70,7 @@
     "left": {
      "label": "No. Let it grow.",
      "effects": {
-      "people": 5,
+      "press": 5,
       "law": -5
      },
      "reaction": "The tent is now part of the marrow. So is a judge. He's fine. He's inside.",
@@ -93,7 +93,7 @@
     "right": {
      "label": "Yes. Disqualify it.",
      "effects": {
-      "people": -5
+      "press": -5
      },
      "reaction": "Disqualified. Bev has staged a sit-in. On the marrow. It's still growing. She's quite high up now.",
      "then": [
@@ -415,7 +415,7 @@
     "left": {
      "label": "No. Get a real judge.",
      "effects": {
-      "people": -5
+      "press": -5
      },
      "reaction": "The real judge is Gerald. He's eating the pies. Not judging. Just eating.",
      "then": [
@@ -439,7 +439,7 @@
      "label": "Yes. Taste it.",
      "effects": {
       "people": 5,
-      "law": -5
+      "business": -5
      },
      "reaction": "You can see colours you didn't know existed. Bev is giving you a wink.",
      "then": [
@@ -452,7 +452,7 @@
     "left": {
      "label": "No. I'm working.",
      "effects": {
-      "law": 5,
+      "business": 5,
       "people": -5
      },
      "reaction": "Bev is offended. She's given the pie to Barb. Barb is singing.",
@@ -476,7 +476,7 @@
      "label": "Yes. Gerald wins.",
      "effects": {
       "people": 5,
-      "treasury": -5
+      "press": -5
      },
      "reaction": "He won. He can't move. He's being rolled to the podium.",
      "then": [
@@ -489,7 +489,7 @@
     "left": {
      "label": "No. He didn't bake any.",
      "effects": {
-      "law": 5,
+      "press": 5,
       "people": -5
      },
      "reaction": "He honked in protest. A small pie came out. Nobody is entering that.",
@@ -558,7 +558,7 @@
      "label": "No. You were in the oven.",
      "effects": {
       "law": -5,
-      "people": 5
+      "treasury": 5
      },
      "reaction": "'I was RESTING in the oven.' He's suing the oven. The oven has hired Randy."
     }
@@ -837,7 +837,7 @@
     "left": {
      "label": "No. Fix the eyes.",
      "effects": {
-      "people": -5
+      "treasury": -5
      },
      "reaction": "They fixed the eyes. Now the nose is wrong. It's a work in progress.",
      "then": [
@@ -1044,7 +1044,7 @@
     "left": {
      "label": "No. One ghost max.",
      "effects": {
-      "people": -5
+      "business": -5
      },
      "reaction": "They're haunting the bakery instead. Every loaf is now slightly see-through.",
      "then": [
@@ -1131,7 +1131,7 @@
      "label": "Yes. Recount.",
      "effects": {
       "law": 5,
-      "people": -5
+      "press": -5
      },
      "reaction": "Recounted. With no ballots left, it's somehow a three-way tie. Pebbles is chewing smugly.",
      "then": [
@@ -1144,7 +1144,7 @@
     "left": {
      "label": "No. Let it stand.",
      "effects": {
-      "people": 5,
+      "press": 5,
       "law": -5
      },
      "reaction": "Pebbles is leading. Kevin's fans are protesting. They're standing in him.",
@@ -1168,7 +1168,7 @@
      "label": "Yes. Move the lamp.",
      "effects": {
       "law": 5,
-      "people": -5
+      "press": -5
      },
      "reaction": "Trevor followed the lamp. He's in the cupboard now. He's never been happier.",
      "then": [
@@ -1181,7 +1181,7 @@
     "left": {
      "label": "No. Let him campaign.",
      "effects": {
-      "people": 5,
+      "press": 5,
       "law": -5
      },
      "reaction": "His speech went viral. Nobody understands it. Everyone's crying.",
@@ -1204,7 +1204,8 @@
     "right": {
      "label": "Yes. You decide.",
      "effects": {
-      "people": 5
+      "people": 5,
+      "press": -5
      },
      "reaction": "You picked all three. A pothole, a goat and a moth on one float. Pebbles ate the float.",
      "then": [
@@ -1240,7 +1241,7 @@
     "right": {
      "label": "Yes. Big speech.",
      "effects": {
-      "people": 5
+      "press": 5
      },
      "reaction": "You thanked everyone. The pink clock tower chimed. A firework went sideways. Perfect."
     },
@@ -1264,6 +1265,7 @@
     "right": {
      "label": "Yes. Sign it.",
      "effects": {
+      "law": 5,
       "people": -5
      },
      "reaction": "Bev's marrow now has a postcode. It's paying council tax. It's paying more than Chad."
@@ -1418,7 +1420,7 @@
     "right": {
      "label": "Yes. Mascot votes.",
      "effects": {
-      "people": 5,
+      "press": 5,
       "law": -5
      },
      "reaction": "First motion: Pebbles ate the agenda, Trevor voted for the lamp, Kevin abstained. As always."
@@ -1426,7 +1428,7 @@
     "left": {
      "label": "No. Mascots are decor.",
      "effects": {
-      "people": -5
+      "press": -5
      },
      "reaction": "The mascot is furious. Whichever one won. Nobody can remember."
     }
@@ -1443,7 +1445,8 @@
     "right": {
      "label": "Yes. Get ladders.",
      "effects": {
-      "people": 5
+      "people": 5,
+      "treasury": -5
      },
      "reaction": "Ladders weren't tall enough. We used Bev's marrow. They slid down. Gerald caught three.",
      "then": [
@@ -1567,14 +1570,16 @@
     "right": {
      "label": "Yes. Pay Chef Pinchy.",
      "effects": {
-      "business": 5
+      "business": 5,
+      "treasury": -5
      },
      "reaction": "Pinchy's restocked. The 'different fish' is on the menu now. It's very popular."
     },
     "left": {
      "label": "No. It's festival week.",
      "effects": {
-      "people": 5
+      "people": 5,
+      "treasury": 5
      },
      "reaction": "Pinchy's selling everything at half price. It's that or the river. The ducks said no."
     }
@@ -1628,7 +1633,8 @@
     "left": {
      "label": "No. Let it float.",
      "effects": {
-      "law": -5
+      "law": -5,
+      "press": 5
      },
      "reaction": "It's drifted out of town. The next town is now eating our pie.",
      "then": [
@@ -1765,14 +1771,14 @@
      "label": "Yes. Undo it.",
      "effects": {
       "law": 5,
-      "people": -5
+      "press": -5
      },
      "reaction": "Undone. The raccoons are disappointed. They'd made badges."
     },
     "left": {
      "label": "No. Raccoon rights.",
      "effects": {
-      "people": 5,
+      "press": 5,
       "law": -10
      },
      "reaction": "Four hundred new voters. They all live in Randy's coat. He's very heavy now."
@@ -1851,7 +1857,7 @@
     "right": {
      "label": "Yes. Fine it.",
      "effects": {
-      "law": 5,
+      "treasury": 5,
       "people": -5
      },
      "reaction": "We fined the bubble. It popped. The book is back. The fine is unpaid. Ms Drawers is keeping a file."
@@ -1978,7 +1984,7 @@
      "label": "No. He'll turn up.",
      "effects": {
       "people": -5,
-      "law": 5
+      "treasury": 5
      },
      "reaction": "He turned up. Inside the cannon. Waiting to be fired again.",
      "then": [
@@ -2026,7 +2032,7 @@
     "right": {
      "label": "Yes. Fire Gerald.",
      "effects": {
-      "people": 5,
+      "press": 5,
       "law": -10
      },
      "reaction": "He flew. He honked the whole way. He landed in the fountain. Chad's yacht caught him."
@@ -2080,6 +2086,7 @@
     "right": {
      "label": "Yes. Investigate.",
      "effects": {
+      "law": 5,
       "people": -5
      },
      "reaction": "The footnotes were Randy. He does a very good you. Suspiciously good.",
@@ -2090,7 +2097,7 @@
     "left": {
      "label": "No. They're good notes.",
      "effects": {
-      "people": -5
+      "press": -5
      },
      "reaction": "Ms Drawers's filed them under 'Probably Randy'. It's a big section.",
      "next": [
@@ -2172,6 +2179,7 @@
     "right": {
      "label": "Yes. Correct it.",
      "effects": {
+      "press": 5,
       "people": -5
      },
      "reaction": "You read the whole Bugle out loud on the steps. It took four hours. Bev clapped.",
@@ -2183,7 +2191,7 @@
      "label": "No. It's quite nice.",
      "effects": {
       "people": 5,
-      "law": -5
+      "press": -5
      },
      "reaction": "Doug reads you the budget every morning. With voices. It's much better with voices.",
      "next": [
@@ -2233,7 +2241,7 @@
     "right": {
      "label": "Yes. Correct them.",
      "effects": {
-      "law": 5,
+      "press": 5,
       "people": -5
      },
      "reaction": "He corrected them. Quietly. Once. He looked sad about it.",
@@ -2700,7 +2708,8 @@
     "left": {
      "label": "No sponsors.",
      "effects": {
-      "people": 5
+      "people": 5,
+      "business": -5
      },
      "reaction": "He's sponsored the next town's festival instead. Their signs are lovely.",
      "then": [
@@ -2762,7 +2771,7 @@
     "left": {
      "label": "No. Bouncing is a crime.",
      "effects": {
-      "people": -5
+      "press": -5
      },
      "reaction": "It's serving three weeks. It's bouncing the whole time. The other prisoners love it.",
      "then": [
@@ -2856,7 +2865,8 @@
     "left": {
      "label": "No. Free market.",
      "effects": {
-      "people": 5
+      "people": 5,
+      "business": -5
      },
      "reaction": "Chef Pinchy has hired Lorraine. To steal from the next town's chip shop. Business is booming."
     }
@@ -2934,7 +2944,7 @@
     "right": {
      "label": "Yes. Dance round Toby.",
      "effects": {
-      "people": 5,
+      "press": 5,
       "law": -5
      },
      "reaction": "Everybody danced. Toby rustled with joy. Several squirrels joined in.",
@@ -2949,7 +2959,7 @@
      "label": "No. We have a pole.",
      "effects": {
       "law": 5,
-      "people": -5
+      "press": -5
      },
      "reaction": "He's dropped every leaf on the real maypole. One go. Very precise.",
      "then": [
@@ -2972,7 +2982,7 @@
     "right": {
      "label": "Yes. A light trim.",
      "effects": {
-      "people": -5
+      "treasury": -5
      },
      "reaction": "Trimmed. He's sulking. Leaves everywhere. Mostly on Doug's car."
     },
@@ -3025,7 +3035,7 @@
     "right": {
      "label": "Yes. Fine him.",
      "effects": {
-      "law": 5,
+      "treasury": 5,
       "people": -5
      },
      "reaction": "He paid in fish. Ms Drawers has accepted. The library smells of fish now."
@@ -3366,7 +3376,7 @@
     "right": {
      "label": "Yes. Front row.",
      "effects": {
-      "people": 5,
+      "press": 5,
       "law": -5
      },
      "reaction": "He watched every rocket. He tried to marry three of them. He's fine. Slightly singed. Very happy."
@@ -3422,7 +3432,7 @@
     "left": {
      "label": "No. Assistant director.",
      "effects": {
-      "law": 5,
+      "business": 5,
       "people": -5
      },
      "reaction": "He's accepted. He's added a twelfth bouncy castle to your office."
@@ -3462,7 +3472,7 @@
     "right": {
      "label": "Yes. Pull!",
      "effects": {
-      "people": 5,
+      "press": 5,
       "law": -5
      },
      "reaction": "The geese won. Easily. They didn't pull. They just honked. Everyone let go.",
@@ -3550,7 +3560,7 @@
     "left": {
      "label": "No. Not today.",
      "effects": {
-      "people": 5
+      "business": -5
      },
      "reaction": "Pinchy's offered one to Gerald. Gerald ate the stall."
     }
@@ -3574,7 +3584,7 @@
      "label": "No. Free festival.",
      "effects": {
       "people": 5,
-      "law": -5
+      "treasury": -5
      },
      "reaction": "Free entry. Doug's taking donations in a jar. The jar has gone missing. Randy."
     }
@@ -3907,14 +3917,14 @@
     "right": {
      "label": "Yes. Quit while ahead.",
      "effects": {
-      "people": -5
+      "press": -5
      },
      "reaction": "She's quit. The new weather presenter is a seaweed. It's very accurate. Nobody likes it."
     },
     "left": {
      "label": "No. Keep being wrong.",
      "effects": {
-      "people": 5,
+      "press": 5,
       "law": -5
      },
      "reaction": "She's staying. Moody as ever. Everybody's relieved. Mostly damp, but relieved."
@@ -3961,7 +3971,7 @@
     "right": {
      "label": "Yes. He's trying.",
      "effects": {
-      "people": 5,
+      "press": 5,
       "law": -5
      },
      "reaction": "He lasted eleven minutes. Then one enormous honk. Standing ovation. Silently."
@@ -3969,7 +3979,7 @@
     "left": {
      "label": "No. Out.",
      "effects": {
-      "people": -5
+      "press": -5
      },
      "reaction": "He left. He honked outside the tent for an hour. Then went back in. Calmer."
     }
@@ -4151,7 +4161,7 @@
     "right": {
      "label": "Yes. Have a word.",
      "effects": {
-      "people": 5,
+      "press": 5,
       "law": -5
      },
      "reaction": "You had a word. He's switched to hunting dust. Wendy is very grateful.",
@@ -4166,7 +4176,7 @@
      "label": "No. Hide in the attic.",
      "effects": {
       "law": 5,
-      "people": -5
+      "press": -5
      },
      "reaction": "She hid. He hoovered the attic. She's in the hoover now. She likes it. It's cosy."
     }
@@ -4181,7 +4191,8 @@
     "right": {
      "label": "Yes. Let him stay.",
      "effects": {
-      "people": 5
+      "business": 5,
+      "law": -5
      },
      "reaction": "He's moved in. Wendy haunts him gently. Every morning. With a cup of tea."
     },
@@ -4578,7 +4589,7 @@
     "right": {
      "label": "Yes. Gulls first.",
      "effects": {
-      "people": 5,
+      "press": 5,
       "law": -5
      },
      "reaction": "They led. They dropped every chip on Chad's yacht. Twice. Crowd loved it."
@@ -4792,7 +4803,7 @@
     "right": {
      "label": "Yes. Let it compete.",
      "effects": {
-      "people": 5,
+      "press": 5,
       "law": -5
      },
      "reaction": "It won. The judges couldn't say why. One judge is still staring at it.",
@@ -4861,7 +4872,7 @@
     "left": {
      "label": "No. Too dangerous.",
      "effects": {
-      "people": -5
+      "business": -5
      },
      "reaction": "Marcel mimed being disappointed. Bev mimed not caring. Both very good."
     }
@@ -4932,6 +4943,7 @@
     "left": {
      "label": "No. Shop eggs only.",
      "effects": {
+      "business": 5,
       "people": -5
      },
      "reaction": "Gerald has filed a complaint. With his egg. On your desk."
@@ -4971,15 +4983,15 @@
     "right": {
      "label": "Yes. Announce it.",
      "effects": {
-      "people": 5,
-      "press": -5
+      "press": 5,
+      "people": -5
      },
      "reaction": "Everyone brought umbrellas. It was sunny. Cloudia has never been more wrong. Or more popular."
     },
     "left": {
      "label": "No. Say nothing.",
      "effects": {
-      "people": -5
+      "press": -5
      },
      "reaction": "It rained. Somebody was mean to her. Nobody had umbrellas. She feels terrible."
     }
@@ -5050,7 +5062,7 @@
      "label": "No. Hand it in.",
      "effects": {
       "law": 5,
-      "people": -5
+      "press": -5
      },
      "reaction": "Handed in. It was Bev's. She's furious it was lost. She lost it on purpose."
     }
@@ -5090,7 +5102,7 @@
      "label": "Yes. Rescue Barb.",
      "effects": {
       "law": 5,
-      "people": -5
+      "treasury": -5
      },
      "reaction": "Rescued. She arrested eleven reflections on the way out. All for looking at her."
     },
@@ -5121,6 +5133,7 @@
     "left": {
      "label": "No. Unlicensed bread.",
      "effects": {
+      "law": 5,
       "people": -5
      },
      "reaction": "He has eaten the stock. And the stall. He's now a goose standing next to nothing."
@@ -5185,6 +5198,7 @@
      "label": "Yes. Probably jam.",
      "effects": {
       "people": 5,
+      "business": 5,
       "law": -5
      },
      "reaction": "It was jam. Mostly. One jar was soup. It sold out first."
@@ -5193,7 +5207,7 @@
      "label": "No. Label it properly.",
      "effects": {
       "law": 5,
-      "people": -5
+      "business": -5
      },
      "reaction": "New labels: 'JAM (DEFINITELY, PROBABLY)'. Pam stands by it."
     }
@@ -5366,7 +5380,7 @@
     "right": {
      "label": "Yes. Be the ribbon.",
      "effects": {
-      "people": 5,
+      "press": 5,
       "law": -5
      },
      "reaction": "You stood still for nine minutes. Then he mimed cutting you. Standing ovation.",
@@ -5378,7 +5392,7 @@
      "label": "No. Stage fright.",
      "effects": {
       "law": 5,
-      "people": -5
+      "press": -5
      },
      "reaction": "Marcel used an invisible mayor instead. Critics say it was more convincing."
     }
@@ -5532,7 +5546,7 @@
     "right": {
      "label": "Yes. Trevor's parade.",
      "effects": {
-      "people": 5,
+      "press": 5,
       "law": -5
      },
      "reaction": "He's at the front. He's crying. A moth can cry. You didn't know that.",
@@ -5568,7 +5582,7 @@
     "right": {
      "label": "Yes. Fine Trevor.",
      "effects": {
-      "law": 5,
+      "treasury": 5,
       "people": -5
      },
      "reaction": "Barb fined a moth. He paid in dust. She's filed the dust.",
@@ -5582,7 +5596,7 @@
     "left": {
      "label": "No. It was beautiful.",
      "effects": {
-      "people": 5,
+      "press": 5,
       "law": -5
      },
      "reaction": "It was beautiful. The ducks thought so. They're wearing lanterns now.",
@@ -5670,7 +5684,7 @@
     "right": {
      "label": "Yes. Clive's in.",
      "effects": {
-      "people": 5,
+      "press": 5,
       "law": -5
      },
      "reaction": "He's through to the final. Judges called his costume 'incredibly convincing'.",
@@ -5685,7 +5699,7 @@
      "label": "No. He's not in costume.",
      "effects": {
       "law": 5,
-      "people": -5
+      "press": -5
      },
      "reaction": "He's been moved. He's back. Holding a number. Nobody knows how.",
      "then": [
@@ -5707,7 +5721,7 @@
      "label": "Clive.",
      "effects": {
       "law": 5,
-      "people": -5
+      "press": -5
      },
      "reaction": "Clive wins. Gerald honked for two hours. Then honked at Clive. Clive didn't flinch.",
      "then": [
@@ -5720,7 +5734,7 @@
     "left": {
      "label": "Gerald.",
      "effects": {
-      "people": 5,
+      "press": 5,
       "law": -5
      },
      "reaction": "Gerald wins. He ate the rosette. Clive has moved one inch to the left. Ominous.",
@@ -5808,7 +5822,7 @@
     "right": {
      "label": "Yes. Reinstate it.",
      "effects": {
-      "people": 5,
+      "press": 5,
       "law": -5
      },
      "reaction": "Reinstated. It won. By doing nothing. Again."
@@ -5891,7 +5905,7 @@
     "left": {
      "label": "No. Let her trade.",
      "effects": {
-      "people": 5,
+      "business": 5,
       "law": -5
      },
      "reaction": "Your office is the busiest chip shop in town. You work in the queue."
@@ -5934,7 +5948,7 @@
      "label": "Yes. Trim Toby.",
      "effects": {
       "law": 5,
-      "people": -5
+      "treasury": -5
      },
      "reaction": "Trimmed. He dropped every conker on the tree surgeon. One by one."
     },
@@ -5942,7 +5956,7 @@
      "label": "No. Go round him.",
      "effects": {
       "people": 5,
-      "law": -5
+      "business": -5
      },
      "reaction": "The high street goes round Toby now. He's very pleased with the new route."
     }

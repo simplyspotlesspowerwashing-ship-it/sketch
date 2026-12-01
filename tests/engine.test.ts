@@ -438,8 +438,8 @@ describe('after hours', () => {
     expect(s.polls.at(-1)).toBe(vote);
     s = reduce(s, { type: 'next' }, pack);
     const from = (k: MeterId) => tonight[k];
-    expect(s.dayStart.people).toBe(Math.min(90, Math.max(10, from('people') + 8)));
-    expect(s.dayStart.press).toBe(Math.min(90, Math.max(10, from('press') - 25)));
+    expect(s.dayStart.people).toBe(Math.min(90, Math.max(TUNING.recall.floor + 5, from('people') + 8)));
+    expect(s.dayStart.press).toBe(Math.min(90, Math.max(TUNING.recall.floor + 5, from('press') - 25)));
     expect(s.dayStart.law).toBe(from('law'));
     expect(s.overnight).toBeUndefined();
   });

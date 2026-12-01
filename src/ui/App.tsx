@@ -13,7 +13,7 @@ import { GROUP_COLOR, GROUP_NAME, Icon, LEADER, NAMES, ODDBALLS, SECRETS, Portra
 import type { Mood, TownView } from './art.tsx';
 import { skyNow } from './sky.ts';
 import { TownStroll } from './stroll.tsx';
-import { DAY_NAMES, calendar, daysBetween, fetchCrowd, loadSave, sendVote, setMuted, sfx, writeSave } from './platform.ts';
+import { DAY_NAMES, calendar, daysBetween, fetchCrowd, loadSave, sendVote, setMuted, sfx, startTimeTracking, trackDayDone, trackVisit, writeSave } from './platform.ts';
 import type { Save } from './platform.ts';
 
 /** Preview crowd data: simulated until real players exist; always labelled as such. */
@@ -67,7 +67,8 @@ function Meters({ s, preview }: { s: State; preview: Choice | null }) {
             <span class="m-top"><MeterIcon m={m} mood={v <= 35 ? 'annoyed' : v >= 65 ? 'pleased' : 'neutral'} /><b class="m-val">{v}</b></span>
             <span class="hbar small"><i class="now" style={{ width: `${v}%` }} /><CalmZone m={m} /></span>
             <span class="m-name">{METER_NAME[m]}</span>
-            {hint ? <i class={`hintdot ${Math.abs(hint) >= 10 ? 'big' : ''}`} aria-label="will change" /> : null}
+            {/* which way each group moves, not by how much (a bigger arrow means a bigger change) */}
+            {hint ? <i class={`hintdot ${hint > 0 ? 'up' : 'down'} ${Math.abs(hint) >= 10 ? 'big' : ''}`} aria-label={hint > 0 ? 'will go up' : 'will go down'}>{hint > 0 ? '▲' : '▼'}</i> : null}
           </div>
         );
       })}
@@ -662,7 +663,7 @@ function Opening({ onDone }: { onDone: (p: Profile) => void }) {
     <div class="op-slide" key="4">
       <div class="op-demo"><span class="op-card"><Portrait who="gerald" size={70} mood="annoyed" /><small>The geese would like a pond. In your office.</small></span><span class="op-hand">👆</span></div>
       <h2 class="op-title">20 problems a day. Yes or no.</h2>
-      <p>Drag the card right to approve, left to reject (or tap the buttons). Drag part-way and a dot shows who will be affected. Not which way. That's up to you to work out.</p>
+      <p>Drag the card right to approve, left to reject (or tap the buttons). Drag part-way and an arrow shows which groups go up or down. Not by how much. That's up to you to work out.</p>
       <p>Twice a day you can say <b>Not now</b>: the card comes back a few cards later, when you might be ready for it.</p>
       <p>Keep every group calm: inside the striped box on each bar. The calmer the town stays all day, the more votes you get tonight. Every mayor gets the same problems, so you'll see how many made the same call.</p>
       <p><b>Every night is an election.</b> Get through the day without anyone hitting rock bottom and the town re-elects you. The calmer they are, the bigger the landslide. Let a group fall into the <b>red zone</b> (15 or below) and they throw you out on the spot, with a story for the Scrapbook.</p>
@@ -823,6 +824,8 @@ function RibbonCard({ card, onResult, meet }: { card: Card; onResult: (d: Dir) =
 // ---------- app ----------
 export function App() {
   const [save, setSave] = useState<Save>(() => { const sv = loadSave(); setMuted(sv.muted); return sv; });
+  // anonymous visitor counts (only when built with VITE_STATS_URL): a visit today, and time on screen
+  useEffect(() => { const played = !!save.state || save.scrapbook.length > 0 || save.weeksDone > 0; trackVisit(played); startTimeTracking(played); }, []);
   const [s, setS] = useState<State>(() => boot(save));
   const [preview, setPreview] = useState<Dir | null>(null);
   const [reveal, setReveal] = useState<RevealData | null>(null);
@@ -841,6 +844,8 @@ export function App() {
   const persist = (next: State, patch: Partial<Save> = {}) => {
     // the next day opens on a later calendar day than the one you finished this one on
     if ((next.phase === 'dayEnd' || next.phase === 'results') && s.phase !== next.phase && !(s.phase === 'dayEnd' && next.phase === 'results')) patch = { ...patch, dayDoneOn: cal.dateKey };
+    // a day you played through to the night's vote (not one Randy covered)
+    if (s.phase === 'card' && (next.phase === 'dayEnd' || next.phase === 'results') && !next.daveDays.includes(s.day)) trackDayDone();
     if (next.phase === 'card' && s.phase === 'dayEnd') patch = { ...patch, dayDoneOn: '' };
     if ((next.day !== s.day || next.weekId !== s.weekId || !save.dayOn) && patch.dayOn === undefined) patch = { ...patch, dayOn: cal.dateKey };
     const rec = record({ ...save, ...patch }, next);

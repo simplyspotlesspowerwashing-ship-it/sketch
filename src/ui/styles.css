@@ -1249,3 +1249,8 @@ button.scorechip { font: inherit; font-size: 13px; cursor: pointer; color: var(-
 }
 .home-town.tone-night .stroll .figure { filter: brightness(.78) saturate(.85); }
 .home-town.tone-dusk .stroll .figure, .home-town.tone-dawn .stroll .figure { filter: sepia(.12) saturate(1.05); }
+
+/* the drag preview: an arrow per group, which way it will move (not how far) */
+.meter .hintdot { width: auto; height: auto; min-width: 15px; padding: 0 3px; border-radius: 6px; top: -9px; left: 12px; display: grid; place-items: center; font-size: 9px; line-height: 13px; font-weight: 900; color: var(--paper); background: var(--ink); border: 2px solid var(--paper); }
+.meter .hintdot.big { min-width: 19px; font-size: 12px; line-height: 15px; top: -11px; }
+.meter .hintdot.down { padding-top: 1px; }

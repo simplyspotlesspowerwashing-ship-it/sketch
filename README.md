@@ -31,7 +31,7 @@ CONTENT_GUIDE.md  how to write cards and stories
 
 ## Rules
 
-- **Every card is a yes or a no.** Drag right to approve, left to reject (or tap, or press Y / N). Dragging part-way (or hovering a button) shows a dot on each meter the answer moves, bigger for a big move, but never which way: you work that out from the card and the characters. Effects are fixed, never random.
+- **Every card is a yes or a no.** Drag right to approve, left to reject (or tap, or press Y / N). Dragging part-way (or hovering a button) shows an arrow on each meter the answer moves, ▲ up or ▼ down, bigger for a big move, but never by how much. Effects are fixed, never random, and follow the story: spending costs the Treasury, a headline moves the Press, trade moves Business, rules and safety move the Law. Every group gets a fair share of cards (see `sim/`).
 - **Not now** (button or D): twice a day, push a card back; it returns three decisions later. Not in the last four cards of the day. A rubber stamp marks the card APPROVED or REJECTED; it then turns over to show the character's face, what they said, the bars that moved and how many mayors chose the same.
 - **20 cards a day, seven days a week**, the same deck for every mayor (`dayDeck`). Each day opens with its main story, has one law to sign or refuse, one catastrophe and one mini-game (sneak or ribbon); side stories fill the rest. See CONTENT_GUIDE.md.
 - **Rabbit holes.** Yes and no lead to different next cards, straight away (`then`), four or five deep in a day's main story. Some consequences come back the next morning (`next`).
@@ -79,7 +79,7 @@ PACK=week1 npm run sim            # balance report (repeat for week2..week4)
 npm run crowd                     # regenerate simulated crowd shares for every pack
 ```
 
-1. **Stats service** (optional but recommended): deploy `worker/` (see `worker/README.md`). It gives you a URL.
+1. **Stats service** (optional but recommended): deploy `worker/` (see `worker/README.md`). It gives you a URL. It powers the real "% of mayors" numbers and an anonymous visitor dashboard (visitors, new visitors, days finished, time spent, next-day returns) at `/dashboard?key=…`.
 2. **Domain:** the game lives at https://badtowngame.com (set in `index.html` for link previews, and in `worker/wrangler.toml` as the only site allowed to send votes).
 3. **Build:** `VITE_STATS_URL=<worker url> npm run build`. Without the stats URL the game still works; the "% of mayors" figures are then simulated estimates and are labelled "estimate". Testing shortcuts (skip a day, dev panel) only exist in `npm run dev` and `npm run build:preview`, never in `npm run build`.
 4. **Hosting:** GitHub Pages. `.github/workflows/deploy.yml` checks, builds and publishes on every push to the default branch; `public/CNAME` claims badtowngame.com. One-time: repo Settings → Pages → Source: GitHub Actions, then Custom domain `badtowngame.com` and Enforce HTTPS. DNS at Namecheap (Domain List → Manage → Advanced DNS): delete the parking records, then add A records for host `@` to 185.199.108.153, 185.199.109.153, 185.199.110.153 and 185.199.111.153, and a CNAME for host `www` to `simplyspotlesspowerwashing-ship-it.github.io.` For real crowd numbers, add a repo Actions variable `VITE_STATS_URL` with the stats worker's URL.

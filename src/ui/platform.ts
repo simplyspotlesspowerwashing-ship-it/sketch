@@ -152,3 +152,54 @@ export function sendVote(pack: string, week: string, card: string, dir: string) 
     void fetch(`${STATS_URL}/vote`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ pack, week, card, dir }), keepalive: true }).catch(() => {});
   } catch { /* offline: the vote is simply not counted */ }
 }
+
+// ---------- visitor counts: anonymous, one ping per kind per day ----------
+// What is sent: today's date, the date of this browser's first visit (its 'cohort'), whether a day was finished,
+// and seconds spent with the game visible. No IDs, no cookies. That's enough for the stats worker to count
+// visitors, new visitors, days finished, time spent and how many new visitors came back the next day.
+const SEEN_KEY = 'badtown.seen';
+interface Seen { first: string; last: string; doneFirst?: boolean }
+const realToday = () => calendar(0).dateKey;
+function readSeen(): Seen | null { try { return JSON.parse(localStorage.getItem(SEEN_KEY) ?? 'null') as Seen | null; } catch { return null; } }
+function writeSeen(s: Seen) { try { localStorage.setItem(SEEN_KEY, JSON.stringify(s)); } catch { /* storage unavailable */ } }
+function sendEvent(body: Record<string, unknown>) {
+  if (!STATS_ENABLED) return;
+  const data = JSON.stringify(body);
+  try {
+    // text/plain needs no CORS preflight, and sendBeacon still gets through as the tab closes
+    if (navigator.sendBeacon?.(`${STATS_URL}/event`, new Blob([data], { type: 'text/plain' }))) return;
+    void fetch(`${STATS_URL}/event`, { method: 'POST', headers: { 'content-type': 'text/plain' }, body: data, keepalive: true }).catch(() => {});
+  } catch { /* offline: not counted */ }
+}
+/** Once per calendar day: a visit. `played` marks someone who played before tracking existed (their first day is unknown). */
+export function trackVisit(played: boolean) {
+  const day = realToday();
+  const s = readSeen() ?? { first: played ? 'before' : day, last: '' };
+  if (s.last === day) return;
+  s.last = day; writeSeen(s);
+  sendEvent({ e: 'visit', day, cohort: s.first });
+}
+/** A day played through to the night's vote. `first` is this browser's first ever finished day. */
+export function trackDayDone() {
+  const s = readSeen(); if (!s) return;
+  sendEvent({ e: 'daydone', day: realToday(), cohort: s.first, first: !s.doneFirst });
+  if (!s.doneFirst) { s.doneFirst = true; writeSeen(s); }
+}
+let shownSince = 0, banked = 0;
+function flushTime() {
+  if (shownSince) { banked += (Date.now() - shownSince) / 1000; shownSince = document.visibilityState === 'visible' ? Date.now() : 0; }
+  const secs = Math.min(1800, Math.round(banked));
+  const s = readSeen();
+  if (secs >= 1 && s) { sendEvent({ e: 'time', day: realToday(), cohort: s.first, secs }); banked = 0; }
+}
+/** Time spent: counts only while the game is on screen; sent when it's hidden or closed, and every five minutes. */
+export function startTimeTracking(played: boolean) {
+  if (!STATS_ENABLED || typeof document === 'undefined') return;
+  shownSince = document.visibilityState === 'visible' ? Date.now() : 0;
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') flushTime();
+    else { shownSince = Date.now(); trackVisit(played); } // coming back to an open tab on a new day is a new day's visit
+  });
+  addEventListener('pagehide', flushTime);
+  setInterval(flushTime, 300000);
+}

@@ -32,7 +32,7 @@
     "left": {
      "label": "No party",
      "effects": {
-      "people": -5
+      "press": -5
      },
      "reaction": "That's fine. I'll just sit in a bin. On my birthday. Alone. With my thoughts.",
      "then": [
@@ -106,7 +106,7 @@
     "left": {
      "label": "No. He's fine.",
      "effects": {
-      "people": -10
+      "press": -10
      },
      "reaction": "Marge has photographed him. 'DEPUTY SPENDS BIRTHDAY IN BIN.' Front page. In colour.",
      "then": [
@@ -128,7 +128,8 @@
     "right": {
      "label": "Yes, pay for the cake",
      "effects": {
-      "people": 5
+      "people": 5,
+      "treasury": -5
      },
      "reaction": "He ate it. Then the bin. The bin was load-bearing. The bakery's gone a bit wonky.",
      "then": [
@@ -164,7 +165,7 @@
     "right": {
      "label": "Yes. Mayor for a day.",
      "effects": {
-      "people": 5,
+      "press": 5,
       "law": -10
      },
      "reaction": "First act: all bins are now 'homes'. Second act: everything is a bin.",
@@ -178,7 +179,7 @@
     "left": {
      "label": "No. Here's a card instead.",
      "effects": {
-      "people": -5,
+      "press": -5,
       "law": 5
      },
      "reaction": "He's read it nine times. He's laminated it. He's wearing it on a string.",
@@ -201,7 +202,8 @@
     "right": {
      "label": "Yes. Everyone gets one.",
      "effects": {
-      "people": 5
+      "people": 5,
+      "treasury": -5
      },
      "reaction": "It's somebody's birthday every day for a year. The bakery's hired more bakers. One is a raccoon.",
      "next": [
@@ -623,7 +625,7 @@
     "left": {
      "label": "Bury a photo of the town",
      "effects": {
-      "people": 5
+      "press": 5
      },
      "reaction": "Gerald photobombed it. Every one. A goose in every frame. 2065 will think we were all geese."
     }
@@ -752,7 +754,7 @@
     "right": {
      "label": "Yes, take the drink",
      "effects": {
-      "people": -10
+      "press": -10
      },
      "reaction": "It was a can of soup. Hot soup. You took the bribe. Marge has the photo.",
      "then": [
@@ -837,7 +839,7 @@
     "left": {
      "label": "No. It's a vending machine.",
      "effects": {
-      "people": -5,
+      "press": -5,
       "law": 5
      },
      "reaction": "His display now just says 'HMPH'. He's selling your face on a sticker. Out of order."
@@ -869,7 +871,7 @@
     "left": {
      "label": "No. Get Randy to judge.",
      "effects": {
-      "people": -5
+      "press": -5
      },
      "reaction": "Randy's judging. He's given everything a ten. He's eaten the scorecards. All of them tens.",
      "then": [
@@ -1002,7 +1004,8 @@
     "right": {
      "label": "Yes. Clive wins.",
      "effects": {
-      "people": 5
+      "press": 5,
+      "people": -5
      },
      "reaction": "The cone has won Bad Town's Got Talent. Nobody can explain why. Everyone cried."
     },
@@ -1062,7 +1065,8 @@
     "right": {
      "label": "Yes, pay for it",
      "effects": {
-      "people": 5
+      "people": 5,
+      "treasury": -5
      },
      "reaction": "Four hundred geese. One cake. No cake left. Some tables left. Some.",
      "then": [
@@ -1196,7 +1200,8 @@
     "right": {
      "label": "Yes. Emergency.",
      "effects": {
-      "law": 5
+      "law": 5,
+      "treasury": -5
      },
      "reaction": "Barb's announcement on the tannoy was mostly hiccups. People think it's a song.",
      "then": [
@@ -1332,7 +1337,7 @@
      "label": "Yes. Bring it down.",
      "effects": {
       "law": 5,
-      "people": -5
+      "press": -5
      },
      "reaction": "Barb aimed. Then didn't. 'I can't,' she said. 'Look at its face.'",
      "then": [
@@ -1369,7 +1374,7 @@
     "right": {
      "label": "Yes. Steer the duck.",
      "effects": {
-      "people": 5,
+      "press": 5,
       "law": -5
      },
      "reaction": "He landed it in the park pond. Gently. Then waved. Then the duck sat on him. He's fine.",
@@ -1384,7 +1389,7 @@
      "label": "No. Get off the duck.",
      "effects": {
       "law": 5,
-      "people": -5
+      "press": -5
      },
      "reaction": "He let go. He floated down on a bin lid. He's fine. The duck is not. The duck is in the next town.",
      "then": [
@@ -1542,7 +1547,8 @@
     "right": {
      "label": "Yes. Emergency socks.",
      "effects": {
-      "people": 5
+      "people": 5,
+      "treasury": -5
      },
      "reaction": "Four thousand socks arrived. All the same. Randy has nine already. He's eaten two.",
      "then": [
@@ -1743,7 +1749,7 @@
      "label": "Yes. Stop the van.",
      "effects": {
       "law": 5,
-      "people": -5
+      "business": -5
      },
      "reaction": "Barb chased it. On foot. For an hour. It's ice cream. It's always one street ahead.",
      "then": [
@@ -1780,7 +1786,7 @@
     "right": {
      "label": "Yes. Go, Bev.",
      "effects": {
-      "people": 5,
+      "press": 5,
       "law": -5
      },
      "reaction": "Bev caught it in nine seconds. She's driving it now. Faster. The tune's sped up. It's techno.",
@@ -2037,7 +2043,7 @@
     "right": {
      "label": "Yes, sign it",
      "effects": {
-      "people": 5,
+      "business": 5,
       "law": -5
      },
      "reaction": "Every cat in a little hat. Mr Whiskers' is a wig. He's suing himself. He's winning.",
@@ -2092,14 +2098,14 @@
      "label": "Yes, sign it",
      "effects": {
       "law": 5,
-      "people": -10
+      "press": -10
      },
      "reaction": "Gerald has not given way. Not once. Gerald has been ticketed. Gerald ate the ticket."
     },
     "left": {
      "label": "No",
      "effects": {
-      "people": 5,
+      "press": 5,
       "law": -5
      },
      "reaction": "Gerald nodded. Once. Then he gave way to a car. Just to show it was his idea."
@@ -2470,7 +2476,7 @@
      "label": "Yes, shut it off",
      "effects": {
       "law": 5,
-      "people": -5
+      "press": -5
      },
      "reaction": "Off. Silence. A man was halfway through a wish. He's now half a millionaire.",
      "then": [
@@ -2683,7 +2689,7 @@
     "left": {
      "label": "No. It's wise.",
      "effects": {
-      "people": 5
+      "press": 5
      },
      "reaction": "Students ask it questions. It says 'hoo'. They say they've learned something. They have.",
      "then": [
@@ -2756,7 +2762,7 @@
     "right": {
      "label": "Yes. Raccoon bikes.",
      "effects": {
-      "people": 5,
+      "business": 5,
       "law": -5
      },
      "reaction": "Forty raccoons on forty bikes. They do laps of Main Street. Reginald finds it very stressful."
@@ -2781,7 +2787,7 @@
     "right": {
      "label": "Yes, reprint",
      "effects": {
-      "people": 5,
+      "press": 5,
       "law": 5,
       "treasury": -5
      },
@@ -2872,15 +2878,16 @@
     "right": {
      "label": "Yes. Hire Clive.",
      "effects": {
-      "people": 5,
-      "law": 5
+      "law": 5,
+      "treasury": -5
      },
      "reaction": "Clive is now Head of Roadworks. Crime is down. Roadworks are up. He stands at all of them."
     },
     "left": {
      "label": "No. He's a cone.",
      "effects": {
-      "people": -5
+      "people": -5,
+      "treasury": 5
      },
      "reaction": "Randy's given Clive a hat. It's a smaller cone. Clive seems moved. Hard to tell."
     }
@@ -2980,7 +2987,8 @@
     "right": {
      "label": "Yes. More bins.",
      "effects": {
-      "people": 5
+      "people": 5,
+      "treasury": -5
      },
      "reaction": "Four hundred new bins. Randy has visited every one. He's very fulfilled. So are the bins."
     },
@@ -3003,7 +3011,8 @@
     "right": {
      "label": "Yes, buy some",
      "effects": {
-      "people": 5
+      "people": 5,
+      "treasury": -5
      },
      "reaction": "It's very good bread. It should be. It's your bread. You'd like the recipe. It's yours."
     },
@@ -3011,7 +3020,8 @@
      "label": "No. That's my bread.",
      "effects": {
       "law": 5,
-      "people": -5
+      "people": -5,
+      "treasury": 5
      },
      "reaction": "Barb has arrested Gerald. He's honked his one phone call. Mr Whiskers is on his way."
     }
@@ -3050,7 +3060,8 @@
     "right": {
      "label": "Yes. Borrow it.",
      "effects": {
-      "law": -5
+      "law": -5,
+      "press": 5
      },
      "reaction": "She jumped. She landed in the pond. On Gerald. Gerald is honoured. Gerald is also flat."
     },
@@ -3097,7 +3108,8 @@
     "right": {
      "label": "Yes. Go Geese!",
      "effects": {
-      "people": 5
+      "people": 5,
+      "treasury": -5
      },
      "reaction": "First match: lost 40–0. Gerald bit the referee. The crowd went wild. Best day of their lives.",
      "then": [
@@ -3127,14 +3139,15 @@
      "effects": {
       "people": 5,
       "business": 5,
-      "law": -5
+      "law": -5,
+      "treasury": 5
      },
      "reaction": "The kit sold out. Everyone in town wears one. You can't tell fans from rubbish. Randy's thrilled."
     },
     "left": {
      "label": "No. Proper kit.",
      "effects": {
-      "people": -5
+      "treasury": -5
      },
      "reaction": "The proper kit arrived. Everyone wore bin bags over it anyway. Tradition."
     }
@@ -3274,7 +3287,7 @@
     "right": {
      "label": "Yes. Take it.",
      "effects": {
-      "people": 5,
+      "press": 5,
       "law": -5
      },
      "reaction": "Coo. (It has stapled a thank-you note to your forehead. Gently. Professionally.)",
@@ -3289,7 +3302,7 @@
      "label": "No. Not again.",
      "effects": {
       "law": 5,
-      "people": -5
+      "press": -5
      },
      "reaction": "The small pigeon has served you papers. They're crumbs. Legally binding crumbs.",
      "then": [
@@ -3390,7 +3403,7 @@
     "right": {
      "label": "Yes. Love is love.",
      "effects": {
-      "people": 5
+      "press": 5
      },
      "reaction": "The cones stand together on Main Street. People leave flowers. Traffic goes round. Tenderly.",
      "then": [
@@ -3450,7 +3463,8 @@
     "right": {
      "label": "Yes, evacuate",
      "effects": {
-      "law": 5
+      "law": 5,
+      "treasury": -5
      },
      "reaction": "The car park's empty. The egg cracked. Out came... a normal chicken. Small. Very small. Embarrassed."
     },
@@ -3554,7 +3568,7 @@
      "label": "No. Too fast.",
      "effects": {
       "law": 5,
-      "people": -5
+      "business": -5
      },
      "reaction": "She's running it anyway. Unlicensed. The meter is a stopwatch. It's always under ten seconds."
     }
@@ -3592,7 +3606,7 @@
     "right": {
      "label": "Yes. I second it.",
      "effects": {
-      "people": 5,
+      "press": 5,
       "law": -5
      },
      "reaction": "The turnip passed. It went to committee. Pebbles ate the committee.",
@@ -3719,7 +3733,7 @@
      "label": "Yes. Evict Derek.",
      "effects": {
       "law": 5,
-      "people": -5
+      "press": -5
      },
      "reaction": "Derek's gone. He took his sheet. He just wanted friends.",
      "then": [
@@ -3732,7 +3746,7 @@
     "left": {
      "label": "No. Derek stays.",
      "effects": {
-      "people": 5,
+      "press": 5,
       "law": -5
      },
      "reaction": "Derek's thrilled. He says 'boo', then apologises. Everyone loves Derek.",
@@ -3795,7 +3809,7 @@
     "left": {
      "label": "No. You're enough.",
      "effects": {
-      "people": 5,
+      "treasury": 5,
       "law": -5
      },
      "reaction": "He's guarding every puddle himself. Running. In flippers. He's surprisingly fast.",
@@ -3948,7 +3962,8 @@
     "left": {
      "label": "No. Normal dinners.",
      "effects": {
-      "people": 5
+      "people": 5,
+      "treasury": -5
      },
      "reaction": "Normal dinners served. Hoot ate the dinner lady's sandwich. He apologised in a long, sad hoot.",
      "then": [
@@ -3979,6 +3994,7 @@
     "left": {
      "label": "No. Standards matter.",
      "effects": {
+      "press": 5,
       "people": -5
      },
      "reaction": "National news: 'BAD TOWN SCHOOL HARDEST IN THE COUNTRY'. Pip got 'a hoot'. Hoot says that counts."
@@ -4096,7 +4112,7 @@
     "right": {
      "label": "Yes. A wooden medal.",
      "effects": {
-      "people": 5
+      "press": 5
      },
      "reaction": "He's wearing it. Woodpeckers keep visiting it. Toby says it's the proudest day of his life."
     },
@@ -4157,7 +4173,7 @@
     "right": {
      "label": "Yes. Go, Carl.",
      "effects": {
-      "people": 5
+      "press": 5
      },
      "reaction": "He dived in. She was fine. He wasn't. Bev towed him to the bank. Two heroes.",
      "then": [
@@ -4193,7 +4209,8 @@
     "right": {
      "label": "Yes. Send a boat.",
      "effects": {
-      "people": 5
+      "people": 5,
+      "treasury": -5
      },
      "reaction": "The boat brought the sandwich. Bev complained about the crusts. Kept swimming.",
      "then": [
@@ -4255,7 +4272,8 @@
     "right": {
      "label": "Yes. Ban ties.",
      "effects": {
-      "people": 5
+      "people": 5,
+      "business": -5
      },
      "reaction": "Doug wept. He's drawn a tie on his shirt. In biro. It's very neat."
     },
@@ -4280,7 +4298,8 @@
     "right": {
      "label": "Yes. Cool it down.",
      "effects": {
-      "people": 5
+      "people": 5,
+      "treasury": -5
      },
      "reaction": "The road has set. With Reginald in it. He's fine. He's a landmark.",
      "then": [
@@ -4293,8 +4312,8 @@
     "left": {
      "label": "No. Wait for dark.",
      "effects": {
-      "people": -5,
-      "business": 5
+      "business": -5,
+      "treasury": 5
      },
      "reaction": "By nightfall the bus had moved four feet. Reginald overtook it.",
      "then": [
@@ -4325,8 +4344,8 @@
     "left": {
      "label": "No. He's happy.",
      "effects": {
-      "people": 5,
-      "law": -5
+      "press": 5,
+      "business": -5
      },
      "reaction": "He's a roundabout now. Traffic goes round him. Very respectfully."
     }
@@ -4477,7 +4496,7 @@
      "label": "Yes. Unplug him.",
      "effects": {
       "law": 5,
-      "people": -5
+      "press": -5
      },
      "reaction": "Unplugged. He's still dispensing. Nobody knows how.",
      "next": [
@@ -4487,7 +4506,7 @@
     "left": {
      "label": "No. Free badges!",
      "effects": {
-      "people": 5,
+      "press": 5,
       "law": -5
      },
      "reaction": "Half the town wears a GARY badge. The other half is pressing B4.",
@@ -4520,7 +4539,7 @@
      "label": "No. Let him hum.",
      "effects": {
       "people": 5,
-      "law": -5
+      "treasury": -5
      },
      "reaction": "He hummed all night. It's quite soothing. The town slept better.",
      "next": [
@@ -4581,7 +4600,7 @@
      "label": "No. Try one.",
      "effects": {
       "people": 5,
-      "law": -5
+      "press": -5
      },
      "reaction": "It tasted of 1987. Of hope. You nearly voted Gary.",
      "next": [
@@ -4751,7 +4770,7 @@
      "label": "Yes. Crisp face.",
      "effects": {
       "business": 5,
-      "law": -5
+      "press": -5
      },
      "reaction": "Your face is on ten thousand packets. Salt and vinegar. You look worried on all of them.",
      "next": [
@@ -4761,8 +4780,8 @@
     "left": {
      "label": "No. Dignity.",
      "effects": {
-      "press": -5,
-      "law": 5
+      "press": 5,
+      "business": -5
      },
      "reaction": "He's used Randy's face instead. Randy is thrilled.",
      "next": [
@@ -4781,7 +4800,8 @@
     "right": {
      "label": "Yes. Free snacks.",
      "effects": {
-      "people": 5
+      "people": 5,
+      "treasury": -5
      },
      "reaction": "Free snacks forever. Doug asked how long forever is. You said 'Tuesday'.",
      "next": [
@@ -4791,7 +4811,7 @@
     "left": {
      "label": "No. Snacks aren't policy.",
      "effects": {
-      "law": 5,
+      "press": 5,
       "people": -5
      },
      "reaction": "'MAYOR AGAINST SNACKS'. Pages one, two and four.",
@@ -5048,7 +5068,7 @@
     "right": {
      "label": "Yes. Still counts.",
      "effects": {
-      "people": 5,
+      "press": 5,
       "law": -5
      },
      "reaction": "He's guarding it with total commitment. Children are paddling in his shadow.",
@@ -5063,7 +5083,7 @@
      "label": "No. Take a break.",
      "effects": {
       "law": 5,
-      "people": -5
+      "press": -5
      },
      "reaction": "He took a break. In the fountain. It's empty. He's lying in it. Very relaxed."
     }
@@ -5086,7 +5106,8 @@
     "left": {
      "label": "No. Pay for water.",
      "effects": {
-      "people": 5
+      "people": 5,
+      "treasury": -5
      },
      "reaction": "Paid. Full fountain. Carl has rescued four people. None of them were in it."
     }
@@ -5132,7 +5153,8 @@
     "right": {
      "label": "Yes. Under the desk.",
      "effects": {
-      "people": 5
+      "people": 5,
+      "business": -5
      },
      "reaction": "Best meeting ever. Nobody could stand up. Every motion passed."
     },
@@ -5188,7 +5210,8 @@
     "left": {
      "label": "No. Buy ice.",
      "effects": {
-      "people": 5
+      "people": 5,
+      "business": -5
      },
      "reaction": "Chef Pinchy has bought ice. From Gary. In crisp packets. It's melting very fast."
     }
@@ -5587,7 +5610,7 @@
     "right": {
      "label": "Yes. Chip tax.",
      "effects": {
-      "people": 5,
+      "treasury": 5,
       "business": -5
      },
      "reaction": "Peace on the seafront. Chef Pinchy pays in chips. Lorraine collects personally.",
@@ -5827,7 +5850,8 @@
     "right": {
      "label": "Yes. Dig it up.",
      "effects": {
-      "people": 5
+      "people": 5,
+      "treasury": -5
      },
      "reaction": "Dug up. The geese charged for moving. In bread. Inside: a cassette, a cheese and a letter.",
      "then": [
@@ -5863,7 +5887,8 @@
     "right": {
      "label": "Yes. Everyone wins.",
      "effects": {
-      "people": 5
+      "people": 5,
+      "press": -5
      },
      "reaction": "Forty winners. Forty trophies. The trophies are bins. Everyone's thrilled. Nobody's sure why."
     },
@@ -5887,7 +5912,8 @@
     "right": {
      "label": "Yes. Buy them back.",
      "effects": {
-      "business": 5
+      "business": 5,
+      "treasury": -5
      },
      "reaction": "It cost four hundred acorns. Doug went foraging. He's very good at it."
     },
@@ -5935,7 +5961,8 @@
     "right": {
      "label": "Yes. Investigate.",
      "effects": {
-      "law": 5
+      "law": 5,
+      "treasury": -5
      },
      "reaction": "It's the owl. It has a library card. Under 'Mr O. Wl'. Ms Drawers let it through."
     },
@@ -5959,7 +5986,8 @@
     "right": {
      "label": "Yes. Open the door.",
      "effects": {
-      "people": 5
+      "business": 5,
+      "law": -5
      },
      "reaction": "Forty people, one cone. You saw them all. Clive went last. Said nothing. Very productive."
     },
@@ -5967,7 +5995,7 @@
      "label": "No. Keep it shut.",
      "effects": {
       "law": 5,
-      "people": -5
+      "business": -5
      },
      "reaction": "The queue is still there. They've brought sandwiches. Clive hasn't moved. He's winning."
     }
@@ -6007,7 +6035,8 @@
     "right": {
      "label": "Yes. Chain it.",
      "effects": {
-      "law": 5
+      "law": 5,
+      "treasury": -5
      },
      "reaction": "Chained. In the morning the chain was next to Clive. Neatly coiled."
     },
@@ -6031,7 +6060,8 @@
     "right": {
      "label": "Yes. The turnip passes.",
      "effects": {
-      "people": 5
+      "press": 5,
+      "law": -5
      },
      "reaction": "The turnip passed. Pebbles ate it. Motion complete."
     },
@@ -6039,7 +6069,7 @@
      "label": "No. Hold out.",
      "effects": {
       "law": 5,
-      "people": -5
+      "press": -5
      },
      "reaction": "He ate your shoes. Both. You chaired the rest in socks. Mismatched."
     }
@@ -6079,7 +6109,8 @@
     "right": {
      "label": "Yes. Ghost Derek.",
      "effects": {
-      "people": 5
+      "people": 5,
+      "law": -5
      },
      "reaction": "Derek has a certificate. He's framed it. He apologises to it."
     },
@@ -6103,7 +6134,8 @@
     "right": {
      "label": "Yes. One helper.",
      "effects": {
-      "people": 5
+      "people": 5,
+      "treasury": -5
      },
      "reaction": "His helper is Pip. Pip has a whistle. Carl is terrified of him."
     },
@@ -6127,7 +6159,8 @@
     "right": {
      "label": "Yes. Chips for keys.",
      "effects": {
-      "people": 5
+      "people": 5,
+      "treasury": -5
      },
      "reaction": "Four keys, four chips. She threw in your car. You don't ask how."
     },
@@ -6151,7 +6184,8 @@
     "right": {
      "label": "Yes. Hoot's menu.",
      "effects": {
-      "people": 5
+      "people": 5,
+      "treasury": -5
      },
      "reaction": "His menu: 'one mouse, optional'. Nobody orders it. He's thrilled anyway."
     },
@@ -6199,7 +6233,7 @@
     "right": {
      "label": "Yes. Medal for Toby.",
      "effects": {
-      "people": 5
+      "press": 5
      },
      "reaction": "A wooden medal. He wears it on a branch. He's never looked taller."
     },
