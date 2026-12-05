@@ -651,23 +651,19 @@ function Opening({ onDone }: { onDone: (p: Profile) => void }) {
     <div class="op-slide" key="2">
       <div class="op-ballot"><span class="op-votes"><b>{mayor || 'You'}</b><i style={{ '--w': '100%' }} /><em>1 vote</em></span><span class="op-votes randy"><b>A traffic cone</b><i style={{ '--w': '0%' }} /><em>0 votes*</em></span></div>
       <h2 class="op-title">So you ran. Against a traffic cone. You won by one vote.</h2>
-      <p>*The cone has not conceded. There's an election every night, and something always runs against you. Polls say it's close. They always do.</p>
-      <p>Randy has promised to help. Nobody asked him to. He has a lot of ideas. Most of them are bins.</p>
+      <p>*The cone has not conceded. It never will. It's a cone.</p>
     </div>,
     <div class="op-slide" key="3">
       <div class="op-cast">{GROUPS.map((g, k) => <span key={g} class="op-castmember" style={{ '--g': GROUP_COLOR[g], 'animation-delay': `${k * 120}ms` }}><Portrait who={LEADER[g]!} size={64} ring={GROUP_COLOR[g]} mood="neutral" /><b>{GROUP_NAME[g]}</b><small>{NAMES[LEADER[g]!]?.split(',')[0]}</small></span>)}<span class="op-castmember" style={{ '--g': '#B58D55', 'animation-delay': '480ms' }}><Portrait who="doug" size={64} ring="#B58D55" mood="annoyed" /><b>Treasury</b><small>Doug</small></span></div>
       <h2 class="op-title">Five things can get you thrown out.</h2>
-      <p>The People, Business, the Law and the Press all want something from you, every hour, forever. Let any of them get <b>too unhappy</b> and they recall you. Let any of them get <b>too happy</b> and they take over, which is worse. Run out of <b>money</b> and Doug cries, then recalls you.</p>
+      <p>The People, Business, the Law and the Press all want something from you. Every hour. Forever. And Doug wants the money back.</p>
     </div>,
     <div class="op-slide" key="4">
       <div class="op-demo"><span class="op-card"><Portrait who="gerald" size={70} mood="annoyed" /><small>The geese would like a pond. In your office.</small></span><span class="op-hand">👆</span></div>
       <h2 class="op-title">20 problems a day. Yes or no.</h2>
-      <p>Drag the card right to approve, left to reject (or tap the buttons). Drag part-way and a dot shows who will be affected. Not which way. That's up to you to work out.</p>
-      <p>Twice a day you can say <b>Not now</b>: the card comes back a few cards later, when you might be ready for it.</p>
-      <p>Keep every group calm: inside the striped box on each bar. The calmer the town stays all day, the more votes you get tonight. Every mayor gets the same problems, so you'll see how many made the same call.</p>
-      <p><b>Every night is an election.</b> Get through the day without anyone hitting rock bottom and the town re-elects you. The calmer they are, the bigger the landslide. Let a group fall into the <b>red zone</b> (15 or below) and they throw you out on the spot, with a story for the Scrapbook.</p>
-      <p>Each week has a theme, three goals (the ★ at the top) and one long story. Follow it far enough and things get strange.</p>
-      <p><b>Read the cards.</b> Once a day, one answer is a disaster.</p>
+      <p><b>Swipe right for yes, left for no.</b> A dot shows who cares. Not which way. That's the job.</p>
+      <p><b>Keep everyone calm.</b> Let a group hit the red line and they throw you out. Let them get too happy and they take over.</p>
+      <p><b>Every night is an election.</b> Every day, one answer is a disaster. Read the small print. Randy never does.</p>
     </div>,
     <div class="op-slide" key="5">
       <h2 class="op-title">Sign here, please.</h2>
@@ -684,7 +680,7 @@ function Opening({ onDone }: { onDone: (p: Profile) => void }) {
         <div class="op-nav">
           <span class="op-dots">{slides.map((_, k) => <i key={k} class={k === i ? 'on' : k < i ? 'done' : ''} />)}</span>
           {last ? <button class="btn primary" disabled={!oath} onClick={() => { sfx('win'); onDone({ mayor, folk, base }); }}>{oath ? 'Take office' : 'Tick the oath first'}</button>
-            : <button class="btn primary" autoFocus onClick={next}>{['Go on', 'Oh no', 'Right…', 'Got it', 'Let me at it'][i]}</button>}
+            : <button class="btn primary" autoFocus onClick={() => { document.querySelector('.sheet.op')?.scrollTo(0, 0); next(); }}>{['Go on', 'Oh no', 'Right…', 'Got it', 'Let me at it'][i]}</button>}
         </div>
       </div>
     </div>
