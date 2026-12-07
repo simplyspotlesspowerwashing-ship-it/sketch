@@ -13,7 +13,7 @@ import { GROUP_COLOR, GROUP_NAME, Icon, LEADER, NAMES, ODDBALLS, SECRETS, Portra
 import type { Mood, TownView } from './art.tsx';
 import { skyNow } from './sky.ts';
 import { TownStroll } from './stroll.tsx';
-import { DAY_NAMES, calendar, daysBetween, fetchCrowd, loadSave, sendVote, setMuted, sfx, startTimeTracking, trackDayDone, trackVisit, writeSave } from './platform.ts';
+import { DAY_NAMES, calendar, daysBetween, fetchCrowd, loadSave, sendVote, setMuted, sfx, startTimeTracking, trackCards, trackDayDone, trackStep, trackVisit, writeSave } from './platform.ts';
 import type { Save } from './platform.ts';
 
 /** Preview crowd data: simulated until real players exist; always labelled as such. */
@@ -635,6 +635,7 @@ function Opening({ onDone }: { onDone: (p: Profile) => void }) {
   const [base, setBase] = useState<GroupId>('people');
   const [oath, setOath] = useState(false);
   const next = () => { setI(i + 1); sfx('paper'); };
+  useEffect(() => { trackStep(`o${i + 1}`); }, [i]); // drop-off: which intro screen a new player reached
   const slides: preact.ComponentChildren[] = [
     <div class="op-slide" key="0">
       <div class="op-town"><Town s={OPENING_TOWN} scene="goose" /></div>
@@ -679,7 +680,7 @@ function Opening({ onDone }: { onDone: (p: Profile) => void }) {
         {slides[i]}
         <div class="op-nav">
           <span class="op-dots">{slides.map((_, k) => <i key={k} class={k === i ? 'on' : k < i ? 'done' : ''} />)}</span>
-          {last ? <button class="btn primary" disabled={!oath} onClick={() => { sfx('win'); onDone({ mayor, folk, base }); }}>{oath ? 'Take office' : 'Tick the oath first'}</button>
+          {last ? <button class="btn primary" disabled={!oath} onClick={() => { sfx('win'); trackStep('t'); onDone({ mayor, folk, base }); }}>{oath ? 'Take office' : 'Tick the oath first'}</button>
             : <button class="btn primary" autoFocus onClick={() => { document.querySelector('.sheet.op')?.scrollTo(0, 0); next(); }}>{['Go on', 'Oh no', 'Right…', 'Got it', 'Let me at it'][i]}</button>}
         </div>
       </div>
@@ -861,6 +862,7 @@ export function App() {
     const card = findCard(pack, s.current!);
     const next = reduce(s, { type: 'swipe', dir }, pack);
     sendVote(pack.id, s.weekId.split('#')[1] ?? 'r0', card.id, dir);
+    if (save.weeksDone === 0) trackCards(next.swipes.filter((w) => !next.daveDays.includes(w.day)).length); // drop-off: first cards
     persist(next, (ODDBALLS.includes(card.who) || SECRETS.includes(card.who)) && !save.met.includes(card.who) ? { met: [...save.met, card.who] } : {});
     if (card.who === 'gerald') sfx('honk');
     setReveal({ key: Date.now(), card, dir, before: s.meters, after: next.meters, pct: crowd[card.id]?.[dir], recalled: next.phase === 'recalled', goals: next.objectivesDone.filter((g) => !s.objectivesDone.includes(g)).map((g) => pack.objectives.find((o) => o.id === g)?.text ?? g) });

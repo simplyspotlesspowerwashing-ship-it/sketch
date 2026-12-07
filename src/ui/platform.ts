@@ -161,11 +161,13 @@ export function sendVote(pack: string, week: string, card: string, dir: string) 
 //   d-YYYYMMDD  days played through to the night's vote  f-YYYYMMDD  new visitors who finished a day on their first day
 //   r-YYYYMMDD  visitors first seen that date who came back the next day (counted the next day, keyed by first-visit date)
 //   m-YYYYMMDD  minutes with the game on screen          v-all, n-all, d-all  running totals
+// Drop-off, once per new player (first visit after counting began), on the day it happens, plus -all totals:
+//   o1-…o6-  intro screen 1-6 reached    t-  took office (intro done)    c1- c5- c10-  answered 1, 5, 10 cards
 // Counts only on the live site, so tests and previews don't add to them.
 const COUNTER = 'https://abacus.jasoncameron.dev/hit/badtowngame-com/';
 const COUNTING = typeof location !== 'undefined' && /(^|\.)badtowngame\.com$/.test(location.hostname);
 const SEEN_KEY = 'badtown.seen';
-interface Seen { first: string; last: string; doneFirst?: boolean }
+interface Seen { first: string; last: string; doneFirst?: boolean; steps?: string[] }
 const realToday = () => calendar(0).dateKey;
 const compact = (d: string) => d.replace(/-/g, '');
 function readSeen(): Seen | null { try { return JSON.parse(localStorage.getItem(SEEN_KEY) ?? 'null') as Seen | null; } catch { return null; } }
@@ -185,6 +187,18 @@ export function trackVisit(played: boolean) {
   s.last = day; writeSeen(s);
   hit(...keys);
 }
+/** One step of a new player's first visit (intro screens, taking office, first cards). Counted once per browser. */
+export function trackStep(step: string) {
+  // the intro can show before the visit is recorded: a browser with no record yet is a new player
+  const s = readSeen() ?? { first: realToday(), last: '' };
+  if (s.first === 'before') return;
+  const steps = s.steps ?? [];
+  if (steps.includes(step)) { writeSeen(s); return; }
+  s.steps = [...steps, step]; writeSeen(s);
+  hit(`${step}-${compact(realToday())}`, `${step}-all`);
+}
+/** Cards answered so far in a player's first week: marks 1, 5 and 10. */
+export function trackCards(n: number) { for (const t of [1, 5, 10]) if (n >= t) trackStep(`c${t}`); }
 /** A day played through to the night's vote. */
 export function trackDayDone() {
   const s = readSeen(); if (!s) return;
