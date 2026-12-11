@@ -4,6 +4,9 @@ import type { Profile, State } from '../engine/types.ts';
 // ---------- storage (one module, versioned) ----------
 const KEY = 'badtown.v1'; // v1 launch: a fresh slot, so every player (testers included) starts at Day 1
 const SCHEMA = 1;
+/** Bump to send every player back to Day 1 of Week 1 the next time they open the game. Their name, Scrapbook,
+ *  deeds and the characters they've met are kept; the week, streak and calendar start again. */
+const RESTART = '2026-12-11';
 /** Kept across weeks: what a mayor has seen and done. */
 /** terms = weeks served, wins = nights re-elected, best = best nightly vote, nights = nights you played yourself. */
 export interface Career { terms: number; wins: number; best: number; weeks: string[]; nights: number }
@@ -23,11 +26,12 @@ export interface Save {
   afterDoneOn: string; // `${weekId}:${day}` of the last night After Hours was played (once a night)
   dayOn: string; // the date the current day started: a later date with the day unfinished means Randy covers the rest
   homeOn: string; // `${weekId}:${day}:${phase}` once you've left the night's review for the home screen
+  restart?: string; // the last everyone-back-to-Day-1 restart this save has had (see RESTART)
 }
 
 function fresh(): Save {
   const seed = Math.random().toString(36).slice(2) + Date.now().toString(36);
-  return { schema: SCHEMA, state: null, playerSeed: seed, muted: false, introSeen: '', tutorialDone: false, dayOffset: 0, scrapbook: [], career: { terms: 0, wins: 0, best: 0, weeks: [], nights: 0 }, deeds: [], onboarded: false, lastProfile: null, met: [], streak: { current: 0, best: 0 }, counted: '', weeksDone: 0, dayDoneOn: '', afterRounds: 0, afterDoneOn: '', dayOn: '', homeOn: '' };
+  return { schema: SCHEMA, state: null, playerSeed: seed, muted: false, introSeen: '', tutorialDone: false, dayOffset: 0, scrapbook: [], career: { terms: 0, wins: 0, best: 0, weeks: [], nights: 0 }, deeds: [], onboarded: false, lastProfile: null, met: [], streak: { current: 0, best: 0 }, counted: '', weeksDone: 0, dayDoneOn: '', afterRounds: 0, afterDoneOn: '', dayOn: '', homeOn: '', restart: RESTART };
 }
 
 /** Bring an older save up to the current schema. Unknown or broken saves start fresh. */
@@ -39,7 +43,12 @@ export function migrate(raw: unknown): Save {
   const f = fresh();
   // After Hours no longer has endings: its old disasters (trap:ah_*) leave the Scrapbook
   const scrapbook = (s.scrapbook ?? []).filter((k) => !k.startsWith('trap:ah_'));
-  return { ...f, ...s, scrapbook, career: { ...f.career, ...s.career }, streak: { ...f.streak, ...s.streak }, schema: SCHEMA };
+  const out: Save = { ...f, ...s, scrapbook, career: { ...f.career, ...s.career }, streak: { ...f.streak, ...s.streak }, schema: SCHEMA };
+  // everyone back to Day 1 (once per RESTART): a fresh week, keeping who you are and what you've collected
+  if (s.restart !== RESTART) {
+    Object.assign(out, { state: null, weeksDone: 0, dayOffset: 0, dayDoneOn: '', dayOn: '', homeOn: '', afterDoneOn: '', afterRounds: 0, introSeen: '', counted: '', streak: { current: 0, best: out.streak.best }, restart: RESTART });
+  }
+  return out;
 }
 
 export function loadSave(): Save {

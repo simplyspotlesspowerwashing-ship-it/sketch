@@ -70,10 +70,14 @@ describe('rabbit holes', () => {
     expect(swipe(start(), 'right').current).toBe('g2');
     expect(swipe(start(), 'left').current).toBe('g2n');
   });
-  it('the day\'s main story runs at least four cards deep, back to back', () => {
-    let s = start(); const story: string[] = [];
-    for (let i = 0; i < 5; i++) { story.push(findCard(pack, s.current!).story!); s = swipe(s, 'right'); }
-    expect(story.every((x) => x === 'goose')).toBe(true);
+  it('the day\'s main story runs at least four cards deep on Day 1, woven between other stories', () => {
+    for (const dir of ['right', 'left'] as const) {
+      let s = start(); const story: string[] = [];
+      for (let i = 0; i < 20 && s.phase === 'card'; i++) { story.push(findCard(pack, s.current!).story!); s = swipe(s, dir); }
+      expect(story.filter((x) => x === 'goose').length, dir).toBeGreaterThanOrEqual(4);
+      expect(story.slice(0, 2), dir).toEqual(['goose', 'goose']); // your first answer's consequence comes straight away
+      expect(story.slice(0, 6).filter((x) => x === 'goose').length, `${dir}: not all goose at the start`).toBeLessThanOrEqual(3);
+    }
   });
   it('a follow-up never appears unless a choice triggered it', () => {
     const follow = new Set(pack.cards.filter((c) => c.followUp).map((c) => c.id));
@@ -497,5 +501,17 @@ describe('old saves', () => {
   it('drop the retired After Hours disasters from the Scrapbook and keep everything else', () => {
     const sv = migrate({ schema: 1, playerSeed: 'x', scrapbook: ['trap:ah_bus', 'low:people/week1', 'trap:ah_cheese', 'rare:goose'] });
     expect(sv.scrapbook).toEqual(['low:people/week1', 'rare:goose']);
+  });
+});
+
+describe('everyone back to Day 1', () => {
+  it('an old save restarts on Day 1 of Week 1 once, keeping name, Scrapbook and met characters', () => {
+    const old = migrate({ schema: 1, playerSeed: 'p', state: { day: 4, weekId: 'week2#r0:x' }, weeksDone: 3, dayOffset: 2, dayDoneOn: '2026-12-01', scrapbook: ['rare:goose'], met: ['gerald'], onboarded: true, lastProfile: { mayor: 'Jo', folk: 'Bad Towners', base: 'people' }, streak: { current: 5, best: 9 } });
+    expect(old.state).toBeNull();
+    expect([old.weeksDone, old.dayOffset, old.dayDoneOn, old.streak.current, old.streak.best]).toEqual([0, 0, '', 0, 9]);
+    expect([old.scrapbook, old.met, old.onboarded, old.lastProfile?.mayor]).toEqual([['rare:goose'], ['gerald'], true, 'Jo']);
+    // the next load keeps the new game
+    const again = migrate({ ...old, state: { day: 2 } as unknown as State, weeksDone: 0 });
+    expect(again.state).not.toBeNull();
   });
 });
