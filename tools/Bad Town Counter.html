@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Bad Town Counter</title>
+<!-- Private visitor counter for badtowngame.com. Open this file in a browser (double-click). Not part of the game site.
+     Reads the anonymous Abacus counters the game writes (see trackVisit / trackStep in src/ui/platform.ts). -->
+<style>
+  body { font-family: system-ui, -apple-system, sans-serif; background: #FBF7EE; color: #29231F; margin: 24px auto; max-width: 980px; padding: 0 16px; }
+  h1 { margin: 0 0 4px; } h2 { margin: 18px 0 6px; font-size: 19px; } p.sub { margin: 0 0 12px; color: #6B6257; }
+  .bar { display: flex; gap: 10px; align-items: center; margin-bottom: 14px; flex-wrap: wrap; }
+  button, select { font: inherit; border: 2px solid #29231F; border-radius: 10px; background: #fff; padding: 6px 12px; cursor: pointer; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; }
+  .tile { background: #fff; border: 2px solid #29231F; border-radius: 12px; padding: 10px 12px; }
+  .tile b { display: block; font-size: 28px; } .tile small { color: #6B6257; }
+  .funnel { background: #fff; border: 2px solid #29231F; border-radius: 12px; padding: 10px 12px; display: grid; gap: 6px; }
+  .step { display: grid; grid-template-columns: 170px 1fr 92px; gap: 10px; align-items: center; font-size: 14px; }
+  .step i { display: block; height: 16px; border-radius: 99px; background: #3F8F5A; min-width: 2px; }
+  .step.drop b { color: #C23B3B; } .step span:last-child { text-align: right; color: #6B6257; }
+  table { border-collapse: collapse; width: 100%; background: #fff; font-size: 14px; border: 2px solid #29231F; }
+  th, td { border-bottom: 1px solid #E6DBC6; padding: 7px 9px; text-align: right; } th:first-child, td:first-child { text-align: left; }
+  th { font-size: 12px; color: #6B6257; background: #F2EBDD; } tr.zero td { color: #B5AA97; }
+  .note { font-size: 13px; color: #6B6257; margin-top: 14px; line-height: 1.5; }
+  #status { color: #6B6257; font-size: 13px; }
+  @media (max-width: 560px) { .step { grid-template-columns: 120px 1fr 70px; font-size: 12px; } }
+</style>
+</head>
+<body>
+<h1>Mayor of Bad Town: visitors</h1>
+<p class="sub">Live counts from badtowngame.com. Anonymous: no cookies, IDs or IP addresses. Dates are each player's own local date.</p>
+<div class="bar">
+  <label>Show <select id="days"><option selected>7</option><option>14</option><option>30</option><option>60</option><option>90</option></select> days</label>
+  <button id="go">Refresh</button> <span id="status"></span>
+</div>
+<div class="tiles" id="tiles"></div>
+
+<h2>Where new players drop off</h2>
+<p class="sub">New players in the period shown, step by step through their first visit, as a share of everyone who arrived. Since Dec 14 new players start straight on the first card (no intro). Bots usually stop at "Arrived".</p>
+<div id="funnel" class="funnel"></div>
+
+<h2>Day by day</h2>
+<table>
+  <thead><tr><th>Date</th><th>Visitors</th><th>New</th><th>Returning</th><th>Days finished</th><th>New who finished a day</th><th>Avg minutes</th><th>New who came back next day</th></tr></thead>
+  <tbody id="rows"></tbody>
+</table>
+<p class="note">
+  <b>Visitors</b>: people who opened the game that day (once per browser per day). <b>New</b>: their first visit ever.
+  <b>Days finished</b>: days played through to the night's vote (Randy's covered days don't count).
+  <b>New who finished a day</b>: share of that day's new visitors who finished a day on their first visit.
+  <b>Avg minutes</b>: minutes with the game on screen, per visitor. <b>New who came back next day</b>: share of that day's new visitors who opened it again the next day (blank until that day is over).
+  Players from before counting began count as visitors, not as new. Counters are on Abacus (namespace <code>badtowngame-com</code>); a day's counters are kept for about six months.
+</p>
+<script>
+const API = 'https://abacus.jasoncameron.dev/get/badtowngame-com/';
+const $ = (id) => document.getElementById(id);
+const pad = (n) => String(n).padStart(2, '0');
+const localKey = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const pct = (a, b) => (b > 0 ? `${Math.round((100 * a) / b)}%` : '–');
+let failed = 0;
+async function get(key) {
+  try { const r = await fetch(API + key, { cache: 'no-store' }); if (r.status === 404) return 0; if (!r.ok) throw new Error(r.status); return (await r.json()).value ?? 0; }
+  catch { failed++; return 0; }
+}
+async function pool(tasks, n = 12) { const out = new Array(tasks.length); let i = 0; await Promise.all(Array.from({ length: n }, async () => { while (i < tasks.length) { const k = i++; out[k] = await tasks[k](); } })); return out; }
+// o1 = arrived (a new player's first screen), c1/c5/c10 = cards answered, f = finished Day 1 on their first day
+const STEPS = [['o1', 'Arrived'], ['c1', 'Answered 1st card'], ['c5', 'Answered 5 cards'], ['c10', 'Answered 10 cards'], ['f', 'Finished Day 1']];
+async function load() {
+  failed = 0; $('status').textContent = 'Loading…';
+  const n = Number($('days').value), today = new Date();
+  const dates = Array.from({ length: n }, (_, i) => { const d = new Date(today); d.setDate(d.getDate() - i); return localKey(d); });
+  const kinds = ['v', 'n', 'd', 'f', 'r', 'm', 'o1', 'c1', 'c5', 'c10'];
+  const keys = dates.flatMap((d) => kinds.map((k) => `${k}-${d.replace(/-/g, '')}`)).concat(['v-all', 'n-all', 'd-all']);
+  const vals = await pool(keys.map((k) => () => get(k)));
+  const val = Object.fromEntries(keys.map((k, i) => [k, vals[i]]));
+  const rows = dates.map((d) => { const c = d.replace(/-/g, ''); const o = {}; for (const k of kinds) o[k] = val[`${k}-${c}`]; return { date: d, ...o }; });
+  const sum = (k) => rows.reduce((t, x) => t + (x[k] ?? 0), 0);
+  const closed = rows.filter((x) => x.date !== localKey(today));
+  const closedNew = closed.reduce((t, x) => t + x.n, 0), closedBack = closed.reduce((t, x) => t + x.r, 0);
+  $('tiles').innerHTML = [
+    [sum('v'), `visits in ${n} days`], [sum('n'), 'new visitors'], [pct(sum('f'), sum('n')), 'of new visitors finished a day'],
+    [pct(closedBack, closedNew), 'of new visitors came back the next day'], [sum('v') ? (sum('m') / sum('v')).toFixed(1) : '–', 'minutes per visitor per day'],
+    [sum('d'), 'days finished'], [val['v-all'], 'visits, all time'], [val['n-all'], 'visitors, all time'],
+  ].map(([b, s]) => `<div class="tile"><b>${b}</b><small>${s}</small></div>`).join('');
+  const base = sum('o1'); let prev = base;
+  $('funnel').innerHTML = base ? STEPS.map(([k, name]) => { const c = sum(k); const drop = prev - c; prev = c; return `<div class="step ${drop > base * 0.2 ? 'drop' : ''}"><b>${name}</b><i style="width:${Math.round((100 * c) / base)}%"></i><span>${c} · ${Math.round((100 * c) / base)}%</span></div>`; }).join('')
+    : '<p class="sub" style="margin:0">No new players in this period.</p>';
+  $('rows').innerHTML = rows.map((x) => `<tr class="${x.v ? '' : 'zero'}"><td>${x.date}</td><td>${x.v}</td><td>${x.n}</td><td>${Math.max(0, x.v - x.n)}</td><td>${x.d}</td><td>${pct(x.f, x.n)}</td><td>${x.v ? (x.m / x.v).toFixed(1) : '–'}</td><td>${x.date === localKey(today) ? '–' : pct(x.r, x.n)}</td></tr>`).join('');
+  $('status').textContent = failed ? `Couldn't reach the counter for ${failed} numbers (offline?). Showing what loaded.` : `Updated ${new Date().toLocaleTimeString()}`;
+}
+$('go').onclick = load; $('days').onchange = load; load();
+</script>
+</body>
+</html>

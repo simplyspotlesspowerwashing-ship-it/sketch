@@ -1271,3 +1271,7 @@ button.scorechip { font: inherit; font-size: 13px; cursor: pointer; color: var(-
 .choices.n1 { padding: 8px 0 2px; }
 .choices.n1 .edge-chip.next { box-shadow: 0 4px 0 var(--ink), 0 8px 18px rgba(41, 35, 31, .3); }
 .sheet > .btn.primary:last-child { box-shadow: 0 4px 0 var(--ink), 0 -10px 16px -6px var(--paper); }
+
+/* the one-line tip above a new player's first card */
+.first-tip { width: min(100%, 380px); margin: 4px auto 0; padding: 8px 12px; font-size: 14px; line-height: 1.35; background: #FFF4CF; border: 2px dashed var(--ink); border-radius: 12px; text-align: center; animation: popin .25s both; }
+.first-tip b { display: block; font-family: var(--serif); font-size: 16px; }

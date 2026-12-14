@@ -73,7 +73,8 @@ describe('rabbit holes', () => {
   it('the day\'s main story runs at least four cards deep on Day 1, woven between other stories', () => {
     for (const dir of ['right', 'left'] as const) {
       let s = start(); const story: string[] = [];
-      for (let i = 0; i < 20 && s.phase === 'card'; i++) { story.push(findCard(pack, s.current!).story!); s = swipe(s, dir); }
+      // answer the first card each way, then play sensibly (always 'yes' gets you thrown out before the day is done)
+      for (let i = 0; i < 20 && s.phase === 'card'; i++) { story.push(findCard(pack, s.current!).story!); s = swipe(s, i === 0 ? dir : steady(s)); }
       expect(story.filter((x) => x === 'goose').length, dir).toBeGreaterThanOrEqual(4);
       expect(story.slice(0, 2), dir).toEqual(['goose', 'goose']); // your first answer's consequence comes straight away
       expect(story.slice(0, 6).filter((x) => x === 'goose').length, `${dir}: not all goose at the start`).toBeLessThanOrEqual(3);

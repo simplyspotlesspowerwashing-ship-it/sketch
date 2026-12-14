@@ -10,7 +10,7 @@ import type { Crowd } from '../engine/score.ts';
 import { GROUPS, METERS } from '../engine/types.ts';
 import type { Card, Choice, Dir, GroupId, MeterId, Pack, Profile, State } from '../engine/types.ts';
 import { GROUP_COLOR, GROUP_NAME, Icon, LEADER, NAMES, ODDBALLS, SECRETS, Portrait, Town } from './art.tsx';
-import type { Mood, TownView } from './art.tsx';
+import type { Mood } from './art.tsx';
 import { skyNow } from './sky.ts';
 import { TownStroll } from './stroll.tsx';
 import { DAY_NAMES, calendar, daysBetween, fetchCrowd, loadSave, sendVote, setMuted, sfx, startTimeTracking, trackCards, trackDayDone, trackStep, trackVisit, writeSave } from './platform.ts';
@@ -626,67 +626,6 @@ function Setup({ onDone, initial, title, rename }: { onDone: (p: Profile) => voi
   );
 }
 
-// ---------- the opening: first visit only ----------
-const OPENING_TOWN: TownView = { day: 2, approval: { people: 50, business: 50, law: 50, press: 50 }, flags: {}, fresh: null };
-function Opening({ onDone }: { onDone: (p: Profile) => void }) {
-  const [i, setI] = useState(0);
-  const [mayor, setMayor] = useState(pickOne(MAYORS));
-  const [folk, setFolk] = useState(pickOne(FOLKS));
-  const [base, setBase] = useState<GroupId>('people');
-  const [oath, setOath] = useState(false);
-  const next = () => { setI(i + 1); sfx('paper'); };
-  useEffect(() => { trackStep(`o${i + 1}`); }, [i]); // drop-off: which intro screen a new player reached
-  const slides: preact.ComponentChildren[] = [
-    <div class="op-slide" key="0">
-      <div class="op-town"><Town s={OPENING_TOWN} scene="goose" /></div>
-      <h2 class="op-title">This is Bad Town.</h2>
-      <p>Population: 4,112 people, 61 geese and one raccoon who won't give the keys back.</p>
-      <p class="op-motto">Town motto: <i>“Well, We Tried.”</i></p>
-    </div>,
-    <div class="op-slide" key="1">
-      <div class="op-who bounce"><Portrait who="randy" size={150} mood="pleased" /></div>
-      <h2 class="op-title">Until last week, the mayor was Randy.</h2>
-      <p>Randy is a raccoon. He was mayor for eleven years. Nobody remembers voting for him. Last week he stepped down “to spend more time with his bins”.</p>
-      <p class="op-quote">“I'm not going anywhere, boss. I'm staying on as your deputy. To help. Mostly to help.” <b>— Deputy Randy</b></p>
-    </div>,
-    <div class="op-slide" key="2">
-      <div class="op-ballot"><span class="op-votes"><b>{mayor || 'You'}</b><i style={{ '--w': '100%' }} /><em>1 vote</em></span><span class="op-votes randy"><b>A traffic cone</b><i style={{ '--w': '0%' }} /><em>0 votes*</em></span></div>
-      <h2 class="op-title">So you ran. Against a traffic cone. You won by one vote.</h2>
-      <p>*The cone has not conceded. It never will. It's a cone.</p>
-    </div>,
-    <div class="op-slide" key="3">
-      <div class="op-cast">{GROUPS.map((g, k) => <span key={g} class="op-castmember" style={{ '--g': GROUP_COLOR[g], 'animation-delay': `${k * 120}ms` }}><Portrait who={LEADER[g]!} size={64} ring={GROUP_COLOR[g]} mood="neutral" /><b>{GROUP_NAME[g]}</b><small>{NAMES[LEADER[g]!]?.split(',')[0]}</small></span>)}<span class="op-castmember" style={{ '--g': '#B58D55', 'animation-delay': '480ms' }}><Portrait who="doug" size={64} ring="#B58D55" mood="annoyed" /><b>Treasury</b><small>Doug</small></span></div>
-      <h2 class="op-title">Five things can get you thrown out.</h2>
-      <p>The People, Business, the Law and the Press all want something from you. Every hour. Forever. And Doug wants the money back.</p>
-    </div>,
-    <div class="op-slide" key="4">
-      <div class="op-demo"><span class="op-card"><Portrait who="gerald" size={70} mood="annoyed" /><small>The geese would like a pond. In your office.</small></span><span class="op-hand">👆</span></div>
-      <h2 class="op-title">20 problems a day. Yes or no.</h2>
-      <p><b>Swipe right for yes, left for no.</b> A dot shows who cares. Not which way. That's the job.</p>
-      <p><b>Keep everyone calm.</b> Let a group hit the red line and they throw you out. Let them get too happy and they take over.</p>
-      <p><b>Every night is an election.</b> Every day, one answer is a disaster. Read the small print. Randy never does.</p>
-    </div>,
-    <div class="op-slide" key="5">
-      <h2 class="op-title">Sign here, please.</h2>
-      <NameFields mayor={mayor} setMayor={setMayor} folk={folk} setFolk={setFolk} />
-      <BasePick base={base} setBase={setBase} />
-      <label class="op-oath"><input type="checkbox" checked={oath} onChange={(e) => setOath((e.target as HTMLInputElement).checked)} /> I solemnly swear to do my best, or at least something.</label>
-    </div>,
-  ];
-  const last = i === slides.length - 1;
-  return (
-    <div class="scrim opening" role="dialog" aria-modal="true" aria-label="Welcome to Bad Town">
-      <div class="sheet op">
-        {slides[i]}
-        <div class="op-nav">
-          <span class="op-dots">{slides.map((_, k) => <i key={k} class={k === i ? 'on' : k < i ? 'done' : ''} />)}</span>
-          {last ? <button class="btn primary" disabled={!oath} onClick={() => { sfx('win'); trackStep('t'); onDone({ mayor, folk, base }); }}>{oath ? 'Take office' : 'Tick the oath first'}</button>
-            : <button class="btn primary" autoFocus onClick={() => { document.querySelector('.sheet.op')?.scrollTo(0, 0); next(); }}>{['Go on', 'Oh no', 'Right…', 'Got it', 'Let me at it'][i]}</button>}
-        </div>
-      </div>
-    </div>
-  );
-}
 
 // ---------- home: where you land when the day is done ----------
 function Home({ s, save, wait, onStart, onReview, onAfter, afterState, onBook }: { s: State; save: Save; wait: string | null; onStart: () => void; onReview: () => void; onAfter: (() => void) | null; afterState: string; onBook: () => void }) {
@@ -863,7 +802,7 @@ export function App() {
     const next = reduce(s, { type: 'swipe', dir }, pack);
     sendVote(pack.id, s.weekId.split('#')[1] ?? 'r0', card.id, dir);
     if (save.weeksDone === 0) trackCards(next.swipes.filter((w) => !next.daveDays.includes(w.day)).length); // drop-off: first cards
-    persist(next, (ODDBALLS.includes(card.who) || SECRETS.includes(card.who)) && !save.met.includes(card.who) ? { met: [...save.met, card.who] } : {});
+    persist(next, { ...((ODDBALLS.includes(card.who) || SECRETS.includes(card.who)) && !save.met.includes(card.who) ? { met: [...save.met, card.who] } : {}), ...(save.tutorialDone ? {} : { tutorialDone: true }) });
     if (card.who === 'gerald') sfx('honk');
     setReveal({ key: Date.now(), card, dir, before: s.meters, after: next.meters, pct: crowd[card.id]?.[dir], recalled: next.phase === 'recalled', goals: next.objectivesDone.filter((g) => !s.objectivesDone.includes(g)).map((g) => pack.objectives.find((o) => o.id === g)?.text ?? g) });
   };
@@ -934,6 +873,14 @@ export function App() {
   const choice = card && preview ? card.options[preview] ?? null : null;
   const dayName = DAY_NAMES[s.day - 1]!;
   const needSetup = !s.profile && s.phase === 'card' && !s.result;
+  /** No intro: a new player starts straight on the first card with a funny mayor name (renamable in the Scrapbook),
+   *  and a returning player keeps theirs. */
+  useEffect(() => {
+    if (!needSetup) return;
+    const profile: Profile = save.lastProfile ?? { mayor: pickOne(MAYORS), folk: pickOne(FOLKS), base: 'people' };
+    if (!save.onboarded) { trackStep('o1'); trackStep('t'); } // drop-off: arrived, and started playing
+    persist(reduce(s, { type: 'setup', profile }, pack), { onboarded: true, lastProfile: profile, introSeen: introKey });
+  }, [needSetup]);
 
   return (
     <div class="app">
@@ -957,6 +904,7 @@ export function App() {
           <Meters s={s} preview={choice} />
           {reveal && <ImpactReveal key={reveal.key} r={reveal} onDone={() => setReveal(null)} />}
           {secretIntro && !reveal && <SecretReveal who={card!.who} count={SECRETS.filter((w) => save.met.includes(w)).length + 1} onMeet={() => { setSecretShown(card!.who); sfx('paper'); }} />}
+          {card && !save.tutorialDone && !reveal && s.day === 1 && <p class="first-tip"><b>You beat a traffic cone by one vote.</b> Now run Bad Town. Swipe right for yes, left for no. Keep every group out of the red, or they throw you out tonight.</p>}
           {card && !secretIntro && !showIntro && !needSetup && !reveal && (card.ribbon ? <RibbonCard key={`${card.id}-${s.count}`} card={card} meet={meet} onResult={swipe} /> : card.sneak ? <SneakCard key={`${card.id}-${s.count}`} card={card} meet={meet} onResult={swipe} /> : <SwipeCard key={`${card.id}-${s.count}`} card={card} locked={!!overlay} meet={meet} onPreview={setPreview} onSwipe={swipe} defers={canDefer(s) ? s.defers : s.phase === 'card' && s.cardInDay >= TUNING.cardsPerDay - TUNING.defer.lastSlots ? null : 0} onDefer={() => { setPreview(null); persist(reduce(s, { type: 'defer' }, pack)); sfx('paper'); }} />)}
           {s.phase === 'card' && <div class="progress" aria-label={`Card ${s.cardInDay + 1} of ${TUNING.cardsPerDay} today`}>{Array.from({ length: TUNING.cardsPerDay }, (_, i) => <i key={i} class={i < s.cardInDay ? 'done' : i === s.cardInDay ? 'now' : ''} />)}</div>}
           {s.phase === 'recalled' && !reveal && (
@@ -985,8 +933,6 @@ export function App() {
           <button class="btn primary" autoFocus onClick={() => persist(s, { introSeen: introKey })}>To work</button>
         </Sheet>
       )}
-      {needSetup && (save.onboarded ? <Setup title={`A new term, ${save.lastProfile?.mayor ?? 'Mayor'}. Same again?`} initial={save.lastProfile} onDone={(profile) => { persist(reduce(s, { type: 'setup', profile }, pack), { lastProfile: profile }); sfx('win'); }} />
-        : <Opening onDone={(profile) => { persist(reduce(s, { type: 'setup', profile }, pack), { onboarded: true, lastProfile: profile, introSeen: introKey }); }} />)}
       {overlay === 'names' && s.profile && <Setup title="Rename things" rename initial={s.profile} onDone={(p) => { persist(reduce(s, { type: 'rename', mayor: p.mayor, folk: p.folk }, pack), { lastProfile: { ...p, base: s.profile!.base } }); setOverlay(null); }} />}
 
       {overlay === 'goals' && <Sheet label="This week's goals" onClose={() => setOverlay(null)}><Goals s={s} /><button class="btn primary" onClick={() => setOverlay(null)}>Back to work</button></Sheet>}
