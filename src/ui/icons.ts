@@ -16,6 +16,8 @@ export const ICON = {
   help: L('<path d="M8.500 9a3.500 3.500 0 1 1 5 3.200c-1 .5-1.500 1.200-1.500 2.300"/><path d="M12 18.500v.1"/>'),
   home: L('<path d="M4 11 12 4l8 7v9h-5v-5H9v5H4z"/>'),
   cam: L('<path d="M4 12a8 8 0 1 0 2.500-5.800"/><path d="M4 4v4.500h4.500"/>'),
+  flat: L('<path d="M4 4h16v16H4zM4 12h16M12 4v16"/><path d="M12 4h8v8h-8zM4 12h8v8H4z" fill="currentColor"/>'),
+  town: L('<path d="m12 3 8.500 4.700v8.600L12 21l-8.500-4.700V7.700z"/><path d="m3.500 7.700 8.500 4.600 8.500-4.600M12 12.300V21"/>'),
   book: L('<path d="M5 5h14M5 10h14M5 15h14M5 20h9"/>'),
   close: L('<path d="m6 6 12 12M18 6 6 18"/>'),
 };

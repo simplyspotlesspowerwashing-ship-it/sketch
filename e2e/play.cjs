@@ -1,4 +1,5 @@
 // Plays the game through the real page with real pointer events, the way a person would.
+// VIEW=2d plays on the plain board.
 // node e2e/play.cjs <outDir> [turns=6] [width=1440] [height=860] [persona=0] [quality=low] [every=1] [url]
 const { chromium } = require('playwright');
 const [out, turns = 6, W = 1440, H = 860, persona = 0, q = 'low', every = 1, url = 'http://localhost:5173/'] = process.argv.slice(2);
@@ -10,9 +11,9 @@ const [out, turns = 6, W = 1440, H = 860, persona = 0, q = 'low', every = 1, url
   p.on('pageerror', (e) => { errors++; console.log('PAGE ERROR', e.message, (e.stack || '').slice(0, 300)); });
   p.on('console', (m) => { if (m.type() === 'error') { errors++; console.log('console', m.text().slice(0, 300)); } });
   // Software WebGL is slow, so frames are only drawn when a picture is wanted; everything else runs for real.
-  const shot = async (n) => { await p.evaluate(() => new Promise((r) => { window.__draw = 2; __sky(); game.stage.world.canvas.style.opacity = ''; requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(r))); })); await p.screenshot({ path: `${out}/${n}.png` }); await p.evaluate(() => { game.stage.world.canvas.style.opacity = '0'; }); };
-  await p.goto(`${url}?q=${q}#test`); await p.waitForFunction(() => window.game && document.body.classList.contains('ready'), null, { timeout: 40000 });
-  await p.evaluate((sp) => { const w = game.stage.world, r = w.render.bind(w); w.render = (dt) => { if (window.__draw > 0) { window.__draw--; r(dt); } }; game.stage.speed = sp; const st = w.setTime.bind(w); w.setTime = (t) => { w.time = t; }; window.__sky = () => st(w.time, true); w.canvas.style.opacity = '0'; }, +(process.env.SPEED ?? 3));
+  const shot = async (n) => { await p.evaluate(() => new Promise((r) => { window.__draw = 2; __sky(); game.stage.world.canvas.style.opacity = ''; requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(r))); })); await p.screenshot({ path: `${out}/${n}.png` }); await p.evaluate(() => { if (!game.stage.flat) game.stage.world.canvas.style.opacity = '0'; }); };
+  await p.goto(`${url}?q=${q}${process.env.VIEW ? `&view=${process.env.VIEW}` : ''}#test`); await p.waitForFunction(() => window.game && document.body.classList.contains('ready'), null, { timeout: 40000 });
+  await p.evaluate((sp) => { const w = game.stage.world, r = w.render?.bind(w) ?? (() => {}); w.setTime ??= () => {}; w.render = (dt) => { if (window.__draw > 0) { window.__draw--; r(dt); } }; game.stage.speed = sp; const st = w.setTime.bind(w); w.setTime = (t) => { w.time = t; }; window.__sky = () => st(w.time, true); if (!game.stage.flat) w.canvas.style.opacity = '0'; }, +(process.env.SPEED ?? 3));
   await p.waitForTimeout(100); await shot('00-title');
   await p.click(`.rival[data-v="${persona}"]`); await p.waitForSelector('.sheet'); await shot('01-help'); await p.click('.sheet .btn.go'); await p.waitForTimeout(1500);
   const click = async (s) => { const [x, y] = await p.evaluate((s) => { return window.game.stage.screenOf(s); }, s); if (touch) await p.touchscreen.tap(x, y); else await p.mouse.click(x, y); };

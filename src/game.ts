@@ -1,8 +1,6 @@
 /** Turns clicks into rules calls and rules results into animation. The rules live in engine/, the picture in scene/. */
-import { Stage, padX, worldX, worldZ } from './scene/stage.ts';
-import { detail } from './scene/noise.ts';
-import type { Mark } from './scene/stage.ts';
-import type { Quality } from './scene/world.ts';
+import { Flat, levelIcon } from './flat/board.ts';
+import type { Mark, Quality, View } from './view.ts';
 import { DISTRICTS, SETS, SQUARES, DAY, TOP, QUIET_LIMIT, START_CASH, N, PIECE_NAME, PIECE_WORTH, LEVEL_NAME, PAWN, KNIGHT, BISHOP, ROOK, QUEEN, KING, districtOf, isLot, isChance, priceOf, buildCost, baseRent, lotValue, squareName } from './engine/board.ts';
 import type { Side } from './engine/board.ts';
 import {
@@ -21,27 +19,55 @@ const $ = (n: number) => '$' + n.toLocaleString('en-US');
 /** Sets light enough to need dark lettering on their deed. */
 const pale = (id: number) => (id === 9 || id === 11 ? 'pale' : '');
 const store = { get<T>(k: string, d: T): T { try { return JSON.parse(localStorage.getItem('rr.' + k) ?? 'null') ?? d; } catch { return d; } }, set(k: string, v: unknown) { try { localStorage.setItem('rr.' + k, JSON.stringify(v)); } catch { /* private window */ } } };
-interface Tag { el: HTMLElement; x: number; y: number; z: number ; w?: number }
+interface Tag { el: HTMLElement; s: number; k: number; float: boolean; w?: number }
+type Look = '3d' | '2d';
+const forced = new URLSearchParams(location.search).get('q') as Quality | null, asked = new URLSearchParams(location.search).get('view') as Look | null;
 
 export class Game {
-  stage: Stage; ui = document.querySelector<HTMLElement>('#ui')!; tagBox = document.querySelector<HTMLElement>('#tags')!;
+  stage: View; private views: Partial<Record<Look, View>> = {}; private switching = false; ui = document.querySelector<HTMLElement>('#ui')!; tagBox = document.querySelector<HTMLElement>('#tags')!;
   state: State | null = null; mode: 'ai' | 'duo' = 'ai'; persona: Persona = PERSONAS[0]; busy = false; screen: 'title' | 'play' | 'over' = 'title';
   sel = -1; focus = -1; hoverSq = -1; inspect = -1; private history: ReturnType<typeof toJSON>[] = []; private log: string[] = []; private lastMove: Move | null = null; private tags: Tag[] = []; private sheet: string | null = null; private run = 0; private ledger = false; private shown = [0, 0]; private stats = { rent: [0, 0], taken: [0, 0] };
   private worker: Worker | null = null; private waiting = new Map<number, (t: Turn) => void>(); private ask = 0;
-  opts = store.get('opts', { quality: 'auto' as Quality | 'auto', sfx: true, music: true, hints: true }); private auto: Quality;
+  opts = store.get('opts', { quality: 'auto' as Quality | 'auto', sfx: true, music: true, hints: true, view: '3d' as Look }); private auto: Quality;
 
   constructor() {
     const phone = Math.min(innerWidth, innerHeight) < 600 || /Android|iPhone|iPad/.test(navigator.userAgent);
     this.auto = store.get('auto', phone ? 'medium' : 'high') as Quality;
-    const forced = new URLSearchParams(location.search).get('q') as Quality | null;
-    const first = forced ?? (this.opts.quality === 'auto' ? this.auto : this.opts.quality); detail.k = { high: 1, medium: 0.6, low: 0.35 }[first];
-    this.stage = new Stage(document.querySelector('#view')!, first);
-    this.stage.onFrame = () => this.placeTags();
-    this.stage.onSlow = () => { if (forced || this.opts.quality !== 'auto' || this.auto === 'low') return; this.auto = this.auto === 'high' ? 'medium' : 'low'; store.set('auto', this.auto); this.stage.world.setQuality(this.auto); };
+    this.stage = this.views['2d'] = new Flat();
     setSfx(this.opts.sfx); setMusic(this.opts.music);
     try { this.worker = new Worker(new URL('./engine/ai.worker.ts', import.meta.url), { type: 'module' }); this.worker.onmessage = (e) => { this.waiting.get(e.data.id)?.(e.data.turn); this.waiting.delete(e.data.id); }; this.worker.onerror = () => { this.worker = null; for (const [, f] of this.waiting) f(chooseTurn(this.state!, this.persona)); this.waiting.clear(); }; } catch { this.worker = null; }
-    this.bind(); this.title();
+    this.bind(); this.bindBoard(this.stage.world.canvas);
+  }
+  /** Starts with the chosen board. If the town can't be drawn on this machine, the plain board takes over. */
+  static async open() {
+    const g = new Game(), want = asked ?? g.opts.view; let failed = false;
+    if (want === '2d') g.adopt(g.stage); else try { g.adopt(await g.town()); } catch (e) { console.warn(e); failed = true; g.adopt(g.stage); }
+    if (failed) g.toast('This browser can’t draw the 3D town, so here is the 2D board.', 5);
     void document.fonts.ready.then(() => setTimeout(() => document.body.classList.add('ready'), 250));
+    return g;
+  }
+  /** The 3D scene is only downloaded and built the first time it is wanted. */
+  private async town(): Promise<View> {
+    if (this.views['3d']) return this.views['3d'];
+    const [{ Stage }, { detail }] = await Promise.all([import('./scene/stage.ts'), import('./scene/noise.ts')]), first = forced ?? (this.opts.quality === 'auto' ? this.auto : this.opts.quality); detail.k = { high: 1, medium: 0.6, low: 0.35 }[first];
+    const v = new Stage(document.querySelector('#view')!, first); this.bindBoard(v.world.canvas);
+    v.onSlow = () => { if (forced || this.opts.quality !== 'auto' || this.auto === 'low') return; this.auto = this.auto === 'high' ? 'medium' : 'low'; store.set('auto', this.auto); v.world.setQuality(this.auto); };
+    return (this.views['3d'] = v);
+  }
+  /** Puts a board on screen in place of the other. The game itself, even a rival's turn in progress, carries on. */
+  private adopt(v: View) {
+    const old = this.stage; if (old !== v) { v.speed = old.speed; old.show(false); } this.stage = v; v.onFrame = () => this.placeTags(); document.body.classList.toggle('flat', v.flat); v.show(true);
+    for (const t of this.tags) t.el.remove(); this.tags = []; this.hoverSq = -1;
+    if (this.screen === 'title' || !this.state) { this.title(); return; }
+    v.orbit = false; v.world.setSoft(false); v.sync(this.state); this.clock(true); this.resetView(); this.draw();
+  }
+  async setView(look: Look) {
+    if (this.switching || this.stage.flat === (look === '2d')) return; this.switching = true;
+    try {
+      if (look === '3d' && !this.views['3d']) { this.toast('Building the town…', 20); await new Promise((r) => setTimeout(r, 60)); }
+      const v = look === '2d' ? this.views['2d']! : await this.town(); this.ui.querySelector('.toast')?.remove(); this.adopt(v); this.opts.view = look; store.set('opts', this.opts); this.draw();
+    } catch (e) { console.warn(e); this.toast('This browser can’t draw the 3D town.', 4); }
+    this.switching = false;
   }
   private say(s: string) { document.querySelector('#live')!.textContent = s; }
   private name(s: Side) { return this.mode === 'duo' ? ['Coral', 'Blue'][s] : s ? this.persona.name : 'You'; }
@@ -69,9 +95,10 @@ export class Game {
   }
   private clock(now = false) { 
     const s = this.state!, day = Math.floor((s.round - 1) / DAY), t = ((s.round - 1) % DAY + s.turn * 0.5) / (DAY - 0.5), dawn = !now && day > this.day; this.day = day;
+    const note = `Day ${day + 1}. Chance cards now count ${['', '', 'double', 'triple'][day + 1] ?? `${day + 1} times`}.`; if (dawn && this.stage.flat) { this.toast(note, 3.4); return; }
     if (!dawn) { this.stage.setTime(t, now); return; }
     // The night passes behind a short fade, so the sun never runs backwards.
-    const run = this.run, b = document.body.classList; b.add('night'); this.toast(`Day ${day + 1}. Chance cards now count ${['', '', 'double', 'triple'][day + 1] ?? `${day + 1} times`}.`, 3.4); setTimeout(() => { if (run === this.run) this.stage.setTime(t, true); b.remove('night'); }, 650);
+    const run = this.run, b = document.body.classList; b.add('night'); this.toast(note, 3.4); setTimeout(() => { if (run === this.run) this.stage.setTime(t, true); b.remove('night'); }, 650);
   }
   private day = 0;
   /** Frames the whole board. With `keep`, only the zoom limits are refreshed and the player's own view is left alone. */
@@ -90,7 +117,7 @@ export class Game {
     if ((g.mode === 'duo' || PERSONAS.some((p) => p.id === g.persona)) && fits(g.state) && Array.isArray(g.history) && g.history.every(fits) && Array.isArray(g.log) && g.stats?.rent?.length === 2 && g.stats?.taken?.length === 2) return g;
     store.set('save5', null); return null;
   }
-  save() { const s = this.state; if (!s || s.result) store.set('save5', null); else store.set('save5', { mode: this.mode, persona: this.persona.id, state: toJSON(s), log: this.log.slice(0, 4), history: this.history.slice(-8), stats: this.stats }); }
+  save() { const s = this.state; if (!s || s.result) store.set('save5', null); else store.set('save5', { mode: this.mode, persona: this.persona.id, state: toJSON(s), log: this.log.slice(0, 40), history: this.history.slice(-8), stats: this.stats }); }
 
   // ------------------------------------------------------------ turns
   private begin() {
@@ -136,7 +163,7 @@ export class Game {
     el.innerHTML = `<div class="flip"><div class="back"><i>?</i></div><article class="${good ? 'good' : 'bad'}"><header>Chance${times > 1 ? `<span>×${times}</span>` : ''}</header><h3>${card.title}</h3><p>${cardText(card, times)}</p><strong class="num">${money[0] ? `${money[0] > 0 ? '+' : '−'}${$(Math.abs(money[0]))}` : at >= 0 ? squareName(at) : card.do.kind === 'gift' || card.do.kind === 'storm' ? '' : '$0'}</strong><footer>${none || (both ? `${this.name(other(me))} ${this.name(other(me)) === 'You' ? 'pay' : 'pays'} ${$(-money[1])}` : this.human(me) && this.mode === 'ai' ? '&nbsp;' : `Drawn by ${this.name(me)}`)}</footer></article></div>`;
     document.body.append(el); this.stage.chanceAt(s.landed); play('card'); this.say(`Chance. ${card.title}. ${cardText(card, times)}`);
     if (this.human(me)) { this.save(); await this.stage.wait(0.8); if (run === this.run) { this.busy = false; this.draw(); } return; }
-    await this.stage.wait(2.9); if (run === this.run) await this.takeCard();
+    await this.stage.wait(this.stage.flat ? 4 : 2.9); if (run === this.run) await this.takeCard();
   }
   private dropCard() { document.querySelectorAll('.chance').forEach((e) => { if (e.classList.contains('out')) return; e.classList.add('out'); setTimeout(() => e.remove(), 260); }); }
   /** Does what the card says. */
@@ -162,7 +189,7 @@ export class Game {
     if (run !== this.run) return;
     if (r.prize) { this.float(m.to, `+${$(r.prize)}`); play('coin'); this.draw(); if (r.rent) await this.stage.wait(0.7); if (run !== this.run) return; }
     if (r.rent) {
-      this.card(`<div class="due p${before}"><header>Rent due</header><p><b>${this.name(me)}</b> landed on <b>${this.mine(before as Side)}</b> ${s.level[m.to] ? LEVEL_NAME[s.level[m.to]].toLowerCase() : 'land'}, ${squareName(m.to)}</p><strong class="num">${$(r.rent)}</strong><p class="to">${s.debt ? `${$(r.rent - s.debt)} paid, ${$(s.debt)} still owed` : `paid to ${this.name(before as Side) === 'You' ? 'you' : this.name(before as Side)}`}</p></div>`, 2.1);
+      this.card(`<div class="due p${before}"><header>Rent due</header><p><b>${this.name(me)}</b> landed on <b>${this.mine(before as Side)}</b> ${s.level[m.to] ? LEVEL_NAME[s.level[m.to]].toLowerCase() : 'land'}, ${squareName(m.to)}</p><strong class="num">${$(r.rent)}</strong><p class="to">${s.debt ? `${$(r.rent - s.debt)} paid, ${$(s.debt)} still owed` : `paid to ${this.name(before as Side) === 'You' ? 'you' : this.name(before as Side)}`}</p></div>`, 2.1, `${this.name(me)} ${s.debt ? `${this.name(me) === 'You' ? 'owe' : 'owes'} ${this.name(before as Side) === 'You' ? 'you' : this.name(before as Side)}` : `paid ${this.name(before as Side) === 'You' ? 'you' : this.name(before as Side)}`} ${$(r.rent)} rent for landing on ${squareName(m.to)}.`);
       this.say(`${this.name(me)} ${s.debt ? 'can’t cover' : 'paid'} ${$(r.rent)} rent`); const paid = r.rent - s.debt; if (paid) { this.stage.pay(m.to, before, 4 + paid / 30); this.float(m.to, `−${$(paid)}`, true); } play(paid ? 'pay' : 'no'); this.draw(); await this.stage.wait(this.human(me) ? 1 : 1.5);
     }
   }
@@ -170,7 +197,8 @@ export class Game {
   private a(level: number) { return ['', 'a cottage', 'townhouses', 'a mansion', 'a castle'][level]; }
   private mine(s: Side) { return this.name(s) === 'You' ? 'your' : `${this.name(s)}’s`; }
   /** A card over the board for the moments that matter: a sale, or rent changing hands. */
-  private card(html: string, seconds: number) {
+  private card(html: string, seconds: number, plain: string) {
+    if (this.stage.flat) { this.toast(plain, seconds + 0.5); return; }
     document.querySelector('.moment')?.remove(); const el = document.createElement('div'); el.className = 'moment'; el.innerHTML = html; el.style.setProperty('--life', `${seconds}s`); document.body.append(el); setTimeout(() => el.remove(), seconds * 1000);
   }
   /** Gives something up to pay a debt. */
@@ -195,7 +223,7 @@ export class Game {
     play((d.kind === 'build' ? (levelTo === TOP ? 'landmark' : 'build') : 'buy') as Sound); this.draw(); this.stage.syncLots(s);
     if (d.kind === 'build') { this.stage.built(d.at); await this.stage.wait(1.3); }
     else {
-      this.card(`<div class="sold p${me}"><header class="${pale(lot.id)}" style="background:${lot.color}"><h3>${lot.name}</h3><span>${squareName(d.at)}</span></header><dl><dt>Rent to land here</dt><dd>${$(rentFor(s, d.at, other(me)))}</dd><dt>Squares of this colour</dt><dd>${lotsHeld(s, lot.id, me)} of ${lot.lots.length}</dd></dl><i>Sold</i><footer>${this.name(me) === 'You' ? 'Yours' : `${this.name(me)}’s`} to keep, unless a debt forces a sale</footer></div>`, 2);
+      this.card(`<div class="sold p${me}"><header class="${pale(lot.id)}" style="background:${lot.color}"><h3>${lot.name}</h3><span>${squareName(d.at)}</span></header><dl><dt>Rent to land here</dt><dd>${$(rentFor(s, d.at, other(me)))}</dd><dt>Squares of this colour</dt><dd>${lotsHeld(s, lot.id, me)} of ${lot.lots.length}</dd></dl><i>Sold</i><footer>${this.name(me) === 'You' ? 'Yours' : `${this.name(me)}’s`} to keep, unless a debt forces a sale</footer></div>`, 2, `${this.name(me)} bought ${squareName(d.at)}, ${lot.name}. ${lotsHeld(s, lot.id, me)} of ${lot.lots.length} of this colour.`);
       void this.stage.claimed(d.at, me); await this.stage.wait(this.human(me) ? 1.05 : 1.35);
     }
     if (run !== this.run) return;
@@ -226,10 +254,11 @@ export class Game {
   }
 
   // ------------------------------------------------------------ input
-  private bind() {
-    const c = this.stage.world.canvas, pts = new Map<number, { x: number; y: number }>(); let moved = 0, downSq = -1, pinch = 0, dragPiece = false, sliding = false, multi = false, mid = { x: 0, y: 0 };
+  /** Turns the view, slides it, zooms it. The flat board stays put. */
+  private zoom = (f: number, x: number, y: number) => { if (this.screen !== 'play') return; this.moved = true; this.stage.world.zoom(f, x, y); };
+  private bindBoard(c: HTMLElement) {
+    const zoom = this.zoom, pts = new Map<number, { x: number; y: number }>(); let moved = 0, downSq = -1, pinch = 0, dragPiece = false, sliding = false, multi = false, mid = { x: 0, y: 0 };
     const slide = (dx: number, dy: number) => { const g = this.stage.world.goal, k = (2 * g.dist * Math.tan((this.stage.world.camera.fov * Math.PI) / 360)) / innerHeight, c = Math.cos(g.yaw), s = Math.sin(g.yaw), f = dy / Math.max(0.4, Math.sin(g.pitch)); g.x -= (dx * c + f * s) * k; g.z -= (f * c - dx * s) * k; this.moved = true; this.stage.world.settle(); };
-    const zoom = (f: number, x: number, y: number) => { if (this.screen !== 'play') return; this.moved = true; this.stage.world.zoom(f, x, y); };
     c.addEventListener('contextmenu', (e) => e.preventDefault());
     const at = (e: PointerEvent) => this.stage.pick(e.clientX, e.clientY, this.sel >= 0 ? (s) => this.targets().some((t) => t.to === s) : undefined);
     c.addEventListener('pointerdown', (e) => { unlockAudio(); c.setPointerCapture(e.pointerId); pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); sliding = e.button > 0 || e.shiftKey; if (pts.size === 1) multi = false; if (sliding) { moved = 99; dragPiece = false; } else if (pts.size === 1) { moved = 0; downSq = this.stage.pick(e.clientX, e.clientY); dragPiece = this.canPick(downSq); } else { moved = 99; multi = true; if (dragPiece) { dragPiece = false; this.stage.setLift(this.sel); } } pinch = 0; });
@@ -242,20 +271,23 @@ export class Game {
       // After a pinch the finger still down does nothing, so the board doesn't lurch as the hand lifts.
       if (multi) return;
       if (sliding) { if (this.screen !== 'title') slide(dx, dy); return; }
-      if (dragPiece) { if (moved > 10) { if (this.sel !== downSq) this.choose(downSq); this.over(at(e)); c.style.cursor = 'grabbing'; } return; }
+      if (dragPiece) { if (moved > 10) { if (this.sel !== downSq) this.choose(downSq); this.stage.drag(e.clientX, e.clientY); this.over(at(e)); c.style.cursor = 'grabbing'; } return; }
       if (moved > 8 && this.screen !== 'title') { this.moved = true; g.yaw -= dx * 0.0055; g.pitch = Math.min(1.45, Math.max(0.25, g.pitch + dy * 0.0045)); }
     });
     const up = (e: PointerEvent) => {
       if (!pts.delete(e.pointerId)) return; c.style.cursor = '';
-      pinch = 0; if (e.type === 'pointercancel' || multi) return;
+      pinch = 0; if (e.type === 'pointercancel' || multi) { if (dragPiece) this.stage.setLift(this.sel); return; }
       const s = at(e);
-      if (moved < 10) this.click(s); else if (dragPiece && this.sel >= 0 && s !== downSq) this.click(s, true);
+      if (moved < 10) this.click(s); else if (dragPiece && this.sel >= 0 && s !== downSq) this.click(s, true); else if (dragPiece) this.stage.setLift(this.sel);
     };
     c.addEventListener('pointerup', up); c.addEventListener('pointercancel', up);
     c.addEventListener('pointerleave', () => this.over(-1));
+  }
+  private bind() {
+    const zoom = this.zoom;
     // One handler for the whole page: over a panel the wheel still zooms the board, and a trackpad pinch never zooms the page itself.
     addEventListener('wheel', (e) => {
-      if ((e.target as HTMLElement).closest?.('.sheet, .title') && !e.ctrlKey) return; e.preventDefault(); if (this.sheet) return;
+      if ((e.target as HTMLElement).closest?.('.sheet, .title, .side') && !e.ctrlKey) return; e.preventDefault(); if (this.sheet) return;
       const d = e.deltaY * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 400 : 1); zoom(Math.exp(e.ctrlKey ? Math.max(-25, Math.min(25, d)) * 0.011 : Math.max(-140, Math.min(140, d)) * 0.0017), e.clientX, e.clientY);
     }, { passive: false });
     // Safari reports trackpad pinches as gestures.
@@ -297,10 +329,10 @@ export class Game {
       const t = this.targets().find((q) => q.to === s);
       if (t && !t.blocked) {
         // One slip shouldn't end the game: a move that can't be paid for has to be made twice.
-        if (t.toll === 'ruin' && this.dare !== s) { this.dare = s; play('no'); this.toast(`The rent there is ${$(t.rent)}. Even selling everything you couldn’t pay it, and you’d be bankrupt. Tap again to go anyway.`, 5); return; }
+        if (t.toll === 'ruin' && this.dare !== s) { this.dare = s; this.stage.setLift(this.sel); play('no'); this.toast(`The rent there is ${$(t.rent)}. Even selling everything you couldn’t pay it, and you’d be bankrupt. Tap again to go anyway.`, 5); return; }
         this.dare = -1; void this.playerMove({ from: this.sel, to: s }); return;
       }
-      if (t) { play('no'); this.toast(inCheck(st, st.turn) ? 'That leaves your king in check.' : 'That would expose your king.'); return; }
+      if (t) { play('no'); this.stage.setLift(this.sel); this.toast(inCheck(st, st.turn) ? 'That leaves your king in check.' : 'That would expose your king.'); return; }
       this.dare = -1;
       if (this.canPick(s) && s !== this.sel) { this.choose(s); return; }
       if (drag) { this.stage.setLift(this.sel); return; }
@@ -361,20 +393,20 @@ export class Game {
     else if (a === 'sheet') { this.sheet = v || null; this.draw(); } else if (a === 'undo') this.undo(); else if (a === 'cam') this.resetView();
     else if (a === 'ledger') { this.ledger = !this.ledger; this.draw(); }
     else if (a === 'confirm') this.confirm(); else if (a === 'end' && !this.busy) void this.endTurn();
-    else if (a === 'opt') { const [k, x] = v.split('='); const o = this.opts as Record<string, unknown>; o[k] = x === 'true' ? true : x === 'false' ? false : x; store.set('opts', o); if (k === 'sfx') setSfx(this.opts.sfx); if (k === 'music') setMusic(this.opts.music); if (k === 'quality') this.stage.world.setQuality(this.opts.quality === 'auto' ? this.auto : this.opts.quality); this.draw(); }
+    else if (a === 'opt') { const [k, x] = v.split('='); const o = this.opts as Record<string, unknown>; if (k !== 'view') o[k] = x === 'true' ? true : x === 'false' ? false : x; store.set('opts', o); if (k === 'sfx') setSfx(this.opts.sfx); if (k === 'music') setMusic(this.opts.music); if (k === 'view') { void this.setView(x as Look); return; } if (k === 'quality') this.stage.world.setQuality(this.opts.quality === 'auto' ? this.auto : this.opts.quality); this.draw(); }
   }
 
   // ------------------------------------------------------------ board markers
   private clearTags() { for (const t of this.tags) if (!t.el.classList.contains('float')) t.el.remove(); this.tags = this.tags.filter((t) => t.el.classList.contains('float')); }
-  private tag(s: number, text: string, cls: string, h = 0.05) { const el = document.createElement('div'); el.className = 'tag ' + cls; el.textContent = text; this.tagBox.append(el); this.tags.push({ el, x: padX(s), y: h, z: worldZ(s) + 0.25 }); }
-  private float(s: number, text: string, neg = false) { const el = document.createElement('div'); el.className = 'tag float' + (neg ? ' neg' : ''); el.textContent = text; this.tagBox.append(el); const t: Tag = { el, x: worldX(s), y: 0.9, z: worldZ(s) }; this.tags.push(t); void this.stage.tween(1.5, (k) => { t.y = 0.9 + k * 0.7; el.style.opacity = String(Math.min(1, (1 - k) * 2.5)); }).then(() => { el.remove(); this.tags = this.tags.filter((q) => q !== t); }); }
+  private tag(s: number, text: string, cls: string) { const el = document.createElement('div'); el.className = 'tag ' + cls; el.textContent = text; this.tagBox.append(el); this.tags.push({ el, s, k: 0, float: false }); }
+  private float(s: number, text: string, neg = false) { const el = document.createElement('div'); el.className = 'tag float' + (neg ? ' neg' : ''); el.textContent = text; this.tagBox.append(el); const t: Tag = { el, s, k: 0, float: true }; this.tags.push(t); void this.stage.tween(1.5, (k) => { t.k = k; el.style.opacity = String(Math.min(1, (1 - k) * 2.5)); }).then(() => { el.remove(); this.tags = this.tags.filter((q) => q !== t); }); }
   private placeTags() {
     if (this.screen === 'title') this.aimTitle();
     const put: [number, number, number][] = [];
     for (const t of this.tags) {
-      const [px, py] = this.stage.project(t.x, t.y, t.z), half = (t.w ??= t.el.offsetWidth) / 2 + 14, x = Math.max(half, Math.min(innerWidth - half, px)); let y = py;
+      const [px, py] = t.float ? this.stage.floatAt(t.s, t.k) : this.stage.labelAt(t.s), half = (t.w ??= t.el.offsetWidth) / 2 + (this.stage.flat ? 2 : 14), x = Math.max(half, Math.min(innerWidth - half, px)); let y = py;
       // Neighbouring tags step down instead of covering each other.
-      if (!t.el.classList.contains('float')) { for (const [a, b, w] of put) if (Math.abs(a - x) < w + half - 25 && Math.abs(b - y) < 21) y = b + 21; put.push([x, y, half]); }
+      if (!t.float && !this.stage.flat) { for (const [a, b, w] of put) if (Math.abs(a - x) < w + half - 25 && Math.abs(b - y) < 21) y = b + 21; put.push([x, y, half]); }
       t.el.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-50%)`;
     }
   }
@@ -388,7 +420,7 @@ export class Game {
       // Every square the piece may go to looks the same. Judging which is good, or dangerous, is the player's job.
       for (const t of this.targets()) {
         if (this.opts.hints && !t.blocked) m.set(t.to, 'go');
-        if (t.rent && !t.blocked) this.tag(t.to, `${$(t.rent)} rent`, 'rent');
+        if (t.rent && !t.blocked) this.tag(t.to, this.stage.flat ? $(t.rent) : `${$(t.rent)} rent`, 'rent');
       }
     }
     if (!this.busy && s.phase === 'deal') for (const d of this.deals()) { const f = d.at === this.focus; if (f) m.set(d.at, 'deal'); this.tag(d.at, $(d.cost), `${d.kind} deal ${f ? 'focus ' : ''}${canAfford(s, d) ? '' : 'no'}`); }
@@ -405,9 +437,11 @@ export class Game {
     const sh = this.ui.querySelector('.sheet'); if (sh) sh.scrollTop = scroll;
     this.marks(); if (this.screen === 'play') this.drawDeed();
   }
+  private lookButtons() { return ([['3d', '3D town'], ['2d', '2D board']] as [Look, string][]).map(([v, l]) => { const on = this.stage.flat === (v === '2d'); return `<button class="btn ${on ? 'on' : ''}" aria-pressed="${on}" data-a="opt" data-v="view=${v}">${l}</button>`; }).join(''); }
   private titleHTML() {
     const w = store.get<Record<string, number>>('wins', {}), save = this.readSave();
     return `<section class="title"><div><h1>Rook<br>& Rent</h1><p class="lede">Chess, on a town that’s for sale. Land on a coloured square and buy it. Build it up from a cottage to a castle, and charge your rival rent until they’re broke.</p>
+      <div class="seg views" role="group" aria-label="Board">${this.lookButtons()}</div>
       <div class="rivals">${PERSONAS.map((p, i) => `<button class="rival" data-a="new" data-v="${i}">${PIECE_ICON[[PAWN, ROOK, QUEEN][i]]}<div><b>${p.name}</b><span>${p.blurb}</span></div><em>${w[p.id] ? `${w[p.id]} won` : ['Easy', 'Medium', 'Hard'][i]}</em></button>`).join('')}</div>
       <div class="row">${save ? '<button class="btn go" data-a="continue">Continue game</button>' : ''}<button class="btn" data-a="duo">Two players</button><button class="btn" data-a="sheet" data-v="help">How to play</button><button class="btn" data-a="sheet" data-v="menu">Settings</button></div></div></section>`;
   }
@@ -416,9 +450,12 @@ export class Game {
     const player = (i: Side) => { const held = setsHeld(s, i), deeds = s.owner.filter((o) => o === i).length, bump = this.shown[i] !== s.cash[i]; this.shown[i] = s.cash[i]; return `<section class="panel player p${i} ${s.turn === i && !s.result ? 'on' : ''}"><div class="crest">${PIECE_ICON[i ? (this.mode === 'ai' ? [PAWN, ROOK, QUEEN][PERSONAS.indexOf(this.persona)] : KING) : KING]}</div><div><div class="name"><span>${this.name(i)}</span></div><div class="cash num ${bump ? 'bump' : ''}">${$(s.cash[i])}</div><div class="sub"><span>${deeds} ${deeds === 1 ? 'square' : 'squares'}</span><span class="${held ? 'sets' : ''}">${held} ${held === 1 ? 'full set' : 'full sets'}</span></div></div></section>`; };
     const a = Math.PI * (1 - (dr + s.turn * 0.5) / (DAY - 0.5)), sx = 100 + Math.cos(a) * 88, sy = 44 - Math.sin(a) * 38, night = H >= 19.5;
     const ledger = `<nav class="panel ledger ${this.ledger ? 'open' : ''}" aria-label="Colour sets"><p>Own all 3 to build past a cottage</p>${SETS.map((d) => { const c = setOwner(s, d.id); return `<button data-a="none" data-v="${d.id}" class="${c >= 0 ? 'full f' + c : ''}"><span class="sw" style="background:${d.color}"></span><span>${d.name}</span><span class="pips" aria-label="${this.name(0)} ${lotsHeld(s, d.id, 0)}, ${this.name(1)} ${lotsHeld(s, d.id, 1)}">${d.lots.map((l) => `<i class="${s.owner[l] >= 0 ? 'o' + s.owner[l] : ''}"></i>`).join('')}</span></button>`; }).join('')}</nav>`;
+    const look = `<button data-a="opt" data-v="view=${this.stage.flat ? '3d' : '2d'}" aria-label="${this.stage.flat ? 'Switch to the 3D town' : 'Switch to the 2D board'}" title="${this.stage.flat ? 'Switch to the 3D town' : 'Switch to the 2D board'}">${this.stage.flat ? ICON.town : ICON.flat}</button>`;
+    const tools = `<div class="panel tools"><button class="only-small" data-a="ledger" aria-label="Colour sets" title="Colour sets">${ICON.book}</button><button data-a="undo" aria-label="Take back (U)" title="Take back (U)" ${this.canUndo() ? '' : 'disabled'}>${ICON.undo}</button>${this.stage.flat ? '' : `<button data-a="cam" aria-label="Reset view (C)" title="Reset view (C)">${ICON.cam}</button>`}${look}<button data-a="sheet" data-v="help" aria-label="How to play" title="How to play">${ICON.help}</button><button data-a="sheet" data-v="menu" aria-label="Menu" title="Menu">${ICON.menu}</button></div>`, dock = this.screen === 'play' ? this.dockHTML() : '';
+    if (this.stage.flat) { const x = stakes(s.round); return `${player(1)}${player(0)}<div class="side"><div class="panel bar"><span>Round ${s.round}${x > 1 ? `<small>${innerWidth < 560 ? 'Cards' : 'Chance'} ×${x}</small>` : ''}</span>${tools}</div>${dock}${ledger}<aside class="panel feed">${this.log.slice(0, 40).map((l) => `<p>${l}</p>`).join('')}</aside><div id="deed"></div></div>`; }
     return `${player(0)}${player(1)}<section class="panel clock"><svg viewBox="0 0 200 46" aria-hidden="true"><path d="M12 44A88 38 0 0 1 188 44" fill="none" stroke="rgba(255,244,222,.25)" stroke-width="3" stroke-linecap="round" pathLength="1"/><path d="M12 44A88 38 0 0 1 188 44" fill="none" stroke="${night ? '#9fb6ff' : '#ffcf5c'}" stroke-width="3" stroke-linecap="round" pathLength="1" stroke-dasharray="${((dr + s.turn * 0.5) / (DAY - 0.5)).toFixed(3)} 2"/>${night ? `<circle cx="${sx}" cy="${sy}" r="8" fill="#e6ecff"/><circle cx="${sx + 3.5}" cy="${sy - 2.500}" r="6.500" fill="#1a2b45"/>` : `<circle cx="${sx}" cy="${sy}" r="8" fill="#ffcf5c"/>`}</svg><b class="num">${time}</b><span>Round ${s.round}</span></section>${ledger}
       ${this.log.length ? `<aside class="panel feed">${this.log.slice(0, 4).map((l) => `<p>${l}</p>`).join('')}</aside>` : ''}<div id="deed"></div>
-      <div class="panel tools"><button class="only-small" data-a="ledger" aria-label="Colour sets" title="Colour sets">${ICON.book}</button><button data-a="undo" aria-label="Take back (U)" title="Take back (U)" ${this.canUndo() ? '' : 'disabled'}>${ICON.undo}</button><button data-a="cam" aria-label="Reset view (C)" title="Reset view (C)">${ICON.cam}</button><button data-a="sheet" data-v="help" aria-label="How to play" title="How to play">${ICON.help}</button><button data-a="sheet" data-v="menu" aria-label="Menu" title="Menu">${ICON.menu}</button></div>${this.screen === 'play' ? this.dockHTML() : ''}`;
+      ${tools}${dock}`;
   }
   private canUndo() { const s = this.state!; return !this.busy && s.phase !== 'card' && (s.phase !== 'move' ? this.history.length > 0 : this.history.length > 1); }
   private dockHTML() {
@@ -458,7 +495,7 @@ export class Game {
     const at = this.inspect >= 0 ? this.inspect : !touch && this.hoverSq >= 0 && isLot(this.hoverSq) ? this.hoverSq : this.focus >= 0 && !this.busy && isLot(this.focus) ? this.focus : -1;
     if (at < 0 || this.screen !== 'play') { box.innerHTML = ''; return; }
     const D = DISTRICTS[districtOf[at]], o = s.owner[at], full = setOwner(s, D.id) >= 0;
-    const rows = [0, 1, 2, 3, 4].map((l) => `<tr class="${o >= 0 && s.level[at] === l ? 'at' : ''}"><td>${LEVEL_NAME[l]}</td><td>${$(l ? buildCost(at, l) : priceOf(at))}</td><td>${$(baseRent(at, l))}</td></tr>`).join('');
+    const rows = [0, 1, 2, 3, 4].map((l) => `<tr class="${o >= 0 && s.level[at] === l ? 'at' : ''}"><td>${LEVEL_NAME[l]}${this.stage.flat && l ? ` <span class="lv">${levelIcon(l)}</span>` : ''}</td><td>${$(l ? buildCost(at, l) : priceOf(at))}</td><td>${$(baseRent(at, l))}</td></tr>`).join('');
     const note = `${o < 0 ? 'For sale. Land here to buy it.' : `${this.name(o as Side) === 'You' ? 'Yours' : `${this.name(o as Side)}’s`}.`} ${full ? 'Full set: build it up evenly.' : `Townhouses and up need all ${D.lots.length} squares of this colour.`}`;
     box.innerHTML = `<article class="deed ${o >= 0 ? 'o' + o : ''} ${this.inspect < 0 ? 'tuck' : ''}"><header class="${pale(D.id)}" style="background:${D.color}"><h3>${D.name}</h3><p>${squareName(at)}</p></header><table><tr><th></th><th>Cost</th><th>Rent</th></tr>${rows}</table><footer>${note}</footer></article>`;
   }
@@ -477,11 +514,11 @@ export class Game {
       ['Chance', `Landing on a gold question mark draws one of ${DECK.length} cards: windfalls, taxes, repairs for every building you own, or a bill for your rival. Amounts double on day 2, triple on day 3, and so on. A day is ${DAY} rounds.`],
       ['Sell up if you can’t pay', `A bill you can’t cover has to be raised by selling, at half price: buildings and squares first, then your pieces. Taking a rival piece pays its full worth: ${[PAWN, KNIGHT, BISHOP, ROOK, QUEEN].map((p) => `${PIECE_NAME[p].toLowerCase()} ${$(PIECE_WORTH[p])}`).join(', ')}.`],
       ['Two ways to win', `Checkmate the king, or bankrupt your rival so they have nothing left to sell. You each start with ${$(START_CASH[0])} and get no pay between turns. If nothing changes for ${QUIET_LIMIT} rounds, it’s a draw.`]];
-    return `<div class="veil"><section class="sheet" role="dialog" aria-label="How to play"><button class="x" data-a="sheet" aria-label="Close">${ICON.close}</button><h2>How to play</h2><ul class="rules">${rows.map(([h, t], i) => `<li>${art[i]}<div><b>${h}</b><span>${t}</span></div></li>`).join('')}</ul><p style="font-size:15px;color:#3d4c61;margin-bottom:20px">Drag the background to turn the board, right-drag or use two fingers to slide it, scroll or pinch to zoom in on the spot you point at.</p><button class="btn go" data-a="sheet">${this.screen === 'title' ? 'Close' : 'Play'}</button></section></div>`;
+    return `<div class="veil"><section class="sheet" role="dialog" aria-label="How to play"><button class="x" data-a="sheet" aria-label="Close">${ICON.close}</button><h2>How to play</h2><ul class="rules">${rows.map(([h, t], i) => `<li>${art[i]}<div><b>${h}</b><span>${t}</span></div></li>`).join('')}</ul><p style="font-size:15px;color:#3d4c61;margin-bottom:20px">${this.stage.flat ? 'Tap a piece and then a square, or drag it. A coloured strip shows which set a square belongs to, a red or blue frame who owns it, and small houses what is built there.' : 'Drag the background to turn the board, right-drag or use two fingers to slide it, scroll or pinch to zoom in on the spot you point at.'}</p><button class="btn go" data-a="sheet">${this.screen === 'title' ? 'Close' : 'Play'}</button></section></div>`;
   }
   private menuHTML() {
     const o = this.opts, seg = (k: string, list: [string, string][], cur: unknown) => `<div class="seg">${list.map(([v, l]) => `<button class="btn ${String(cur) === v ? 'on' : ''}" aria-pressed="${String(cur) === v}" data-a="opt" data-v="${k}=${v}">${l}</button>`).join('')}</div>`, yn: [string, string][] = [['true', 'On'], ['false', 'Off']];
-    return `<div class="veil"><section class="sheet" role="dialog" aria-label="Settings"><button class="x" data-a="sheet" aria-label="Close">${ICON.close}</button><h2>${this.screen === 'title' ? 'Settings' : 'Paused'}</h2><div class="opts"><div>Sound effects${seg('sfx', yn, o.sfx)}</div><div>Music${seg('music', yn, o.music)}</div><div>Show where a piece can move${seg('hints', yn, o.hints)}</div><div>Graphics${seg('quality', [['auto', 'Auto'], ['high', 'High'], ['medium', 'Medium'], ['low', 'Low']], o.quality)}</div></div>${this.screen === 'title' ? '' : '<div class="row"><button class="btn go" data-a="sheet">Resume</button><button class="btn" data-a="again">Restart</button><button class="btn" data-a="title">Leave game</button></div>'}</section></div>`;
+    return `<div class="veil"><section class="sheet" role="dialog" aria-label="Settings"><button class="x" data-a="sheet" aria-label="Close">${ICON.close}</button><h2>${this.screen === 'title' ? 'Settings' : 'Paused'}</h2><div class="opts"><div>Board<div class="seg">${this.lookButtons()}</div></div><div>Sound effects${seg('sfx', yn, o.sfx)}</div><div>Music${seg('music', yn, o.music)}</div><div>Show where a piece can move${seg('hints', yn, o.hints)}</div>${this.stage.flat ? '' : `<div>Graphics${seg('quality', [['auto', 'Auto'], ['high', 'High'], ['medium', 'Medium'], ['low', 'Low']], o.quality)}</div>`}</div>${this.screen === 'title' ? '' : '<div class="row"><button class="btn go" data-a="sheet">Resume</button><button class="btn" data-a="again">Restart</button><button class="btn" data-a="title">Leave game</button></div>'}</section></div>`;
   }
   private overHTML() {
     const s = this.state!, r = s.result!, w = r.winner as Side | -1, win = w < 0 ? 'A draw' : this.mode === 'duo' ? `${this.name(w === 1 ? 1 : 0)} wins` : w ? `${this.persona.name} wins` : 'You win', side: Side = w === 1 ? 1 : 0, l = this.name(other(side));

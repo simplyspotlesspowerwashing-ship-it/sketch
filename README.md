@@ -11,6 +11,8 @@ Chess, on a town that's for sale. A browser game for one player against three ri
 - Both sides start with $1,500 and there is no income per round. Capturing a piece pays what it is worth in full.
 - Win by checkmate, or by bankrupting your rival. Forty rounds in which nothing changes is a draw. There is no castling or en passant.
 
+Two ways to look at the same game: the 3D town, or a plain 2D board seen from above. Switch on the title page, in the menu, or with the cube/board button during play. The 2D board needs no WebGL and takes over by itself where the town can't be drawn.
+
 ## Run
 
 ```
@@ -27,8 +29,9 @@ npm run sim -- 20 baron madame 60   # rivals play each other: games, side A, sid
 | --- | --- |
 | `src/engine` | Rules, balance numbers (`board.ts`), rivals. No DOM, no rendering. |
 | `src/scene` | Three.js scene. All geometry and textures are generated; there are no art files. |
+| `src/flat` | The 2D board: ordinary page elements, no WebGL. Both boards provide `src/view.ts`. |
 | `src/game.ts`, `src/ui` | Turn flow, HUD, menus, saves |
 | `src/audio.ts` | Synthesised effects, ambience and music |
-| `e2e` | With the dev server running: `play.cjs` plays whole games by clicking, `stress.cjs` tests undo, saves, keys and screen sizes, `zoom.cjs` tests the camera, `scenes.cjs` and `frames.cjs` take pictures |
+| `e2e` | With the dev server running: `play.cjs` plays whole games by clicking, `stress.cjs` tests undo, saves, keys and screen sizes, `zoom.cjs` tests the camera, `flat.cjs` tests the 2D board, `scenes.cjs`, `flatshots.cjs` and `frames.cjs` take pictures |
 
-Add `?q=high`, `?q=medium` or `?q=low` to force a graphics level.
+Add `?q=high`, `?q=medium` or `?q=low` to force a graphics level, `?view=2d` or `?view=3d` to force a board.

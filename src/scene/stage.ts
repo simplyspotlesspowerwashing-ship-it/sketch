@@ -9,7 +9,7 @@ import { makeWilds } from './nature.ts';
 import { Life } from './life.ts';
 import { shared } from './kit.ts';
 
-export type Mark = 'go' | 'pick' | 'deal' | 'last' | 'check' | 'set';
+import type { Mark, View } from '../view.ts';
 const MARK_COLOR: Record<Mark, string> = { go: '#12b866', pick: '#ffffff', deal: '#ffd45e', last: '#9fc4ff', check: '#ff2f2f', set: '#ffffff' };
 const HEIGHT = [0, 0.62, 0.8, 0.86, 0.68, 0.93, 1.12];
 const rippleGeo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
@@ -19,7 +19,8 @@ export const padX = (s: number) => worldX(s) + offset(s);
 export { worldX, worldZ };
 
 /** The living board: owns every mesh, plays animations and turns pointer positions into squares. */
-export class Stage {
+export class Stage implements View {
+  readonly flat = false; private on = false;
   world: World; lots = makeLots(); chance = new ChanceMarks(); life = new Life();
   /** Holds everything measured in squares. */
   private board = new THREE.Group();
@@ -48,11 +49,16 @@ export class Stage {
     }
     this.coinGeo = new THREE.CylinderGeometry(0.052, 0.052, 0.014, 20).rotateX(Math.PI / 2); this.coinMat = new THREE.MeshStandardMaterial({ color: '#ffc84a', metalness: 1, roughness: 0.25, emissive: '#7a4a00', emissiveIntensity: 0.5 });
     addEventListener('resize', () => this.resize());
-    this.resize(); requestAnimationFrame((t) => { this.last = t; this.loop(t); });
+    this.resize();
+  }
+  show(on: boolean) {
+    if (on === this.on) return; this.on = on;
+    if (!on) { const t = this.tweens; this.tweens = []; for (const q of t) { q.fn(1); q.done(); } return; }
+    this.resize(); this.frames = 0; requestAnimationFrame((t) => { this.last = t; this.loop(t); });
   }
   resize() { this.world.resize(); }
   private loop = (now: number) => {
-    requestAnimationFrame(this.loop);
+    if (!this.on) return; requestAnimationFrame(this.loop);
     const raw = (now - this.last) / 1000; this.last = now;
     if (raw > 0.6) { this.step(0.05); return; }
     // Drop to a lighter renderer if the first seconds run badly.
@@ -77,7 +83,7 @@ export class Stage {
     this.life.update(dt, this.lots, w.canvas.height, w.camera.fov);
     w.update(dt); this.onFrame(dt); w.render(dt);
   }
-  tween(d: number, fn: (k: number) => void): Promise<void> { return new Promise((done) => this.tweens.push({ t: 0, d, fn, done })); }
+  tween(d: number, fn: (k: number) => void): Promise<void> { if (!this.on) { fn(1); return Promise.resolve(); } return new Promise((done) => this.tweens.push({ t: 0, d, fn, done })); }
   wait(d: number) { return this.tween(d, () => {}); }
 
   /** Match the scene to a state without animation. */
@@ -194,6 +200,9 @@ export class Stage {
     return hit >= 0 ? hit : ground;
   }
   private v = new THREE.Vector3();
+  drag() {}
+  labelAt(s: number) { return this.project(padX(s), 0.05, worldZ(s) + 0.25); }
+  floatAt(s: number, k: number) { return this.project(worldX(s), 0.9 + k * 0.7, worldZ(s)); }
   /** Where a square's centre is on screen. */
   screenOf(s: number) { return this.project(padX(s), 0.06, worldZ(s)); }
   project(x: number, y: number, z: number): [number, number] { this.v.set(x, y, z).multiplyScalar(BOARD_SCALE).project(this.world.camera); return [(this.v.x * 0.5 + 0.5) * innerWidth, (-this.v.y * 0.5 + 0.5) * innerHeight]; }
