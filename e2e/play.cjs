@@ -30,8 +30,7 @@ const [out, turns = 6, W = 1440, H = 860, persona = 0, q = 'low', every = 1, url
       if (snap) { await p.waitForTimeout(250); await shot(`t${id}-c-deal`); }
       for (const deal of plan.deals) {
       await idle(); if (await p.evaluate(() => game.state.turn !== 0 || game.state.phase !== 'deal')) break;
-      if (deal.kind === 'hire') { await p.click('[data-a=hire]'); await p.click(`[data-a=piece][data-v="${deal.piece}"]`); if (snap) await shot(`t${id}-d-hire`); await p.waitForTimeout(100); if (await p.evaluate(() => !game.busy && game.hiring)) await click(deal.at); }
-      else { await click(deal.at); await p.waitForTimeout(120); if (await p.evaluate((a) => game.focus !== a, deal.at)) { console.log(`turn ${t}: deal click missed ${deal.at}`); await p.evaluate((a) => { game.focus = a; game.draw(); }, deal.at); } await p.click('[data-a=confirm]'); if (snap && deal.kind !== 'hire') { await p.waitForTimeout(+(process.env.SPEED ?? 3) > 1 ? 180 : 650); await shot(`t${id}-e-${deal.kind}`); } }
+      { await click(deal.at); await p.waitForTimeout(120); if (await p.evaluate((a) => game.focus !== a, deal.at)) { console.log(`turn ${t}: deal click missed ${deal.at}`); await p.evaluate((a) => { game.focus = a; game.draw(); }, deal.at); } await p.click('[data-a=confirm]'); if (snap) { await p.waitForTimeout(+(process.env.SPEED ?? 3) > 1 ? 180 : 650); await shot(`t${id}-e-${deal.kind}`); } }
       await p.waitForTimeout(80); }
       await idle(); if (await p.evaluate(() => game.state.turn === 0 && game.state.phase === 'deal' && !game.busy)) { if (snap) await shot(`t${id}-f-before-end`); await p.click('[data-a=end]'); }
     }

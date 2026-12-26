@@ -1,21 +1,21 @@
 import * as THREE from 'three';
-import { SQUARES, N, KNIGHT, ROOK, QUEEN, KING, isLot, sq, inside } from '../engine/board.ts';
+import { SQUARES, N, KNIGHT, ROOK, QUEEN, KING, sq, inside } from '../engine/board.ts';
 import type { State } from '../engine/rules.ts';
 import { World } from './world.ts';
 import type { Quality } from './world.ts';
-import { makeGround, makeLots, worldX, worldZ, PAD_X, PAD_Y, PAD_SIZE, BOARD_SCALE } from './lots.ts';
+import { makeGround, makeLots, worldX, worldZ, offset, PAD_Y, PAD_SIZE, BOARD_SCALE } from './lots.ts';
 import { makePiece, SIDE_COLOR } from './pieces.ts';
 import { makeWilds } from './nature.ts';
 import { Life } from './life.ts';
 import { shared } from './kit.ts';
 
-export type Mark = 'free' | 'buy' | 'rent' | 'take' | 'pick' | 'deal' | 'last' | 'check' | 'set';
-const MARK_COLOR: Record<Mark, string> = { free: '#12b866', buy: '#ffd45e', rent: '#ff9a3c', take: '#ff4a3a', pick: '#ffffff', deal: '#ffd45e', last: '#9fc4ff', check: '#ff2f2f', set: '#ff7a1f' };
+export type Mark = 'go' | 'pick' | 'deal' | 'last' | 'check' | 'set';
+const MARK_COLOR: Record<Mark, string> = { go: '#12b866', pick: '#ffffff', deal: '#ffd45e', last: '#9fc4ff', check: '#ff2f2f', set: '#ffffff' };
 const HEIGHT = [0, 0.62, 0.8, 0.86, 0.68, 0.93, 1.12];
 const rippleGeo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
 const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
 
-export const padX = (s: number) => worldX(s) + (isLot(s) ? PAD_X : 0);
+export const padX = (s: number) => worldX(s) + offset(s);
 export { worldX, worldZ };
 
 /** The living board: owns every mesh, plays animations and turns pointer positions into squares. */
@@ -43,7 +43,7 @@ export class Stage {
           float glow=exp(-max(d,0.)*16.)*.30*step(0.,d); float p=.88+.12*sin(uTime*3.2);
           gl_FragColor=vec4(uC*mix(1.15,.62,uNight), max(max(edge*.95,fill),glow)*uA*p); }`,
       });
-      const q = new THREE.Mesh(g, m), home = !isLot(i); q.position.set(padX(i), home ? 0.056 : PAD_Y + 0.006, worldZ(i)); q.scale.setScalar(home ? 0.86 : PAD_SIZE + 0.03); q.visible = false; q.renderOrder = 5;
+      const q = new THREE.Mesh(g, m), home = !offset(i); q.position.set(padX(i), home ? 0.056 : PAD_Y + 0.006, worldZ(i)); q.scale.setScalar(home ? 0.86 : PAD_SIZE + 0.03); q.visible = false; q.renderOrder = 5;
       this.marks.push(q); this.board.add(q);
     }
     this.coinGeo = new THREE.CylinderGeometry(0.052, 0.052, 0.014, 20).rotateX(Math.PI / 2); this.coinMat = new THREE.MeshStandardMaterial({ color: '#ffc84a', metalness: 1, roughness: 0.25, emissive: '#7a4a00', emissiveIntensity: 0.5 });
@@ -145,13 +145,6 @@ export class Stage {
     m.position.set(x, PAD_Y + 0.02, z); m.scale.setScalar(size * 1.5); m.renderOrder = 6; this.board.add(m);
     void this.tween(0.6, (t) => { (m.material as THREE.ShaderMaterial).uniforms.uK.value = 1 - (1 - t) ** 2.2; }).then(() => { m.removeFromParent(); (m.material as THREE.Material).dispose(); });
   }
-  async hire(p: number, at: number) {
-    const m = this.addPiece(p, at), yaw = m.rotation.y; m.userData.busy = true;
-    await this.tween(0.42, (t) => { m.position.y = PAD_Y + 2.2 * (1 - t * t); m.rotation.y = yaw + (1 - t) * 3; m.scale.set(0.96, 1.06, 0.96); });
-    this.life.dust(padX(at), PAD_Y, worldZ(at), 18); this.ripple(padX(at), worldZ(at), '#ffd45e', 1.2); this.world.jolt(0.018);
-    await this.tween(0.28, (t) => { const k = Math.cos(t * 9) * 0.1 * (1 - t) ** 2; m.position.y = PAD_Y; m.scale.set(1 + k / 2, 1 - k, 1 + k / 2); });
-    m.scale.setScalar(1); m.userData.busy = false;
-  }
   /** A deed changes from nobody's to somebody's: colour runs out from the piece, the flag is driven in, sparks fly. */
   async claimed(at: number, side: number) {
     const x = worldX(at), z = worldZ(at), c = side ? '#5b9bff' : '#ff7a55';
@@ -162,13 +155,6 @@ export class Stage {
     for (const [t, dz] of [[0.02, 0.2], [0.3, -0.25], [0.6, 0.1], [0.9, -0.05]]) void this.wait(t + 0.001).then(() => this.life.dust(x, 0.06, z + dz, 9, 0.3));
     void this.wait(1.06).then(() => { this.life.spark(x, 0.55, z, '#ffd45e', 24); this.life.dust(x, 0.05, z, 16, 0.42); this.world.jolt(0.012); });
   }
-  /** A coin pops out of every lot that pays. */
-  coins(at: number[], delay = 0.045) {
-    at.forEach((s, i) => void this.wait(i * delay + 0.001).then(() => {
-      const c = new THREE.Mesh(this.coinGeo, this.coinMat), x = worldX(s) - 0.15, z = worldZ(s); c.castShadow = true; this.board.add(c);
-      return this.tween(0.75, (t) => { c.position.set(x, 0.35 + 0.75 * Math.sin(t * Math.PI * 0.62), z); c.rotation.y = t * 11; c.scale.setScalar(Math.min(1, t * 7) * (t > 0.8 ? (1 - t) * 5 : 1) + 0.001); }).then(() => c.removeFromParent());
-    }));
-  }
   /** Rent flies from the visitor to the rival's castle, or the other way. */
   pay(at: number, toSide: number, n: number) {
     const x0 = padX(at), z0 = worldZ(at), z1 = toSide ? -4 : 4;
@@ -178,7 +164,7 @@ export class Stage {
 
   mark(list: Iterable<[number, Mark]>) {
     for (const q of this.marks) q.visible = false;
-    for (const [s, k] of list) { const q = this.marks[s], u = (q.material as THREE.ShaderMaterial).uniforms; u.uC.value.set(MARK_COLOR[k]); u.uA.value = k === 'last' ? 0.55 : 1; u.uFill.value = k === 'pick' ? 0.12 : k === 'last' ? 0.1 : k === 'free' ? 0.36 : k === 'take' || k === 'check' ? 0.42 : 0.26; q.visible = true; }
+    for (const [s, k] of list) { const q = this.marks[s], u = (q.material as THREE.ShaderMaterial).uniforms; u.uC.value.set(MARK_COLOR[k]); u.uA.value = k === 'last' ? 0.55 : 1; u.uFill.value = k === 'pick' ? 0.12 : k === 'last' ? 0.1 : k === 'go' ? 0.36 : k === 'check' ? 0.42 : 0.26; q.visible = true; }
   }
   setLift(s: number) { this.lifted = s; }
   setHover(s: number) { this.hover = s; }

@@ -40,7 +40,6 @@ const SOUND = {
   buy() { hiss(0, 0.06, 0.6, 300, 0.7, 'lowpass'); tone(110, 0, 0.16, 0.42, 'sine', 0.5); [659, 880, 1109].forEach((f, i) => bell(f, 0.13 + i * 0.075, 0.09, 0.9)); },
   build() { [0, 0.13, 0.27].forEach((t, i) => { hiss(t, 0.035, 0.45, 2300, 1.5); tone(340 + i * 45, t, 0.07, 0.2, 'triangle', 0.7); }); [523, 784, 1047].forEach((f, i) => bell(f, 0.52 + i * 0.06, 0.08, 1)); },
   landmark() { SOUND.build(); [523, 659, 784, 1047, 1319].forEach((f, i) => bell(f, 0.75 + i * 0.09, 0.11, 1.8)); },
-  hire() { [392, 523, 659].forEach((f, i) => tone(f, i * 0.09, 0.22, 0.1, 'triangle')); SOUND.place(); },
   check() { bell(311, 0, 0.26, 1.8); bell(466, 0.02, 0.12, 1.6); },
   no() { tone(210, 0, 0.12, 0.13, 'triangle', 0.8); tone(168, 0.09, 0.16, 0.13, 'triangle', 0.8); },
   win() { [523, 659, 784, 1047, 784, 1047, 1319].forEach((f, i) => { bell(f, i * 0.14, 0.15, 1.9); tone(f / 2, i * 0.14, 0.4, 0.07, 'triangle'); }); },

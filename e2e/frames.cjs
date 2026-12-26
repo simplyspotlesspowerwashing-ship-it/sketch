@@ -9,9 +9,9 @@ const [out, what, n = 12, W = 960, H = 600, q = 'high', every = 1] = process.arg
   await p.goto(`http://localhost:5173/?q=${q}#test`); await p.waitForFunction(() => window.game, null, { timeout: 40000 });
   await p.evaluate(async (what) => {
     const st = game.stage; window.__step = st.step.bind(st); st.step = () => {};
-    const R = await import('/src/engine/rules.ts'), B = await import('/src/engine/board.ts'), s = R.newGame(4);
+    const R = await import('/src/engine/rules.ts'), B = await import('/src/engine/board.ts'), s = R.newGame();
     B.SETS[0].lots.forEach((l, i) => { s.owner[l] = 0; s.level[l] = [2, 1, 3, 2][i % 4]; }); B.SETS[6].lots.forEach((l, i) => { s.owner[l] = 1; s.level[l] = [1, 2, 3, 1, 0, 2][i]; });
-    s.board[36] = -1; s.board[18] = 5; s.board[21] = 2; s.owner[20] = -1; s.cash = [900, 900]; s.round = what === 'dusk' ? 18 : 8;
+    s.board[36] = -1; s.board[18] = 5; s.board[21] = 2; s.owner[20] = -1; s.cash = [900, 900]; s.round = what === 'dusk' ? 23 : 8;
     game.start('ai', game.persona, { state: R.toJSON(s), log: [], history: [], stats: { rent: [0, 0], taken: [0, 0] } });
     document.querySelector('#ui').style.display = document.querySelector('#fade').style.display = 'none'; document.body.classList.add('ready');
     const w = st.world; if (what !== 'orbit') Object.assign(w.goal, { dist: 7.5, x: 0.2, z: 0.3, y: 0.2, pitch: 0.6, yaw: 0.35 }); Object.assign(w.view, w.goal); w.setTime(st.timeGoal, true);

@@ -103,7 +103,7 @@ export class World {
     for (let i = 0; i < 14; i++) {
       c.position.set(g.x + Math.sin(yaw) * Math.cos(pitch) * g.dist, Math.sin(pitch) * g.dist, g.z + Math.cos(yaw) * Math.cos(pitch) * g.dist); c.lookAt(g.x, 0, g.z); c.updateMatrixWorld();
       let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
-      for (const [x, y, z] of [[-3.6, 0, 3.68], [3.6, 0, 3.68], [-3.6, 0, -3.5], [3.6, 0, -3.5], [-3, 0.75, -3], [0, 1.1, -3], [3, 0.75, -3]]) { v.set(x, y, z).project(c); const X = (v.x * 0.5 + 0.5) * innerWidth, Y = (0.5 - v.y * 0.5) * innerHeight; x0 = Math.min(x0, X); x1 = Math.max(x1, X); y0 = Math.min(y0, Y); y1 = Math.max(y1, Y); }
+      for (const [x, y, z] of [[-3.8, 0, 3.68], [3.8, 0, 3.68], [-3.8, 0, -3.5], [3.8, 0, -3.5], [-3, 0.75, -3], [0, 1.1, -3], [3, 0.75, -3]]) { v.set(x, y, z).project(c); const X = (v.x * 0.5 + 0.5) * innerWidth, Y = (0.5 - v.y * 0.5) * innerHeight; x0 = Math.min(x0, X); x1 = Math.max(x1, X); y0 = Math.min(y0, Y); y1 = Math.max(y1, Y); }
       g.dist = Math.min(60, Math.max(8, g.dist * Math.max((x1 - x0) / (r.r - r.l), (y1 - y0) / (r.b - r.t))));
       const px = (2 * g.dist * Math.tan((c.fov * Math.PI) / 360)) / innerHeight, dx = ((x0 + x1) / 2 - (r.l + r.r) / 2) * px, dy = (((y0 + y1) / 2 - (r.t + r.b) / 2) * px) / Math.sin(pitch);
       g.x += dx * Math.cos(yaw) + dy * Math.sin(yaw); g.z += dy * Math.cos(yaw) - dx * Math.sin(yaw);
@@ -113,12 +113,38 @@ export class World {
   /** A knock from a heavy landing; dies away by itself. */
   private shake = 0; private shakeT = 0;
   jolt(k: number) { if (!matchMedia('(prefers-reduced-motion: reduce)').matches) { this.shake = Math.max(this.shake, k); this.shakeT = 0; } }
+  /** Point on the ground under a screen position, for the camera's destination rather than wherever it is mid-glide. */
+  private ground(px: number, py: number): { x: number; z: number } | null {
+    const c = this.probe, g = this.goal, p = this.tilted(g.pitch, g.dist); c.fov = this.camera.fov; c.aspect = innerWidth / innerHeight; c.updateProjectionMatrix();
+    c.position.set(g.x + Math.sin(g.yaw) * Math.cos(p) * g.dist, g.y + Math.sin(p) * g.dist, g.z + Math.cos(g.yaw) * Math.cos(p) * g.dist); c.lookAt(g.x, g.y, g.z); c.updateMatrixWorld();
+    const v = new THREE.Vector3((px / innerWidth) * 2 - 1, 1 - (py / innerHeight) * 2, 0.5).unproject(c).sub(c.position);
+    if (v.y > -1e-3) return null; const k = -c.position.y / v.y;
+    return { x: c.position.x + v.x * k, z: c.position.z + v.z * k };
+  }
+  private probe = new THREE.PerspectiveCamera();
+  /** Close in, the camera stays above the tallest things on the board instead of passing through them. */
+  private tilted(pitch: number, dist: number) { return Math.max(pitch, Math.asin(Math.min(0.95, 2.3 / dist))); }
+  /** The whole-board view: zooming out never goes much past it, and eases back towards its centre. */
+  home = { dist: 19, x: 0, z: 0 };
+  /** Zoom by a factor, keeping whatever is under the pointer where it is. */
+  zoom(factor: number, px: number, py: number) {
+    const g = this.goal, d = Math.min(this.home.dist * 1.45, Math.max(5.5, g.dist * factor)), f = d / g.dist; if (Math.abs(f - 1) < 1e-4) return;
+    const at = this.ground(px, py);
+    if (at && Math.hypot(at.x, at.z) < 14) { g.x = at.x + (g.x - at.x) * f; g.z = at.z + (g.z - at.z) * f; }
+    g.dist = d; this.settle(f > 1);
+  }
+  /** Keeps the board in sight: the wider the view, the closer its middle must be to the middle of the screen. */
+  settle(out = false) {
+    const g = this.goal, h = this.home, slack = Math.max(0, 1 - g.dist / h.dist), r = 0.9 + 4.6 * Math.min(1, slack * 1.8), dx = g.x - h.x, dz = g.z - h.z, n = Math.hypot(dx, dz), k = out && slack < 0.25 ? slack / 0.25 : 1, m = Math.min(n * Math.max(k, 0), r);
+    if (n > 1e-6 && m < n) { g.x = h.x + (dx / n) * m; g.z = h.z + (dz / n) * m; }
+  }
   update(dt: number) {
     shared.uTime.value += dt;
-    const k = 1 - Math.exp(-dt * 5.5), v = this.view, g = this.goal;
+    const k = 1 - Math.exp(-dt * 8), v = this.view, g = this.goal;
     v.yaw += (g.yaw - v.yaw) * k; v.pitch += (g.pitch - v.pitch) * k; v.dist += (g.dist - v.dist) * k;
     v.x += (g.x - v.x) * k; v.y += (g.y - v.y) * k; v.z += (g.z - v.z) * k;
-    this.camera.position.set(v.x + Math.sin(v.yaw) * Math.cos(v.pitch) * v.dist, v.y + Math.sin(v.pitch) * v.dist, v.z + Math.cos(v.yaw) * Math.cos(v.pitch) * v.dist);
+    const p = this.tilted(v.pitch, v.dist);
+    this.camera.position.set(v.x + Math.sin(v.yaw) * Math.cos(p) * v.dist, v.y + Math.sin(p) * v.dist, v.z + Math.cos(v.yaw) * Math.cos(p) * v.dist);
     if (this.shake > 0.0005) { this.shakeT += dt; const s = this.shake * Math.exp(-this.shakeT * 9); this.camera.position.y += Math.sin(this.shakeT * 58) * s; this.camera.position.x += Math.sin(this.shakeT * 47 + 1) * s * 0.6; if (s < 0.0008) this.shake = 0; }
     this.camera.lookAt(v.x, v.y, v.z);
   }

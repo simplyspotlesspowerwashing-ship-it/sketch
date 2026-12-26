@@ -15,6 +15,8 @@ export const BOARD_SCALE = 7 / N;
 const EDGE = N / 2 + 0.13;
 /** The paved square a piece stands on: offset east of the building strip. */
 export const PAD_X = 0.165, PAD_SIZE = 0.6, PAD_Y = 0.052;
+/** Every square between the home rows has its pad off centre, for sale or not, so pieces line up down a file. */
+export const offset = (s: number) => (row(s) > 0 && row(s) < N - 1 ? PAD_X : 0);
 const TILE = 0.955, TILE_H = 0.035;
 
 const GROUND: Mat[] = [
@@ -28,6 +30,11 @@ export function makeGround(): THREE.Mesh {
   k.box(N + 0.02, 0.02, N + 0.02, 0, -0.02, 0, { c: '#8f8674', kind: COBBLE, ao: 1 });
   for (let s = 0; s < SQUARES; s++) {
     const x = worldX(s), z = worldZ(s), light = (col(s) + row(s)) % 2 === 1, d = districtOf[s];
+    if (d < 0 && offset(s)) { // plain square: grey street paving, plainly not for sale
+      k.box(TILE + 0.02, TILE_H, TILE + 0.02, x, 0, z, { c: '#a9a498', kind: COBBLE, ao: 0.7 }, 0.01);
+      k.box(PAD_SIZE, 0.016, PAD_SIZE, x + PAD_X, TILE_H - 0.002, z, { c: light ? '#cfc9bb' : '#7d7a76', rough: 0.66, ao: 1, kind: SLAB }, 0.007);
+      continue;
+    }
     if (d < 0) { // home court: one big flagstone per square
       const side = row(s) === 0 ? 0 : 1;
       const c = side ? (light ? '#8f97a6' : '#5b6373') : light ? '#d9c59c' : '#a98a66';
@@ -39,8 +46,8 @@ export function makeGround(): THREE.Mesh {
     const pad: Mat = { c: light ? '#dccdac' : '#85796c', rough: 0.62, ao: 1, kind: SLAB };
     k.box(PAD_SIZE + 0.03, 0.01, PAD_SIZE + 0.03, x + PAD_X, TILE_H, z, { c: light ? '#b5a688' : '#655c52', ao: 1 }, 0.004);
     k.box(PAD_SIZE, 0.02, PAD_SIZE, x + PAD_X, TILE_H - 0.002, z, pad, 0.007);
-    // District colour set into the paving, like the band on a title deed.
-    k.box(PAD_SIZE - 0.1, 0.004, 0.034, x + PAD_X, PAD_Y - 0.0012, z + PAD_SIZE / 2 - 0.05, { c: DISTRICTS[d].color, rough: 0.45, ao: 1 });
+    // The set's colour across the front of the pad, like the band on a title deed.
+    k.box(PAD_SIZE - 0.03, 0.005, 0.115, x + PAD_X, PAD_Y - 0.0016, z + PAD_SIZE / 2 - 0.073, { c: DISTRICTS[d].color, rough: 0.45, ao: 1 });
   }
   // Low castle walls behind each home court.
   for (const side of [0, 1]) {

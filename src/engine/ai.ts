@@ -1,15 +1,15 @@
 /**
- * The rival. Alpha-beta over whole turns (move + deal + income). Inside the tree each move is paired with one
- * sensible purchase and building picked by a cheap estimate; at the root every promising pair is searched properly.
+ * The rival. Alpha-beta over whole turns (move, then buy and build). Inside the tree each move is paired with the
+ * purchase and building a cheap estimate likes; at the root every promising pair is searched properly.
  */
 import {
-  N, SQUARES, MAX_ROUND, LOTS_TO_CONTROL, DISTRICTS_TO_WIN, HIRE_COST, KING, PAWN, KNIGHT, BISHOP, ROOK, QUEEN, SETS, STIPEND,
-  districtOf, lotValue, priceOf, baseYield, buildCost, row, col,
+  N, SQUARES, MAX_ROUND, SETS_TO_WIN, PIECE_WORTH, KING, PAWN, SETS,
+  districtOf, lotValue, priceOf, baseRent, buildCost, row, col,
 } from './board.ts';
-import type { PieceType, Side } from './board.ts';
+import type { Side } from './board.ts';
 import {
-  attacked, clone, endTurn, festivalPair, inCheck, legalMoves, makeMove, other, playDeal, playMove,
-  possibleDeals, pseudoTargets, rentFor, sideOf, setsHeld, lotsHeld, controller, buildBlock, hasMonopoly, kingSquare, winningLots,
+  attacked, clone, endTurn, legalMoves, makeMove, other, playDeal, playMove, forSale,
+  possibleDeals, pseudoTargets, rentFor, sideOf, setsHeld, lotsHeld, setOwner, buildBlock, hasMonopoly, kingSquare, winningLots,
 } from './rules.ts';
 import type { Deal, Move, State } from './rules.ts';
 
@@ -26,7 +26,7 @@ export interface Persona {
 
 export const PERSONAS: Persona[] = [
   { id: 'penny', name: 'Penny Farthing', title: 'Letting agent, first week', blurb: 'Buys whatever is nearest. Rarely looks past the next move.', time: 250, depth: 1, noise: 420, army: 0.7, land: 0.9, attack: 0.2, slack: 0.3 },
-  { id: 'baron', name: 'Baron Ashlar', title: 'Old money, new hotels', blurb: 'Builds early, squeezes rents and races to control the town.', time: 700, depth: 2, noise: 25, army: 1, land: 1.15, attack: 1 },
+  { id: 'baron', name: 'Baron Ashlar', title: 'Old money, new hotels', blurb: 'Builds early, squeezes rents and races to complete colour sets.', time: 700, depth: 2, noise: 25, army: 1, land: 1.15, attack: 1 },
   { id: 'madame', name: 'Madame Zugzwang', title: 'Undefeated since the war', blurb: 'Reads several turns ahead and will happily trade a street for your king.', time: 1500, depth: 5, noise: 0, army: 1.15, land: 1, attack: 1.6 },
 ];
 
@@ -34,36 +34,31 @@ export interface Turn { move: Move | null; deals: Deal[] }
 
 const PIECE_VALUE = [0, 110, 310, 320, 460, 860, 0];
 const WIN = 1e6;
-/** What controlling 0, 1, 2... districts is worth on the way to the winning number. */
-const SET_WORTH = Array.from({ length: DISTRICTS_TO_WIN + 1 }, (_, n) => (n * n * 700) / DISTRICTS_TO_WIN);
+/** What owning 0, 1, 2... full sets is worth on the way to the winning number. */
+const SET_WORTH = Array.from({ length: SETS_TO_WIN + 1 }, (_, n) => n * n * 300);
+/** Share of a square's rent expected to come in over the rest of the game. */
+const rentShare = (s: State) => 0.5 * Math.min(1, (MAX_ROUND - s.round) / 10);
 
 /** Score from side 0's point of view, in money. */
 export function evaluate(s: State, w: Pick<Persona, 'army' | 'land' | 'attack'>): number {
-  const left = MAX_ROUND - s.round;
-  const horizon = Math.min(9, left);
-  const fest = festivalPair(s);
-  const score = [0, 0], sets = [0, 0], income = [STIPEND, STIPEND];
+  const share = rentShare(s), score = [0, 0], sets = [0, 0];
   for (let d = 0; d < SETS.length; d++) {
-    const set = SETS[d], own = [0, 0], y = [0, 0], held = [0, 0];
-    for (const l of set.lots) {
-      const o = s.owner[l], p = s.board[l];
-      if (p && o < 0) held[sideOf(p)]++;
+    const own = [0, 0], rent = [0, 0];
+    for (const l of SETS[d].lots) {
+      const o = s.owner[l];
       if (o < 0) continue;
-      score[o] += lotValue(l, s.level[l]) * 0.55;
-      own[o]++; y[o] += baseYield(l, s.level[l]);
+      score[o] += lotValue(l, s.level[l]) * 0.95;
+      own[o]++; rent[o] += baseRent(l, s.level[l]);
     }
     for (let o = 0; o < 2; o++) {
-      const full = own[o] >= LOTS_TO_CONTROL;
-      income[o] += y[o] * (full ? 2 : 1) * (fest === set.pair ? 1.4 : 1);
+      const full = own[o] === SETS[d].lots.length;
+      score[o] += rent[o] * (full ? 2 : 1) * share;
       if (full) sets[o]++;
-      // Progress counts only while control is still possible; standing on open land there counts a little.
-      else if (own[1 - o] <= set.lots.length - LOTS_TO_CONTROL) score[o] += own[o] * own[o] * 14 + held[o] * 7;
+      else if (!own[1 - o]) score[o] += own[o] * own[o] * 30;
     }
   }
-  for (let o = 0; o < 2; o++) {
-    score[o] = (score[o] + income[o] * horizon + SET_WORTH[Math.min(sets[o], DISTRICTS_TO_WIN)]) * w.land;
-    score[o] += Math.min(s.cash[o], 500) * 0.8 + Math.max(0, s.cash[o] - 500) * 0.55;
-  }
+  // Cash in hand opens doors: with none, every rival square is closed to you.
+  for (let o = 0; o < 2; o++) score[o] = (score[o] + SET_WORTH[Math.min(sets[o], SETS_TO_WIN)]) * w.land + Math.min(s.cash[o], 250) * 1.35 + Math.max(0, s.cash[o] - 250) * 0.95;
   for (let i = 0; i < SQUARES; i++) {
     const p = s.board[i];
     if (!p) continue;
@@ -90,32 +85,22 @@ export function evaluate(s: State, w: Pick<Persona, 'army' | 'land' | 'attack'>)
 
 /** Rough worth of a deal without playing it. */
 function dealGain(s: State, d: Deal, side: Side, w: Persona): number {
-  const left = Math.min(9, MAX_ROUND - s.round);
-  const cashRate = s.cash[side] - d.cost < 60 ? 1 : 0.8;
-  if (d.kind === 'hire') {
-    const front = MAX_ROUND - s.round > 5 ? 1 : 0.6;
-    return PIECE_VALUE[d.piece] * w.army * front * 0.9 - d.cost * (cashRate + 0.05);
-  }
-  const dist = districtOf[d.at], mine = lotsHeld(s, dist, side), theirs = lotsHeld(s, dist, other(side)), room = SETS[dist].lots.length - LOTS_TO_CONTROL;
-  const mult = controller(s, dist) === side ? 2 : 1;
-  let gain = 0;
-  if (d.kind === 'build') {
-    gain = (baseYield(d.at, s.level[d.at] + 1) - baseYield(d.at, s.level[d.at])) * mult * left + d.cost * 0.55;
-    if (s.level[d.at] === 0) gain += 14;
-  } else {
-    gain = priceOf(d.at) * 0.55 + baseYield(d.at, 0) * mult * left;
-    if (mine === LOTS_TO_CONTROL - 1) gain += 160 + setsHeld(s, side) * 250;
-    else if (mine < LOTS_TO_CONTROL && theirs <= room) gain += (2 * mine + 1) * 14;
-    // The lot that puts the district out of the rival's reach.
-    if (theirs < LOTS_TO_CONTROL && mine === room) gain += theirs * theirs * 22 + (theirs === LOTS_TO_CONTROL - 1 ? setsHeld(s, other(side)) * 180 : 0);
-  }
-  return gain * w.land - d.cost * cashRate;
+  const share = rentShare(s), left = s.cash[side] - d.cost, cost = d.cost * 0.95 + Math.max(0, 250 - left) * 0.45;
+  const dist = districtOf[d.at], mult = setOwner(s, dist) === side ? 2 : 1;
+  if (d.kind === 'build') return ((baseRent(d.at, s.level[d.at] + 1) - baseRent(d.at, s.level[d.at])) * mult * share + d.cost * 0.95) * w.land - cost;
+  const mine = lotsHeld(s, dist, side), theirs = lotsHeld(s, dist, other(side));
+  let gain = d.cost * 0.95 + baseRent(d.at, 0) * share;
+  if (mine === 2) gain += 300 * (2 * setsHeld(s, side) + 1);
+  else if (!theirs) gain += (2 * mine + 1) * 30;
+  // Owning one square of a set keeps it from the rival for good.
+  if (!mine) gain += theirs === 2 ? 150 * (2 * setsHeld(s, other(side)) + 1) : theirs * 30;
+  return gain * w.land - cost;
 }
 
 /** The building worth most right now, or null when none earns its keep. */
 function bestBuild(s: State, side: Side, w: Persona, maxLevel: number): Deal | null {
   let best: Deal | null = null, bestGain = 5;
-  for (let i = N; i < SQUARES - N; i++) {
+  for (const set of SETS) for (const i of set.lots) {
     if (s.owner[i] !== side || s.level[i] >= maxLevel) continue;
     const d: Deal = { kind: 'build', at: i, cost: buildCost(i, s.level[i] + 1) };
     if (d.cost > s.cash[side] || buildBlock(s, i, side)) continue;
@@ -134,13 +119,8 @@ class Search {
   /** The purchase and building used inside the tree: whatever looks best at a glance. */
   quickDeals(s: State): void {
     const side = s.turn;
-    let best: Deal | null = null, bestGain = 5;
-    for (let i = N; i < SQUARES - N; i++) {
-      if (s.owner[i] >= 0 || !s.board[i] || sideOf(s.board[i]) !== side || priceOf(i) > s.cash[side]) continue;
-      const d: Deal = { kind: 'buy', at: i, cost: priceOf(i) }, g = dealGain(s, d, side, this.w);
-      if (g > bestGain) { bestGain = g; best = d; }
-    }
-    if (best) playDeal(s, best);
+    const at = forSale(s);
+    if (at >= 0 && priceOf(at) <= s.cash[side]) { const d: Deal = { kind: 'buy', at, cost: priceOf(at) }; if (dealGain(s, d, side, this.w) > 0) playDeal(s, d); }
     for (let n = 0; n < 2; n++) { const b = bestBuild(s, side, this.w, 2); if (!b) break; playDeal(s, b); }
   }
 
@@ -169,7 +149,7 @@ class Search {
         if (quiet && !cap) continue;
         const rent = rentFor(s, to, side);
         if (rent > s.cash[side]) continue;
-        let k = cap ? 1000 + PIECE_VALUE[cap] * 4 - PIECE_VALUE[Math.abs(p)] : 0;
+        let k = cap ? 1000 + (PIECE_VALUE[cap] + PIECE_WORTH[cap]) * 4 - PIECE_VALUE[Math.abs(p)] : 0;
         if (s.owner[to] < 0 && districtOf[to] >= 0) k += priceOf(to);
         moves.push({ from: i, to, k: k - rent });
       }
@@ -191,14 +171,10 @@ class Search {
     return best;
   }
 
-  /** Cheap stand-in for endTurn: flat income so the tree stays fast. */
+  /** Cheap stand-in for endTurn. */
   pass(s: State) {
-    const me = s.turn;
-    let inc = STIPEND;
-    for (let i = N; i < SQUARES - N; i++) if (s.owner[i] === me) inc += baseYield(i, s.level[i]);
-    s.cash[me] += inc;
-    if (me === 1 && s.round < MAX_ROUND) s.round++;
-    s.turn = other(me); s.bought = s.hired = false;
+    if (s.turn === 1 && s.round < MAX_ROUND) s.round++;
+    s.turn = other(s.turn); s.landed = -1;
   }
 }
 
@@ -214,10 +190,8 @@ export function chooseTurn(state: State, persona: Persona, rand: () => number = 
     if (m) makeMove(t, m);
     const top = (u: State, buying: boolean, n: number): (Deal | null)[] => {
       if (idle) return [null];
-      let hires = 0;
       const ranked = possibleDeals(u).filter((d) => (d.kind === 'buy') === buying && d.cost <= u.cash[side])
-        .map((d) => ({ d, g: dealGain(u, d, side, persona) + (m && d.at === m.to ? 10 : 0) })).sort((a, b) => b.g - a.g)
-        .filter(({ d }) => d.kind !== 'hire' || ++hires < 2);
+        .map((d) => ({ d, g: dealGain(u, d, side, persona) })).sort((a, b) => b.g - a.g);
       return [null, ...ranked.slice(0, n).map((r) => r.d)];
     };
     for (const buy of top(t, true, 2)) {
@@ -259,8 +233,3 @@ export function chooseTurn(state: State, persona: Persona, rand: () => number = 
   } catch (e) { if (!(e instanceof Timeout)) throw e; }
   return best.turn;
 }
-
-/** Does this side have an obvious one-turn win or loss? Used by the coach, not the search. */
-export const danger = (s: State, side: Side) => inCheck(s, side) || winningLots(s, other(side)).length > 0;
-export type { PieceType };
-export { KNIGHT, BISHOP, ROOK, QUEEN, HIRE_COST };
