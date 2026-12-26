@@ -1,9 +1,9 @@
 import * as THREE from 'three';
-import { SQUARES, N, KNIGHT, isLot, sq, inside } from '../engine/board.ts';
+import { SQUARES, N, KNIGHT, ROOK, QUEEN, KING, isLot, sq, inside } from '../engine/board.ts';
 import type { State } from '../engine/rules.ts';
 import { World } from './world.ts';
 import type { Quality } from './world.ts';
-import { makeGround, makeLots, worldX, worldZ, PAD_X, PAD_Y, PAD_SIZE } from './lots.ts';
+import { makeGround, makeLots, worldX, worldZ, PAD_X, PAD_Y, PAD_SIZE, BOARD_SCALE } from './lots.ts';
 import { makePiece, SIDE_COLOR } from './pieces.ts';
 import { makeWilds } from './nature.ts';
 import { Life } from './life.ts';
@@ -12,6 +12,7 @@ import { shared } from './kit.ts';
 export type Mark = 'free' | 'buy' | 'rent' | 'take' | 'pick' | 'deal' | 'last' | 'check' | 'set';
 const MARK_COLOR: Record<Mark, string> = { free: '#12b866', buy: '#ffd45e', rent: '#ff9a3c', take: '#ff4a3a', pick: '#ffffff', deal: '#ffd45e', last: '#9fc4ff', check: '#ff2f2f', set: '#ff7a1f' };
 const HEIGHT = [0, 0.62, 0.8, 0.86, 0.68, 0.93, 1.12];
+const rippleGeo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
 const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
 
 export const padX = (s: number) => worldX(s) + (isLot(s) ? PAD_X : 0);
@@ -20,6 +21,8 @@ export { worldX, worldZ };
 /** The living board: owns every mesh, plays animations and turns pointer positions into squares. */
 export class Stage {
   world: World; lots = makeLots(); life = new Life();
+  /** Holds everything measured in squares. */
+  private board = new THREE.Group();
   private pieces = new Map<number, THREE.Mesh>(); private marks: THREE.Mesh[] = []; private tweens: { t: number; d: number; fn: (k: number) => void; done: () => void }[] = [];
   private lifted = -1; private hover = -1; speed = 1; private lift = new Map<THREE.Mesh, number>(); private timeGoal = 0; onFrame: (dt: number) => void = () => {};
   private last = 0; private slow = 0; private frames = 0; onSlow: () => void = () => {}; orbit = false; private coinGeo: THREE.BufferGeometry; private coinMat: THREE.Material;
@@ -27,8 +30,8 @@ export class Stage {
   constructor(canvas: HTMLCanvasElement, quality: Quality) {
     this.world = new World(canvas, quality);
     const s = this.world.scene;
-    s.add(makeGround(), makeWilds(), this.life.group);
-    for (const l of this.lots) if (l) s.add(l.group);
+    this.board.scale.setScalar(BOARD_SCALE); s.add(this.board, makeWilds(), this.life.group); this.board.add(makeGround(), this.life.local);
+    for (const l of this.lots) if (l) this.board.add(l.group);
     const g = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
     for (let i = 0; i < SQUARES; i++) {
       const m = new THREE.ShaderMaterial({
@@ -41,7 +44,7 @@ export class Stage {
           gl_FragColor=vec4(uC*mix(1.15,.62,uNight), max(max(edge*.95,fill),glow)*uA*p); }`,
       });
       const q = new THREE.Mesh(g, m), home = !isLot(i); q.position.set(padX(i), home ? 0.056 : PAD_Y + 0.006, worldZ(i)); q.scale.setScalar(home ? 0.86 : PAD_SIZE + 0.03); q.visible = false; q.renderOrder = 5;
-      this.marks.push(q); s.add(q);
+      this.marks.push(q); this.board.add(q);
     }
     this.coinGeo = new THREE.CylinderGeometry(0.052, 0.052, 0.014, 20).rotateX(Math.PI / 2); this.coinMat = new THREE.MeshStandardMaterial({ color: '#ffc84a', metalness: 1, roughness: 0.25, emissive: '#7a4a00', emissiveIntensity: 0.5 });
     addEventListener('resize', () => this.resize());
@@ -66,7 +69,7 @@ export class Stage {
     if (this.orbit) w.goal.yaw += dt * 0.045;
     if (Math.abs(this.timeGoal - w.time) > 0.0004) w.setTime(w.time + (this.timeGoal - w.time) * (1 - Math.exp(-dt * 1.3)));
     for (const [s, m] of this.pieces) {
-      const goal = s === this.lifted ? 0.13 : s === this.hover ? 0.045 : 0, y = this.lift.get(m) ?? 0, n = y + (goal - y) * (1 - Math.exp(-dt * 13));
+      const goal = s === this.lifted ? 0.17 + 0.022 * Math.sin(shared.uTime.value * 3.4) : s === this.hover ? 0.045 : 0, y = this.lift.get(m) ?? 0, n = y + (goal - y) * (1 - Math.exp(-dt * 13));
       this.lift.set(m, n); if (!m.userData.busy) m.position.y = PAD_Y + n;
     }
     for (const l of this.lots) l?.update(dt);
@@ -84,53 +87,92 @@ export class Stage {
     this.syncLots(s, animate);
   }
   syncLots(s: State, animate = true) { this.lots.forEach((l, i) => l?.set(s.owner[i], s.level[i], animate)); this.life.refreshLights(this.lots); }
-  private addPiece(p: number, at: number) { const m = makePiece(p); m.position.set(padX(at), PAD_Y, worldZ(at)); this.world.scene.add(m); this.pieces.set(at, m); m.userData.p = p; return m; }
+  private addPiece(p: number, at: number) { const m = makePiece(p); m.position.set(padX(at), PAD_Y, worldZ(at)); this.board.add(m); this.pieces.set(at, m); m.userData.p = p; return m; }
   setTime(t: number, now = false) { this.timeGoal = t; if (now) this.world.setTime(t, true); }
 
   async move(from: number, to: number, promotedTo: number, onHit: () => void) {
     const m = this.pieces.get(from)!, victim = this.pieces.get(to); this.lifted = -1; this.hover = -1;
     const p = m.userData.p as number, jump = Math.abs(p) === KNIGHT, x0 = m.position.x, z0 = m.position.z, y0 = m.position.y - PAD_Y, x1 = padX(to), z1 = worldZ(to), dist = Math.hypot(x1 - x0, z1 - z0);
-    m.userData.busy = true; this.pieces.delete(from);
-    const h = jump ? 0.95 : 0.2 + dist * 0.035;
-    let hit = false;
-    await this.tween(jump ? 0.55 : 0.36 + dist * 0.045, (t) => {
-      const k = ease(t); m.position.set(x0 + (x1 - x0) * k, PAD_Y + y0 * (1 - t) + Math.sin(Math.PI * Math.min(1, t)) * h, z0 + (z1 - z0) * k);
-      const tilt = Math.sin(Math.PI * 2 * k) * 0.1 * Math.min(1, dist / 2); m.rotation.x = ((z1 - z0) / (dist || 1)) * -tilt; m.rotation.z = ((x1 - x0) / (dist || 1)) * tilt;
-      if (t > (victim ? 0.7 : 0.86) && !hit) { hit = true; onHit(); if (victim) this.topple(victim, x1 - x0, z1 - z0); }
+    m.userData.busy = true; this.pieces.delete(from); m.renderOrder = 0;
+    const type = Math.abs(p), heavy = type === ROOK || type === QUEEN || type === KING, ux = (x1 - x0) / (dist || 1), uz = (z1 - z0) / (dist || 1);
+    // Lean about the ground axis at right angles to the travel, whatever way the piece itself faces.
+    const axis = new THREE.Vector3(uz, 0, -ux), q0 = m.quaternion.clone(), q = new THREE.Quaternion(), lean = (a: number, turn = 0) => { q.setFromAxisAngle(axis, a); m.quaternion.copy(q).multiply(q0); if (turn) m.rotateY(turn); };
+    const squash = (k: number) => m.scale.set(1 + k * 0.5, 1 - k, 1 + k * 0.5);
+    const h = jump ? 0.85 + dist * 0.12 : heavy ? 0.1 + dist * 0.012 : 0.17 + dist * 0.03, air = jump ? 0.56 : 0.34 + dist * (heavy ? 0.055 : 0.045);
+    // Gather, travel, strike, settle.
+    await this.tween(jump ? 0.15 : 0.1, (t) => { const k = Math.sin(t * Math.PI / 2); squash((jump ? 0.1 : 0.03) * k); lean(-0.1 * k); m.position.y = PAD_Y + y0 * (1 - k * 0.6); });
+    const y1 = m.position.y - PAD_Y; let hit = false, trail = 0;
+    await this.tween(air, (t) => {
+      const k = jump ? t * t * (3 - 2 * t) : ease(t), up = Math.sin(Math.PI * t);
+      m.position.set(x0 + (x1 - x0) * k, PAD_Y + y1 * (1 - t) + up * h, z0 + (z1 - z0) * k);
+      squash(-0.05 * up); lean((jump ? 0.42 : 0.2 * Math.min(1, dist / 2)) * Math.sin(Math.PI * 2 * t) * (t < 0.5 ? 0.7 : 1) - 0.1 * Math.max(0, 1 - t * 5));
+      if (heavy && t - trail > 0.16 && t < 0.85) { trail = t; this.life.dust(m.position.x, PAD_Y, m.position.z, 3, 0.2); }
+      if (victim && t > 0.8 && !hit) { hit = true; onHit(); this.topple(victim, ux, uz); this.world.jolt(heavy ? 0.05 : 0.035); }
     });
-    m.position.y = PAD_Y; m.rotation.x = m.rotation.z = 0; m.userData.busy = false; this.lift.set(m, 0);
-    this.life.dust(x1, PAD_Y, z1, victim ? 22 : 10, 0.36);
-    if (promotedTo && promotedTo !== p) { this.life.spark(x1, 0.7, z1, '#ffd45e', 40); m.removeFromParent(); this.addPiece(promotedTo, to); } else this.pieces.set(to, m);
+    if (!hit) onHit();
+    m.position.set(x1, PAD_Y, z1); this.lift.set(m, 0);
+    this.life.dust(x1, PAD_Y, z1, victim ? 24 : heavy || jump ? 15 : 9, 0.36); this.ripple(x1, z1, victim ? '#ff6a4a' : '#ffffff', victim ? 1.5 : 0.9); if (heavy && !victim) this.world.jolt(0.012);
+    const land = this.tween(0.3, (t) => { const f = (1 - t) ** 2; squash(Math.cos(t * 9) * 0.085 * f * (jump ? 1.3 : 1)); lean(Math.sin(t * 13) * 0.075 * f); }).then(() => { m.scale.setScalar(1); m.quaternion.copy(q0); m.userData.busy = false; });
+    this.pieces.set(to, m); await land;
+    if (promotedTo && promotedTo !== p && this.pieces.get(to) === m) await this.crown(m, promotedTo, to);
   }
-  private topple(m: THREE.Mesh, dx: number, dz: number) {
-    const l = Math.hypot(dx, dz) || 1, x = m.position.x, z = m.position.z, q0 = m.quaternion.clone(), axis = new THREE.Vector3(dz / l, 0, -dx / l), q = new THREE.Quaternion();
+  /** A pawn reaches the far row: it spins up and comes down a queen. */
+  private async crown(m: THREE.Mesh, p: number, at: number) {
+    const x = padX(at), z = worldZ(at), yaw = m.rotation.y; m.userData.busy = true;
+    await this.tween(0.35, (t) => { m.position.y = PAD_Y + 0.5 * ease(t); m.rotation.y = yaw + t * t * 9; m.scale.setScalar(1 - 0.55 * t * t); });
+    m.removeFromParent(); if (this.pieces.get(at) !== m) return;
+    const n = this.addPiece(p, at), r = n.rotation.y; n.userData.busy = true; this.life.spark(x, 0.8, z, '#ffd45e', 46);
+    await this.tween(0.55, (t) => { const k = 1 - (1 - t) ** 3; n.scale.setScalar(0.5 + 0.5 * k); n.rotation.y = r - (1 - k) * 7; n.position.y = PAD_Y + 0.5 * (1 - ease(t)); });
+    n.scale.setScalar(1); n.userData.busy = false; this.life.dust(x, PAD_Y, z, 18); this.ripple(x, z, '#ffd45e', 1.6);
+  }
+  private topple(m: THREE.Mesh, ux: number, uz: number) {
+    const x = m.position.x, z = m.position.z, q0 = m.quaternion.clone(), axis = new THREE.Vector3(uz, 0, -ux), q = new THREE.Quaternion(), spin = new THREE.Quaternion(), upv = new THREE.Vector3(0, 1, 0), side = Math.random() < 0.5 ? -1 : 1;
     m.userData.busy = true;
-    this.life.spark(x, 0.35, z, m.userData.p > 0 ? '#fff0d0' : '#8fa8e0', 14);
-    // Knocked clear of the square before the attacker settles on it, tumbling away, gone before it lands anywhere.
-    void this.tween(0.7, (t) => {
-      const out = 1.05 * (1 - (1 - t) ** 2.2);
-      q.setFromAxisAngle(axis, t * 2.5); m.quaternion.copy(q).multiply(q0);
-      m.position.set(x + (dx / l) * out, PAD_Y + 0.95 * Math.sin(Math.PI * Math.min(1, t * 0.92)), z + (dz / l) * out);
-      m.scale.setScalar(1 - Math.max(0, t - 0.5) * 2);
+    this.life.spark(x, 0.35, z, m.userData.p > 0 ? '#fff0d0' : '#8fa8e0', 20);
+    // Knocked over, bounces once on its side, rolls, then drops out of sight. It clears the square before the attacker settles.
+    let bounced = false;
+    void this.tween(1.05, (t) => {
+      const out = 1.25 * (1 - (1 - t) ** 2.4), a = t < 0.42 ? Math.sin((t / 0.42) * Math.PI) * 0.62 : t < 0.68 ? Math.sin(((t - 0.42) / 0.26) * Math.PI) * 0.16 : 0, fall = 1.62 * Math.min(1, t / 0.42), gone = Math.max(0, (t - 0.76) / 0.24);
+      if (t >= 0.42 && !bounced) { bounced = true; this.life.dust(m.position.x, PAD_Y, m.position.z, 12, 0.3); }
+      q.setFromAxisAngle(axis, fall); spin.setFromAxisAngle(upv, side * t * 1.3); m.quaternion.copy(spin).multiply(q).multiply(q0);
+      m.position.set(x + ux * out, PAD_Y + a + 0.16 * Math.min(1, t / 0.42) - gone * gone * 0.2, z + uz * out);
+      m.scale.setScalar(Math.max(0.001, 1 - gone * gone));
     }).then(() => m.removeFromParent());
   }
-  async hire(p: number, at: number) {
-    const m = this.addPiece(p, at); m.userData.busy = true;
-    await this.tween(0.5, (t) => { const k = 1 - (1 - t) ** 3; m.position.y = PAD_Y + (1 - k) * 1.6; m.scale.setScalar(0.6 + 0.4 * k); });
-    m.scale.setScalar(1); m.userData.busy = false; this.life.dust(padX(at), PAD_Y, worldZ(at), 16);
+  /** A ring that runs out across the ground. */
+  ripple(x: number, z: number, color: string, size = 1) {
+    const m = new THREE.Mesh(rippleGeo, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uC: { value: new THREE.Color(color) }, uK: { value: 0 } }, vertexShader: 'varying vec2 vU; void main(){ vU=uv*2.-1.; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: 'varying vec2 vU; uniform vec3 uC; uniform float uK; void main(){ float r=length(vU), w=.05+.16*(1.-uK), a=smoothstep(w,0.,abs(r-uK*.84))*(1.-uK)*(1.-uK); gl_FragColor=vec4(uC*1.2,a*.85); }' }));
+    m.position.set(x, PAD_Y + 0.02, z); m.scale.setScalar(size * 1.5); m.renderOrder = 6; this.board.add(m);
+    void this.tween(0.6, (t) => { (m.material as THREE.ShaderMaterial).uniforms.uK.value = 1 - (1 - t) ** 2.2; }).then(() => { m.removeFromParent(); (m.material as THREE.Material).dispose(); });
   }
-  built(at: number) { const x = worldX(at) - 0.3, z = worldZ(at); this.life.dust(x, 0.06, z - 0.2, 12, 0.3); this.life.dust(x, 0.06, z + 0.2, 12, 0.3); void this.wait(0.6).then(() => this.life.spark(x, 0.6, z, '#ffd45e', 16)); }
+  async hire(p: number, at: number) {
+    const m = this.addPiece(p, at), yaw = m.rotation.y; m.userData.busy = true;
+    await this.tween(0.42, (t) => { m.position.y = PAD_Y + 2.2 * (1 - t * t); m.rotation.y = yaw + (1 - t) * 3; m.scale.set(0.96, 1.06, 0.96); });
+    this.life.dust(padX(at), PAD_Y, worldZ(at), 18); this.ripple(padX(at), worldZ(at), '#ffd45e', 1.2); this.world.jolt(0.018);
+    await this.tween(0.28, (t) => { const k = Math.cos(t * 9) * 0.1 * (1 - t) ** 2; m.position.y = PAD_Y; m.scale.set(1 + k / 2, 1 - k, 1 + k / 2); });
+    m.scale.setScalar(1); m.userData.busy = false;
+  }
+  /** A deed changes from nobody's to somebody's: colour runs out from the piece, the flag is driven in, sparks fly. */
+  async claimed(at: number, side: number) {
+    const x = worldX(at), z = worldZ(at), c = side ? '#5b9bff' : '#ff7a55';
+    this.ripple(padX(at), z, c, 1.7); await this.wait(0.5); this.life.dust(x + 0.435, 0.05, z - 0.435, 9, 0.14); this.life.spark(x + 0.435, 0.12, z - 0.435, c, 12); this.world.jolt(0.012); this.life.spark(padX(at), 0.5, z, '#ffd45e', 22);
+  }
+  built(at: number) {
+    const x = worldX(at) - 0.3, z = worldZ(at);
+    for (const [t, dz] of [[0.02, 0.2], [0.3, -0.25], [0.6, 0.1], [0.9, -0.05]]) void this.wait(t + 0.001).then(() => this.life.dust(x, 0.06, z + dz, 9, 0.3));
+    void this.wait(1.06).then(() => { this.life.spark(x, 0.55, z, '#ffd45e', 24); this.life.dust(x, 0.05, z, 16, 0.42); this.world.jolt(0.012); });
+  }
   /** A coin pops out of every lot that pays. */
   coins(at: number[], delay = 0.045) {
     at.forEach((s, i) => void this.wait(i * delay + 0.001).then(() => {
-      const c = new THREE.Mesh(this.coinGeo, this.coinMat), x = worldX(s) - 0.15, z = worldZ(s); c.castShadow = true; this.world.scene.add(c);
+      const c = new THREE.Mesh(this.coinGeo, this.coinMat), x = worldX(s) - 0.15, z = worldZ(s); c.castShadow = true; this.board.add(c);
       return this.tween(0.75, (t) => { c.position.set(x, 0.35 + 0.75 * Math.sin(t * Math.PI * 0.62), z); c.rotation.y = t * 11; c.scale.setScalar(Math.min(1, t * 7) * (t > 0.8 ? (1 - t) * 5 : 1) + 0.001); }).then(() => c.removeFromParent());
     }));
   }
   /** Rent flies from the visitor to the rival's castle, or the other way. */
   pay(at: number, toSide: number, n: number) {
-    const x0 = padX(at), z0 = worldZ(at), z1 = toSide ? -3.5 : 3.5;
-    for (let i = 0; i < Math.min(9, n); i++) void this.wait(i * 0.06 + 0.001).then(() => { const c = new THREE.Mesh(this.coinGeo, this.coinMat), x1 = (Math.random() - 0.5) * 1.6; this.world.scene.add(c); return this.tween(0.8, (t) => { const k = ease(t); c.position.set(x0 + (x1 - x0) * k, 0.4 + Math.sin(Math.PI * t) * 1.5, z0 + (z1 - z0) * k); c.rotation.set(t * 9, t * 7, 0); c.scale.setScalar(Math.min(1, (1 - t) * 6)); }).then(() => c.removeFromParent()); });
+    const x0 = padX(at), z0 = worldZ(at), z1 = toSide ? -4 : 4;
+    for (let i = 0; i < Math.min(9, n); i++) void this.wait(i * 0.06 + 0.001).then(() => { const c = new THREE.Mesh(this.coinGeo, this.coinMat), x1 = (Math.random() - 0.5) * 1.6; this.board.add(c); return this.tween(0.8, (t) => { const k = ease(t); c.position.set(x0 + (x1 - x0) * k, 0.4 + Math.sin(Math.PI * t) * 1.5, z0 + (z1 - z0) * k); c.rotation.set(t * 9, t * 7, 0); c.scale.setScalar(Math.min(1, (1 - t) * 6)); }).then(() => c.removeFromParent()); });
   }
   fireworks(side: number, seconds = 9) { const go = (n: number) => { if (n <= 0) return; this.life.spark((Math.random() - 0.5) * 6, 1.7 + Math.random() * 1.3, (Math.random() - 0.5) * 5, [SIDE_COLOR[side], '#ffd45e', '#ffffff'][(Math.random() * 3) | 0], 46); void this.wait(0.28 + Math.random() * 0.3).then(() => go(n - 0.45)); }; go(seconds); }
 
@@ -144,7 +186,7 @@ export class Stage {
   /** Square under the pointer. `prefer` wins when a tall piece hides the square meant. */
   pick(px: number, py: number, prefer?: (s: number) => boolean): number {
     const r = new THREE.Raycaster(); r.setFromCamera(new THREE.Vector2((px / innerWidth) * 2 - 1, -(py / innerHeight) * 2 + 1), this.world.camera);
-    const { origin: o, direction: d } = r.ray;
+    const { origin: o, direction: d } = r.ray; o.divideScalar(BOARD_SCALE);
     let hit = -1, best = 1e9;
     for (const [s, m] of this.pieces) {
       const h = HEIGHT[Math.abs(m.userData.p)], x = m.position.x, z = m.position.z, rad = 0.2, ox = o.x - x, oz = o.z - z, a = d.x * d.x + d.z * d.z, b = ox * d.x + oz * d.z, c = ox * ox + oz * oz - rad * rad, q = b * b - a * c;
@@ -156,5 +198,7 @@ export class Stage {
     return hit >= 0 ? hit : ground;
   }
   private v = new THREE.Vector3();
-  project(x: number, y: number, z: number): [number, number] { this.v.set(x, y, z).project(this.world.camera); return [(this.v.x * 0.5 + 0.5) * innerWidth, (-this.v.y * 0.5 + 0.5) * innerHeight]; }
+  /** Where a square's centre is on screen. */
+  screenOf(s: number) { return this.project(padX(s), 0.06, worldZ(s)); }
+  project(x: number, y: number, z: number): [number, number] { this.v.set(x, y, z).multiplyScalar(BOARD_SCALE).project(this.world.camera); return [(this.v.x * 0.5 + 0.5) * innerWidth, (-this.v.y * 0.5 + 0.5) * innerHeight]; }
 }

@@ -10,19 +10,22 @@ import { hash2 } from './noise.ts';
 
 export const worldX = (s: number) => col(s) - (N - 1) / 2;
 export const worldZ = (s: number) => (N - 1) / 2 - row(s);
+/** The 8x8 board is modelled at one unit a square, then shrunk to sit on the island. */
+export const BOARD_SCALE = 7 / N;
+const EDGE = N / 2 + 0.13;
 /** The paved square a piece stands on: offset east of the building strip. */
 export const PAD_X = 0.165, PAD_SIZE = 0.6, PAD_Y = 0.052;
 const TILE = 0.955, TILE_H = 0.035;
 
 const GROUND: Mat[] = [
   { c: '#86ab4c', kind: GRASS }, { c: '#93a95c', kind: GRASS }, { c: '#c9a552', kind: GRASS }, { c: '#b5b2a8', kind: COBBLE }, { c: '#a99a5c', kind: GRASS },
-  { c: '#5f8748', kind: GRASS }, { c: '#97b867', kind: GRASS }, { c: '#cf9c72', kind: COBBLE }, { c: '#dccfae', kind: COBBLE },
+  { c: '#5f8748', kind: GRASS }, { c: '#97b867', kind: GRASS }, { c: '#cf9c72', kind: COBBLE },
 ];
 
 /** Everything that never changes: streets, lot grounds, paved pads, home courts and walls. */
 export function makeGround(): THREE.Mesh {
   const k = new Kit();
-  k.box(7.02, 0.02, 7.02, 0, -0.02, 0, { c: '#8f8674', kind: COBBLE, ao: 1 });
+  k.box(N + 0.02, 0.02, N + 0.02, 0, -0.02, 0, { c: '#8f8674', kind: COBBLE, ao: 1 });
   for (let s = 0; s < SQUARES; s++) {
     const x = worldX(s), z = worldZ(s), light = (col(s) + row(s)) % 2 === 1, d = districtOf[s];
     if (d < 0) { // home court: one big flagstone per square
@@ -41,10 +44,10 @@ export function makeGround(): THREE.Mesh {
   }
   // Low castle walls behind each home court.
   for (const side of [0, 1]) {
-    const z = side ? -3.63 : 3.63, st: Mat = side ? { c: '#6d7687', kind: BLOCKS, ao: 0.6 } : { c: '#e2cfa8', kind: BLOCKS, ao: 0.6 }, cap: Mat = { c: side ? '#8b94a5' : '#f3e6c8', ao: 1 };
-    k.box(7.1, 0.13, 0.12, 0, -0.02, z, st);
-    for (let i = 0; i < 48; i++) k.box(0.075, 0.045, 0.1, -3.5 + i * 0.149, 0.11, z, cap, 0.006);
-    for (const x of [-3.63, 3.63]) {
+    const z = side ? -EDGE : EDGE, st: Mat = side ? { c: '#6d7687', kind: BLOCKS, ao: 0.6 } : { c: '#e2cfa8', kind: BLOCKS, ao: 0.6 }, cap: Mat = { c: side ? '#8b94a5' : '#f3e6c8', ao: 1 };
+    k.box(N + 0.1, 0.13, 0.12, 0, -0.02, z, st);
+    for (let i = 0, n = Math.round(N / 0.147); i < n; i++) k.box(0.075, 0.045, 0.1, -N / 2 + (i + 0.5) * (N / n), 0.11, z, cap, 0.006);
+    for (const x of [-EDGE, EDGE]) {
       k.cyl(0.17, 0.155, 0.42, x, -0.04, z, st, 20); k.lathe([[0.155, 0], [0.185, 0.03], [0.185, 0.07], [0.185, 0.07], [0.12, 0.07]], x, 0.37, z, cap, 20);
       for (let i = 0; i < 8; i++) { const a = (i / 8) * 6.283; k.push(x + Math.sin(a) * 0.162, 0.44, z + Math.cos(a) * 0.162, a); k.box(0.07, 0.05, 0.04, 0, 0, 0, cap, 0.005); k.pop(); }
       k.lathe([[0.1, 0], [0.135, 0.004], [0.135, 0.004], [0.06, 0.12], [0, 0.26]], x, 0.44, z, { c: SIDE_COLOR[side], kind: 1, rough: 0.7 }, 18);
@@ -53,9 +56,9 @@ export function makeGround(): THREE.Mesh {
     }
   }
   // Side kerbs and street lamps along the east and west edges.
-  for (const x of [-3.62, 3.62]) {
-    k.box(0.09, 0.05, 6.9, x, -0.02, 0, { c: '#cbbd9f', kind: BLOCKS }, 0.01);
-    for (let i = 0; i < 6; i++) lamp(k, x, -2.5 + i);
+  for (const x of [-EDGE + 0.01, EDGE - 0.01]) {
+    k.box(0.09, 0.05, N - 0.1, x, -0.02, 0, { c: '#cbbd9f', kind: BLOCKS }, 0.01);
+    for (let i = 0; i < N - 1; i++) lamp(k, x, -(N - 2) / 2 + i);
   }
   return kitMesh(k);
 }
@@ -113,12 +116,6 @@ function plants(s: number): { fixed: Leaves; wild: Leaves; bits: Kit } {
       bits.ball(0.017, X + 0.07, y + 0.128, z, { c: '#ffb85c', glow: 1.15, rough: 0.5 }, 8);
     }
     for (let i = 0; i < 6; i++) for (const z of [-0.41, 0.41]) { const c = ['#f0a63a', '#e8583a', '#ffd27a'][i % 3]; bits.box(0.003, 0.09, 0.003, PAD_X - 0.25 + i * 0.1, y, z, { c: '#4a3a30' }); bits.ball(0.0135, PAD_X - 0.25 + i * 0.1, y + 0.095, z, { c, glow: 1.1, rough: 0.6 }, 7, 1.2); }
-  } else { // Crown Square: a fountain
-    const st: Mat = { c: '#efe6d2', rough: 0.55 }, wtr: Mat = { c: '#5fb9c4', rough: 0.06, ao: 1 };
-    bits.lathe([[0.135, 0], [0.14, 0.04], [0.14, 0.05], [0.14, 0.05], [0.118, 0.05], [0.118, 0.05], [0.115, 0.03]], X, y, 0, st, 28); bits.lathe([[0.118, 0], [0, 0.0005]], X, y + 0.037, 0, wtr, 28);
-    bits.lathe([[0.03, 0], [0.018, 0.03], [0.016, 0.1], [0.07, 0.125], [0.075, 0.135], [0.075, 0.135], [0.06, 0.13], [0, 0.128]], X, y + 0.03, 0, st, 22); bits.lathe([[0.012, 0], [0.01, 0.05], [0.034, 0.066], [0.03, 0.07], [0, 0.07]], X, y + 0.155, 0, st, 16); bits.ball(0.013, X, y + 0.238, 0, { c: '#e6b95c', metal: 1, rough: 0.28 }, 10);
-    for (const z of [-0.34, 0.34]) { bits.box(0.13, 0.05, 0.13, X, y, z, st, 0.006); wild.blob(X, y + 0.12, z, 0.07, 110, 0.022, ['#4f7f3e', '#5d9048'], 0.15); }
-    border((x, z, i) => { if (i % 2) fixed.blob(x, y + 0.02, z, 0.027, 16, 0.018, ['#5d9048', '#d8b13c'], 0.1); }, 10);
   }
   return { fixed, wild, bits };
 }
@@ -143,16 +140,21 @@ function flagMaterial(color: string) {
 const flagMats = SIDE_COLOR.map(flagMaterial);
 const sideMats = SIDE_COLOR.map((c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.38 }));
 const poleMat = new THREE.MeshStandardMaterial({ color: '#e6b95c', metalness: 0.9, roughness: 0.35 });
-const kerbGeo = (() => { const k = new Kit(), h = 0.042, w = 0.021, q = TILE / 2 - 0.004; const m: Mat = { c: '#fff', kind: PLAIN }; k.box(q * 2, h, w, 0, 0, q - w / 2, m, 0.006); k.box(q * 2, h, w, 0, 0, -q + w / 2, m, 0.006); k.box(w, h, q * 2 - w * 2, q - w / 2, 0, 0, m, 0.006); k.box(w, h, q * 2 - w * 2, -q + w / 2, 0, 0, m, 0.006); return k.geo(); })();
+const kerbGeo = (() => { const k = new Kit(), h = 0.05, w = 0.036, q = TILE / 2 - 0.004; const m: Mat = { c: '#fff', kind: PLAIN }; k.box(q * 2, h, w, 0, 0, q - w / 2, m, 0.006); k.box(q * 2, h, w, 0, 0, -q + w / 2, m, 0.006); k.box(w, h, q * 2 - w * 2, q - w / 2, 0, 0, m, 0.006); k.box(w, h, q * 2 - w * 2, -q + w / 2, 0, 0, m, 0.006); return k.geo(); })();
+/** A second band in the owner's colour around the pad itself, so ownership reads from any angle and under any building. */
+const bandGeo = (() => { const k = new Kit(), w = 0.05, q = PAD_SIZE / 2 + 0.012, h = 0.03; const m: Mat = { c: '#fff', kind: PLAIN }; k.box(q * 2, h, w, 0, 0, q - w / 2, m, 0.006); k.box(q * 2, h, w, 0, 0, -q + w / 2, m, 0.006); k.box(w, h, q * 2 - w * 2, q - w / 2, 0, 0, m, 0.006); k.box(w, h, q * 2 - w * 2, -q + w / 2, 0, 0, m, 0.006); return k.geo(); })();
+/** Poles and boards that go up before a building and come down after it. */
+const scaffoldGeo = (() => { const k = new Kit(), w: Mat = { c: '#b98a52', ao: 1 }, X = 0.15, Z = 0.46; for (const x of [-X, X]) for (const z of [-Z, -Z / 3, Z / 3, Z]) k.box(0.014, 1, 0.014, x, 0, z, w); for (const y of [0.3, 0.62, 0.94]) for (const x of [-X, X]) k.box(0.035, 0.012, Z * 2 + 0.05, x, y, 0, { c: '#d3a868', kind: PLANKS, ao: 1 }); for (const y of [0.3, 0.62, 0.94]) for (const z of [-Z, Z]) k.box(X * 2, 0.01, 0.012, 0, y, z, w); return k.geo(); })();
 const poleGeo = new THREE.CylinderGeometry(0.0065, 0.008, 0.42, 7).translate(0, 0.21, 0);
 
+const easeOut = (t: number) => 1 - (1 - t) ** 3;
 const easeBack = (t: number) => { const c = 1.9; return 1 + (c + 1) * (t - 1) ** 3 + c * (t - 1) ** 2; };
 
 export class LotView {
   group = new THREE.Group(); s: number; owner = -1; level = 0;
-  private wild = new THREE.Group(); private kerb: THREE.Mesh; private pole = new THREE.Group(); private flag: THREE.Mesh;
+  private wild = new THREE.Group(); private kerb: THREE.Mesh; private band: THREE.Mesh; private scaffold: THREE.Mesh | null = null; private rest: Float32Array | null = null; private pole = new THREE.Group(); private flag: THREE.Mesh;
   private body: THREE.Group | null = null; private old: THREE.Group | null = null; private spin: { m: THREE.Mesh; axis: 'x' | 'y'; v: number } | null = null;
-  built: Built | null = null; private rise = 1; private mark = 0; private wildK = 1;
+  built: Built | null = null; private rise = 1; private mark = 1; private wildK = 1;
   constructor(s: number) {
     this.s = s; this.group.position.set(worldX(s), 0, worldZ(s));
     const { fixed, wild, bits } = plants(s);
@@ -167,41 +169,59 @@ export class LotView {
     if (strip.p.length) this.wild.add(kitMesh(strip));
     if (rest.p.length) this.group.add(kitMesh(rest));
     this.kerb = new THREE.Mesh(kerbGeo, sideMats[0]); this.kerb.receiveShadow = true; this.kerb.visible = false;
+    this.band = new THREE.Mesh(bandGeo, sideMats[0]); this.band.receiveShadow = true; this.band.visible = false; this.band.position.set(PAD_X, PAD_Y - 0.021, 0);
     const p = new THREE.Mesh(poleGeo, poleMat), ball = new THREE.Mesh(new THREE.SphereGeometry(0.014, 10, 8), poleMat); ball.position.y = 0.425; p.castShadow = true;
     this.flag = new THREE.Mesh(FLAG, flagMats[0]); this.flag.position.set(0.006, 0.36, 0); this.flag.rotation.y = 0.35; this.flag.castShadow = true;
     this.pole.add(p, ball, this.flag); this.pole.position.set(0.435, TILE_H, -0.435); this.pole.visible = false;
-    this.group.add(this.wild, this.kerb, this.pole);
+    this.group.add(this.wild, this.kerb, this.band, this.pole);
   }
   set(owner: number, level: number, animate: boolean) {
     if (owner === this.owner && level === this.level) return;
     const changedOwner = owner !== this.owner;
     this.owner = owner;
-    this.kerb.visible = this.pole.visible = owner >= 0;
-    if (owner >= 0) { this.kerb.material = sideMats[owner]; this.flag.material = flagMats[owner]; }
-    if (changedOwner) this.mark = animate ? 0 : 1;
+    this.kerb.visible = this.band.visible = this.pole.visible = owner >= 0;
+    if (owner >= 0) { this.kerb.material = this.band.material = sideMats[owner]; this.flag.material = flagMats[owner]; }
+    if (changedOwner) this.mark = animate && owner >= 0 ? 0 : 1;
     if (level !== this.level || changedOwner) {
       this.old?.removeFromParent(); this.old = this.body; this.body = null; this.spin = null; this.built = null;
       if (level > 0) {
         const b = building(districtOf[this.s], level, owner, this.s), g = new THREE.Group(); this.built = b;
-        const m = kitMesh(b.geo); g.add(m);
+        const m = kitMesh(b.geo); g.add(m); b.geo.computeBoundingSphere(); this.rest = animate ? (b.geo.getAttribute('position').array as Float32Array).slice() : null;
         if (b.spin) { const r = kitMesh(b.spin.geo); r.position.copy(b.spin.at); g.add(r); this.spin = { m: r, axis: b.spin.axis, v: b.spin.speed }; }
         g.position.y = TILE_H; this.body = g; this.group.add(g);
       }
       this.rise = animate ? 0 : 1;
+      this.scaffold?.removeFromParent(); this.scaffold = null;
+      if (animate && level > 0) { const f = kitMesh(scaffoldGeo); f.position.set(STRIP_X, TILE_H, level === 1 ? -0.1 : 0); f.scale.set(1, 0.001, level === 1 ? 0.6 : 1); this.scaffold = f; this.group.add(f); this.raise(0); }
       if (!animate) { this.old?.removeFromParent(); this.old = null; }
     }
     this.level = level; this.wildK = level > 0 ? 0 : 1;
-    if (!animate) { this.wild.scale.setScalar(this.wildK || 0.001); this.wild.visible = this.wildK > 0; if (this.body) this.body.scale.setScalar(1); this.kerb.position.y = 0.006; this.pole.scale.setScalar(1); }
+    if (!animate) { this.wild.scale.setScalar(this.wildK || 0.001); this.wild.visible = this.wildK > 0; if (this.body) this.body.scale.setScalar(1); this.kerb.position.y = 0.006; this.kerb.scale.setScalar(1); this.band.scale.setScalar(1); this.pole.scale.setScalar(1); this.pole.position.y = TILE_H; }
+  }
+  /** Builds upward: everything above the working height is held down at it, so walls rise course by course and the roof goes on last. */
+  private raise(k: number) {
+    const g = this.body?.children[0] as THREE.Mesh | undefined, r = this.rest; if (!g || !r) return;
+    const p = g.geometry.getAttribute('position') as THREE.BufferAttribute, a = p.array as Float32Array, cut = 0.002 + k * (this.built!.top + 0.45);
+    for (let i = 1; i < a.length; i += 3) a[i] = Math.min(r[i], cut);
+    p.needsUpdate = true; this.body!.visible = k > 0;
+    if (k >= 1) this.rest = null;
   }
   update(dt: number) {
     if (this.spin) this.spin.m.rotation[this.spin.axis] += dt * this.spin.v;
-    if (this.mark < 1) { this.mark = Math.min(1, this.mark + dt * 1.8); const e = easeBack(this.mark); this.kerb.position.y = 0.006 - 0.05 * (1 - Math.min(1, e)); this.pole.scale.set(1, Math.max(0.01, e), 1); }
+    if (this.mark < 1 && this.owner >= 0) {
+      // Claimed: colour spreads from the pad to the lot line, then the flag is driven in.
+      this.mark = Math.min(1, this.mark + dt * 1.15);
+      const m = this.mark, b = Math.max(0.01, easeBack(Math.min(1, m / 0.35))), k = Math.min(1, Math.max(0, (m - 0.15) / 0.4)), f = Math.min(1, Math.max(0, (m - 0.4) / 0.24)), w = Math.max(0, (m - 0.64) / 0.36);
+      this.band.scale.set(b, 1, b); this.kerb.visible = k > 0; const s = 0.55 + 0.45 * easeOut(k); this.kerb.scale.set(s, 1, s); this.kerb.position.y = 0.006;
+      this.pole.visible = f > 0; this.pole.position.y = TILE_H + 0.9 * (1 - f * f); this.pole.rotation.z = Math.sin(w * 22) * 0.16 * (1 - w) ** 2 * (w > 0 ? 1 : 0);
+    }
     if (this.rise < 1) {
-      this.rise = Math.min(1, this.rise + dt * 1.35);
-      const out = Math.max(0, 1 - this.rise * 3), up = Math.max(0, (this.rise - 0.22) / 0.78), e = up <= 0 ? 0.001 : easeBack(up);
+      this.rise = Math.min(1, this.rise + dt * 0.78);
+      const r = this.rise, out = Math.max(0, 1 - r * 5), up = Math.min(1, Math.max(0, (r - 0.18) / 0.62));
       if (this.old) { this.old.scale.set(1, Math.max(0.001, out), 1); if (!out) { this.old.removeFromParent(); this.old = null; } }
-      if (this.body) this.body.scale.set(0.86 + 0.14 * Math.min(1, e), Math.max(0.001, e), 0.86 + 0.14 * Math.min(1, e));
-      const w = this.wildK ? Math.max(0.001, up) : Math.max(0.001, out);
+      if (this.body) { this.raise(up); if (this.spin) this.spin.m.visible = r > 0.8; const p = Math.max(0, (r - 0.8) / 0.2), q = Math.sin(p * Math.PI) * 0.05; this.body.scale.set(1 + q, 1 - q, 1 + q); }
+      if (this.scaffold) { const h = this.built!.top + 0.06, s = r < 0.8 ? easeOut(Math.min(1, r / 0.2)) : 1 - easeOut((r - 0.8) / 0.2); this.scaffold.scale.y = Math.max(0.001, h * s); if (r >= 1) { this.scaffold.removeFromParent(); this.scaffold = null; } }
+      const w = this.wildK ? Math.max(0.001, r) : Math.max(0.001, out);
       if (this.wild.visible || this.wildK) { this.wild.visible = w > 0.01; this.wild.scale.set(1, w, 1); }
     }
   }

@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { DISTRICTS, SETS, SQUARES, N, districtOf, sq, KING, PAWN, ROOK, QUEEN, KNIGHT, CROWN_SQUARE, START_CASH, STIPEND, MAX_ROUND } from '../src/engine/board.ts';
+import { DISTRICTS, SETS, SQUARES, N, districtOf, sq, KING, PAWN, ROOK, QUEEN, KNIGHT, BISHOP, LOTS_TO_CONTROL, DISTRICTS_TO_WIN, START_CASH, STIPEND, MAX_ROUND } from '../src/engine/board.ts';
 import {
-  newGame, clone, legalMoves, movesFrom, pseudoTargets, rentFor, attacked, makeMove, makeDeal, endTurn, possibleDeals, dealBlock, hireCost,
-  hasMonopoly, incomeOf, inCheck, netWorth, yieldOf, buildBlock, takeoverCost, toJSON, fromJSON, rng, festivalPair, setOwner,
+  newGame, clone, legalMoves, movesFrom, pseudoTargets, rentFor, attacked, makeMove, makeDeal, endTurn, possibleDeals, canAfford, legalDeals, winningLots, controller, lotsHeld, hireCost,
+  hasMonopoly, incomeOf, inCheck, netWorth, yieldOf, buildBlock, toJSON, fromJSON, rng, festivalPair,
 } from '../src/engine/rules.ts';
 import type { State } from '../src/engine/rules.ts';
 import { chooseTurn, PERSONAS } from '../src/engine/ai.ts';
@@ -10,19 +10,29 @@ import { chooseTurn, PERSONAS } from '../src/engine/ai.ts';
 const empty = (): State => {
   const s = newGame(1);
   s.board.fill(0);
-  s.board[sq(0, 0)] = KING; s.board[sq(6, 6)] = -KING;
+  s.board[sq(0, 0)] = KING; s.board[sq(7, 7)] = -KING;
   return s;
 };
 const own = (s: State, d: number, side: 0 | 1) => SETS[d].lots.forEach((l) => (s.owner[l] = side));
 
 describe('board', () => {
-  it('has 35 lots in 8 districts plus Crown Square, symmetric under rotation', () => {
-    expect(districtOf.filter((d) => d >= 0)).toHaveLength(35);
+  it('has 48 lots in 8 districts of 6, symmetric under rotation and each in one piece', () => {
     expect(SETS).toHaveLength(8);
+    for (const d of SETS) {
+      expect(d.lots).toHaveLength(6);
+      const seen = new Set([d.lots[0]]), todo = [d.lots[0]];
+      while (todo.length) { const a = todo.pop()!; for (const b of d.lots) if (!seen.has(b) && Math.abs((a % N) - (b % N)) + Math.abs(((a / N) | 0) - ((b / N) | 0)) === 1) { seen.add(b); todo.push(b); } }
+      expect(seen.size).toBe(6);
+    }
     for (let s = 0; s < SQUARES; s++) {
       const a = districtOf[s], b = districtOf[SQUARES - 1 - s];
-      if (a >= 0 && s !== CROWN_SQUARE) { expect(a % 4).toBe(b % 4); expect(a).not.toBe(b); expect(DISTRICTS[a].price).toBe(DISTRICTS[b].price); }
+      if (a >= 0) { expect(a % 4).toBe(b % 4); expect(a).not.toBe(b); expect(DISTRICTS[a].price).toBe(DISTRICTS[b].price); }
     }
+  });
+  it('starts with a full chess army', () => {
+    const s = newGame(1), n = (p: number) => [...s.board].filter((q) => q === p).length;
+    for (const k of [1, -1]) expect([PAWN, KNIGHT, BISHOP, ROOK, QUEEN, KING].map((p) => n(p * k))).toEqual([8, 2, 2, 2, 1, 1]);
+    expect(s.board.indexOf(KING) % N).toBe(s.board.indexOf(-KING) % N);
   });
 });
 
@@ -63,8 +73,8 @@ describe('movement', () => {
       for (let i = 0; i < 40 && !s.result; i++) {
         const ms = legalMoves(s);
         if (s.phase === 'move') makeMove(s, ms[(rand() * ms.length) | 0]);
-        const ds = possibleDeals(s).filter((d) => !dealBlock(s, d));
-        if (ds.length && rand() < 0.9) makeDeal(s, ds[(rand() * ds.length) | 0]); else endTurn(s);
+        const ds = possibleDeals(s).filter((d) => canAfford(s, d));
+        if (ds.length && rand() < 0.9) makeDeal(s, ds[(rand() * ds.length) | 0]); endTurn(s);
         for (const by of [0, 1] as const) {
           for (let t = 0; t < SQUARES; t++) {
             if (!s.board[t] || (s.board[t] > 0 ? 0 : 1) === by) continue;
@@ -81,45 +91,58 @@ describe('movement', () => {
   });
   it('promotes on the far rank', () => {
     const s = empty();
-    s.board[sq(2, 5)] = PAWN;
-    expect(makeMove(s, { from: sq(2, 5), to: sq(2, 6) }).promoted).toBe(true);
-    expect(s.board[sq(2, 6)]).toBe(QUEEN);
+    s.board[sq(2, 6)] = PAWN;
+    expect(makeMove(s, { from: sq(2, 6), to: sq(2, 7) }).promoted).toBe(true);
+    expect(s.board[sq(2, 7)]).toBe(QUEEN);
+  });
+  it('gives pawns a double first step that a piece or rival building blocks', () => {
+    const s = newGame(1), a = sq(3, 1), to = () => pseudoTargets(s, a).sort((x, y) => x - y);
+    expect(to()).toEqual([sq(3, 2), sq(3, 3)]);
+    s.owner[sq(3, 2)] = 1; s.level[sq(3, 2)] = 1; expect(to()).toEqual([sq(3, 2)]);
+    s.owner[sq(3, 2)] = 0; expect(to()).toEqual([sq(3, 2), sq(3, 3)]);
+    s.board[sq(3, 2)] = -KNIGHT; expect(to()).toEqual([]);
+    s.board[sq(3, 2)] = 0; s.board[sq(3, 3)] = -KNIGHT; expect(to()).toEqual([sq(3, 2)]);
+    expect(pseudoTargets(s, sq(5, 6)).sort((x, y) => x - y)).toEqual([sq(5, 4), sq(5, 5)]);
   });
 });
 
 describe('property', () => {
-  it('doubles a whole district and a squatter breaks it', () => {
-    const s = empty();
-    own(s, 0, 0);
-    const lot = SETS[0].lots[0], before = yieldOf(s, lot);
-    expect(incomeOf(s, 0)).toBe(STIPEND + 4 * before);
-    s.board[SETS[0].lots[1]] = -KNIGHT;
-    expect(setOwner(s, 0)).toBe(-1);
-    expect(yieldOf(s, lot)).toBe(before / 2);
-    expect(incomeOf(s, 0)).toBe(STIPEND + 3 * (before / 2));
+  it('pays double under control, and a visitor changes nothing', () => {
+    const s = empty(), L = SETS[0].lots, lot = L[0];
+    for (let i = 0; i < LOTS_TO_CONTROL - 1; i++) s.owner[L[i]] = 0;
+    const one = yieldOf(s, lot); expect(controller(s, 0)).toBe(-1); expect(incomeOf(s, 0)).toBe(STIPEND + 3 * one);
+    s.owner[L[3]] = 0; expect(controller(s, 0)).toBe(0); expect(yieldOf(s, lot)).toBe(one * 2); expect(incomeOf(s, 0)).toBe(STIPEND + 8 * one);
+    s.board[L[1]] = -KNIGHT; expect(incomeOf(s, 0)).toBe(STIPEND + 8 * one); expect(controller(s, 0)).toBe(0);
   });
-  it('needs the whole district for a landmark', () => {
+  it('needs control of the district for a landmark', () => {
     const s = empty(), lot = SETS[2].lots[0];
-    s.owner[lot] = 0; s.level[lot] = 2;
-    expect(buildBlock(s, lot, 0)).toBe('set');
-    own(s, 2, 0);
-    expect(buildBlock(s, lot, 0)).toBe(null);
+    s.owner[lot] = 0; s.level[lot] = 2; expect(buildBlock(s, lot, 0)).toBe('set');
+    own(s, 2, 0); expect(buildBlock(s, lot, 0)).toBe(null);
   });
-  it('takeover pays the owner and is refused if it would expose your king', () => {
-    const s = empty();
-    s.board[sq(0, 0)] = 0; s.board[sq(3, 1)] = KING; s.board[sq(3, 5)] = -ROOK;
-    s.owner[sq(3, 1)] = 0; s.level[sq(3, 1)] = 2;
-    const lot = sq(6, 2); s.owner[lot] = 1; s.board[lot] = KNIGHT;
-    s.cash = [500, 10]; s.phase = 'deal';
-    const cost = takeoverCost(s, lot), rent = rentFor(s, sq(3, 1), 1);
-    expect(rent).toBeGreaterThan(10);
-    const deal = possibleDeals(s).find((d) => d.kind === 'takeover')!;
-    expect(dealBlock(s, deal)).toBe(10 + cost >= rent ? 'king' : null);
-    s.board[sq(3, 5)] = 0;
-    makeDeal(s, deal);
-    expect(s.owner[lot]).toBe(0);
-    expect(s.cash[1]).toBe(10 + cost);
+  it('lets you buy one lot, then build on it at once and as often as you can pay', () => {
+    const s = empty(), lot = sq(3, 2); s.board[lot] = KNIGHT; s.board[sq(6, 2)] = ROOK; s.cash = [5000, 0]; s.phase = 'deal';
+    makeDeal(s, legalDeals(s).find((d) => d.kind === 'buy' && d.at === lot)!);
+    expect(s.owner[lot]).toBe(0); expect(s.phase).toBe('deal'); expect(s.turn).toBe(0);
+    expect(legalDeals(s).some((d) => d.kind === 'buy')).toBe(false);
+    expect(() => makeDeal(s, { kind: 'buy', at: sq(6, 2), cost: 80 })).toThrow();
+    for (const l of [1, 2]) { makeDeal(s, legalDeals(s).find((d) => d.kind === 'build' && d.at === lot)!); expect(s.level[lot]).toBe(l); }
+    endTurn(s); expect(s.turn).toBe(1); expect(s.bought).toBe(false);
   });
+  it('charges rent on every landing once a lot is sold, and the bill grows with buildings', () => {
+    const s = empty(), lot = sq(3, 3); s.owner[lot] = 0; let last = 0;
+    for (const l of [0, 1, 2, 3]) { s.level[lot] = l; const r = rentFor(s, lot, 1); expect(r).toBeGreaterThan(last); last = r; expect(rentFor(s, lot, 0)).toBe(0); }
+    s.board[sq(3, 6)] = -ROOK; s.cash = [0, 5000]; s.turn = 1; expect(makeMove(s, { from: sq(3, 6), to: lot }).rent).toBe(last); expect(s.cash).toEqual([last, 5000 - last]);
+  });
+  it('never takes a deed away: whole games between rivals', () => {
+    for (let g = 0; g < 3; g++) {
+      const s = newGame(g), rand = rng(g + 3);
+      while (!s.result) {
+        const was = s.owner.slice(), t = chooseTurn(s, { ...PERSONAS[0], time: 5 }, rand);
+        if (t.move) makeMove(s, t.move); for (const d of t.deals) makeDeal(s, d); endTurn(s);
+        was.forEach((o, i) => { if (o >= 0) expect(s.owner[i]).toBe(o); }); expect(Math.min(...s.cash)).toBeGreaterThanOrEqual(0);
+      }
+    }
+  }, 60000);
   it('hiring gets dearer each time', () => {
     const s = newGame(1), a = hireCost(s, 0, ROOK);
     s.hires[0] = 1;
@@ -129,19 +152,19 @@ describe('property', () => {
 });
 
 describe('endings', () => {
-  it('monopoly wins only after surviving the rival turn', () => {
-    const s = empty();
-    own(s, 0, 0); own(s, 1, 0); s.phase = 'deal';
-    expect(hasMonopoly(s, 0)).toBe(true);
-    endTurn(s);
-    expect(s.result).toBe(null);
-    s.phase = 'deal'; endTurn(s);
-    expect(s.result).toEqual({ winner: 0, by: 'monopoly' });
+  it('controlling enough districts wins at the end of that turn, and the threat is seen coming', () => {
+    const s = empty(); s.cash = [900, 900]; s.phase = 'deal';
+    for (let d = 0; d < DISTRICTS_TO_WIN; d++) for (let i = 0; i < LOTS_TO_CONTROL; i++) s.owner[SETS[d].lots[i]] = 0;
+    const last = SETS[DISTRICTS_TO_WIN - 1].lots[LOTS_TO_CONTROL - 1]; s.owner[last] = -1;
+    expect(hasMonopoly(s, 0)).toBe(false); expect(winningLots(s, 0)).not.toContain(last);
+    s.board[last] = ROOK; expect(winningLots(s, 0)).toContain(last); s.cash[0] = 0; expect(winningLots(s, 0)).toEqual([]); s.cash[0] = 900;
+    makeDeal(s, legalDeals(s).find((d) => d.kind === 'buy' && d.at === last)!); expect(hasMonopoly(s, 0)).toBe(true); expect(lotsHeld(s, DISTRICTS_TO_WIN - 1, 0)).toBe(LOTS_TO_CONTROL);
+    endTurn(s); expect(s.result).toEqual({ winner: 0, by: 'monopoly' });
   });
   it('checkmate', () => {
     const s = empty();
-    s.board[sq(0, 5)] = ROOK; s.board[sq(1, 4)] = ROOK; s.phase = 'move';
-    makeMove(s, { from: sq(1, 4), to: sq(1, 6) });
+    s.board[sq(0, 6)] = ROOK; s.board[sq(1, 4)] = ROOK; s.phase = 'move';
+    makeMove(s, { from: sq(1, 4), to: sq(1, 7) });
     endTurn(s);
     expect(s.result).toEqual({ winner: 0, by: 'checkmate' });
   });
@@ -154,7 +177,7 @@ describe('endings', () => {
   });
   it('no legal move and no check is a pass, not a loss', () => {
     const s = empty();
-    s.board[sq(6, 6)] = 0; s.board[sq(6, 6)] = -KING; s.board[sq(0, 5)] = ROOK; s.board[sq(5, 0)] = ROOK; s.board[sq(0, 0)] = KING;
+    s.board[sq(0, 6)] = ROOK; s.board[sq(6, 0)] = ROOK;
     s.phase = 'deal';
     const ev = endTurn(s);
     expect(ev.some((e) => e.type === 'pass')).toBe(true);
@@ -166,9 +189,9 @@ describe('endings', () => {
 describe('ai and saves', () => {
   it('finds mate in one and always returns legal turns', () => {
     const s = empty();
-    s.board[sq(0, 5)] = ROOK; s.board[sq(1, 4)] = ROOK;
+    s.board[sq(0, 6)] = ROOK; s.board[sq(1, 4)] = ROOK;
     const t = chooseTurn(s, { ...PERSONAS[2], time: 200 }, rng(1));
-    makeMove(s, t.move!); if (t.deal) makeDeal(s, t.deal); else endTurn(s);
+    makeMove(s, t.move!); for (const d of t.deals) makeDeal(s, d); endTurn(s);
     expect(s.result?.by).toBe('checkmate');
   });
   it('round-trips through JSON', () => {
@@ -177,7 +200,7 @@ describe('ai and saves', () => {
     expect(toJSON(clone(s))).toEqual(toJSON(s));
     expect(s.cash).toEqual(START_CASH);
     expect(festivalPair(s)).toBe(-1);
-    expect(N).toBe(7);
+    expect(N).toBe(8);
   });
 });
 

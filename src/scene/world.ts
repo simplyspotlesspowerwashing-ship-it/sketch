@@ -21,7 +21,7 @@ class GradeEffect extends Effect {
       o = vec4(clamp(x,0.,1.), c.a); }`, { blendFunction: BlendFunction.NORMAL });
   }
 }
-/** Miniature-photography blur: sharp across the board, soft at the top and bottom of the frame. */
+/** Miniature-photography blur for the title only. In play it would smear pieces as the camera turns, so it is switched off. */
 class TiltEffect extends Effect {
   constructor() {
     super('Tilt', `uniform float amount; void mainImage(const in vec4 c, const in vec2 uv, out vec4 o){
@@ -35,7 +35,7 @@ class TiltEffect extends Effect {
 }
 
 export class World {
-  renderer: THREE.WebGLRenderer; scene = new THREE.Scene(); camera = new THREE.PerspectiveCamera(27, 1, 1, 160);
+  renderer: THREE.WebGLRenderer; scene = new THREE.Scene(); camera = new THREE.PerspectiveCamera(27, 1, 0.35, 160);
   sun = new THREE.DirectionalLight('#fff', 3); hemi = new THREE.HemisphereLight('#fff', '#888', 1);
   composer!: EffectComposer; private tone = new ToneMappingEffect({ mode: ToneMappingMode.ACES_FILMIC });
   private pmrem: THREE.PMREMGenerator; private skyScene = new THREE.Scene(); private envRT: THREE.WebGLRenderTarget | null = null; private envT = -1; private envAt = -1;
@@ -56,6 +56,8 @@ export class World {
     this.sun.castShadow = true; this.sun.shadow.bias = -0.0004; this.sun.shadow.normalBias = 0.012; this.sun.shadow.radius = 2.2;
     this.setQuality(quality); this.setTime(0, true);
   }
+  private tilt: EffectPass | null = null; private soft = false;
+  setSoft(on: boolean) { this.soft = on; if (this.tilt) this.tilt.enabled = on; }
   setQuality(q: Quality) {
     this.quality = q;
     const size = q === 'high' ? 4096 : q === 'medium' ? 2048 : 1024;
@@ -70,7 +72,7 @@ export class World {
       this.composer.addPass(ao);
     }
     const bloom = new BloomEffect({ luminanceThreshold: 1.05, luminanceSmoothing: 0.35, intensity: 0.75, mipmapBlur: true, radius: 0.72 });
-    if (q !== 'low') this.composer.addPass(new EffectPass(this.camera, new TiltEffect()));
+    this.tilt = q === 'low' ? null : new EffectPass(this.camera, new TiltEffect()); if (this.tilt) { this.tilt.enabled = this.soft; this.composer.addPass(this.tilt); }
     this.composer.addPass(new EffectPass(this.camera, bloom, this.tone, new GradeEffect(), ...(q === 'low' ? [new SMAAEffect()] : [])));
     this.resize();
   }
@@ -108,12 +110,16 @@ export class World {
     }
     return g;
   }
+  /** A knock from a heavy landing; dies away by itself. */
+  private shake = 0; private shakeT = 0;
+  jolt(k: number) { if (!matchMedia('(prefers-reduced-motion: reduce)').matches) { this.shake = Math.max(this.shake, k); this.shakeT = 0; } }
   update(dt: number) {
     shared.uTime.value += dt;
     const k = 1 - Math.exp(-dt * 5.5), v = this.view, g = this.goal;
     v.yaw += (g.yaw - v.yaw) * k; v.pitch += (g.pitch - v.pitch) * k; v.dist += (g.dist - v.dist) * k;
     v.x += (g.x - v.x) * k; v.y += (g.y - v.y) * k; v.z += (g.z - v.z) * k;
     this.camera.position.set(v.x + Math.sin(v.yaw) * Math.cos(v.pitch) * v.dist, v.y + Math.sin(v.pitch) * v.dist, v.z + Math.cos(v.yaw) * Math.cos(v.pitch) * v.dist);
+    if (this.shake > 0.0005) { this.shakeT += dt; const s = this.shake * Math.exp(-this.shakeT * 9); this.camera.position.y += Math.sin(this.shakeT * 58) * s; this.camera.position.x += Math.sin(this.shakeT * 47 + 1) * s * 0.6; if (s < 0.0008) this.shake = 0; }
     this.camera.lookAt(v.x, v.y, v.z);
   }
   render(dt: number) { this.composer.render(dt); }

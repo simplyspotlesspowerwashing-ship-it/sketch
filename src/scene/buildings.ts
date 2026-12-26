@@ -173,14 +173,6 @@ export function building(dist: number, level: number, side: number, lot: number)
       });
       k.box(0.16, 0.018, 0.16, x, 0.575, z, t, 0.004); for (const a of [-1, 1]) for (const b of [-1, 1]) k.box(0.018, 0.085, 0.018, x + a * 0.055, 0.59, z + b * 0.055, t);
       k.lathe([[0.034, 0], [0.028, 0.02], [0.016, 0.044], [0, 0.048]], x, 0.61, z, GOLD, 12); k.box(0.145, 0.014, 0.145, x, 0.675, z, t); k.hip(0.13, 0.2, 0.13, x, 0.688, z, roof, 0.012); finial(k, x, 0.875, z, 1.2); out.top = 1.0;
-    } else { // the Exchange: temple front and gilt dome
-      const m: Mat = { c: '#f3ecdc', rough: 0.6, ao: 0.75 };
-      for (let i = 0; i < 3; i++) k.box(w + 0.05 - i * 0.02, 0.018, 0.53 - i * 0.02, x, i * 0.018, z, m, 0.003);
-      k.box(w - 0.07, 0.24, 0.38, x, 0.05, z, { ...m, kind: BLOCKS }); for (const s of [-1, 1]) for (let i = 0; i < 6; i++) { const zz = z - 0.215 + i * 0.086; k.lathe([[0.017, 0], [0.013, 0.012], [0.0115, 0.2], [0.018, 0.215], [0.018, 0.225]], x + s * 0.13, 0.054, zz, m, 10, 0.8); }
-      onWall(k, x, z, w - 0.07, 0.38, 1, () => { for (const i of [-1, 0, 1]) { k.push(i * 0.11, 0.06, 0); windowAt(k, 0.045, 0.13, 8, S + i, false); k.pop(); } });
-      k.box(w + 0.02, 0.035, 0.49, x, 0.278, z, m, 0.004); k.gable(w + 0.02, 0.07, 0.49, x, 0.313, z, roof, m, 0.012);
-      k.cyl(0.092, 0.092, 0.08, x, 0.33, z, m, 24); drumWindows(k, x, z, 0.093, 0.35, 8, 8, S); k.lathe([[0.092, 0], [0.104, 0.007], [0.104, 0.016], [0.09, 0.016]], x, 0.408, z, m, 24);
-      const dome: [number, number][] = []; for (let i = 0; i <= 10; i++) { const a = (i / 10) * Math.PI / 2; dome.push([Math.cos(a) * 0.094, Math.sin(a) * 0.115]); } k.lathe(dome, x, 0.423, z, GOLD, 28); k.cyl(0.02, 0.018, 0.035, x, 0.532, z, m, 10); cone(k, 0.024, 0.04, x, 0.567, z, GOLD, 10); finial(k, x, 0.6, z); out.top = 0.75;
     }
   }
   out.geo = k.geo();

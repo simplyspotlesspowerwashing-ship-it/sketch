@@ -2,11 +2,12 @@
 
 Chess, on a town that's for sale. A browser game for one player against three rivals, or two players on one screen.
 
-- The board is 7x7. The two end rows are home; every other square is a lot you can own.
-- A turn is one chess move, then one optional deal: buy the lot a piece stands on, build, take over a rival's lot, or hire a piece.
-- Landing on a rival's lot costs rent. Their buildings block your rooks, bishops and queens. Standing on their lot stops its income.
-- Owning a whole district doubles its income and unlocks its landmark.
-- Win by checkmate, by holding two whole districts through your rival's next turn, or by being worth more at midnight (round 24).
+- The board is 8x8 with a full chess army each. The two end rows are home; the other 48 squares are lots, in eight districts of six.
+- A turn is one chess move, then deals: buy one lot that a piece of yours stands on, build as much as you can pay for (cottage, townhouses, landmark), hire a piece, end turn. There is no castling or en passant.
+- A deed is permanent. Losing the piece that stands on it, or having a rival piece stand on it, changes nothing.
+- Landing on a rival's lot costs rent, including when you capture there. Their buildings block your rooks, bishops and queens.
+- Owning 4 of the 6 lots in a district controls it: double income, double rent, and landmarks are allowed.
+- Win by checkmate, by controlling three districts, or by being worth more at midnight (round 24).
 
 ## Run
 

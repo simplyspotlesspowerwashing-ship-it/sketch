@@ -55,20 +55,34 @@ export class Leaves {
     this.blob(x + (this.r() - 0.5) * 0.04 * s, y + h + 0.15 * s * tall, z, 0.105 * s, 260, 0.02 * s, colors, 1, 0.92);
     for (let i = 0; i < lobes; i++) { const a = ph + (i / lobes) * 6.283 + this.r() * 0.5, o = (0.07 + 0.04 * this.r()) * s; this.blob(x + Math.cos(a) * o, y + h + (0.045 + 0.1 * this.r()) * s * tall, z + Math.sin(a) * o, (0.056 + 0.03 * this.r()) * s, 130, 0.0185 * s, colors); }
   }
-  pine(x: number, z: number, s: number, y = 0, colors = ['#2f5f43', '#3a6e4a', '#284f3b']) {
-    this.trunk(x, z, 0.12 * s, 0.018 * s, '#5b4531', y);
-    const lx = (this.r() - 0.5) * 0.05 * s, lz = (this.r() - 0.5) * 0.05 * s, tiers = detail.k < 0.5 ? 7 : 10, H = 0.5 * s;
+  /** Vertex index and texture position of everything that is not plain colour. */
+  private uv: [number, number, number][] = [];
+  /** One fir bough: a card folded along its stem, drooping from the trunk and lifting at the tip. */
+  private bough(x: number, y: number, z: number, a: number, L: number, W: number, drop: number, color: string, shade: number, sway: number) {
+    const c = Math.cos(a), q = Math.sin(a), roll = (this.r() - 0.5) * 0.5, n = detail.k < 0.5 ? 2 : 3, flip = this.r() < 0.5; this.col.set(color);
+    const V = (t: number, s: number): [number[], number[], number, number[]] => {
+      const o = L * t, yy = y - drop * (t * 1.25 - 0.42 * t * t * t) - Math.abs(s) * W * (0.3 + 0.12 * t) + s * W * roll * 0.5, w = s * W, k = shade * (0.42 + 0.78 * t);
+      return [[x + c * o - q * w, yy, z + q * o + c * w], [c * (0.35 + 0.5 * t) - q * s * 0.45, 0.8, q * (0.35 + 0.5 * t) + c * s * 0.45], k, [(flip ? -s : s) * 0.5 + 0.5, 0.0625 + t * 0.9375]];
+    };
+    for (let i = 0; i < n; i++) for (const s of [-1, 1]) {
+      const t0 = i / n, t1 = (i + 1) / n, Q = [V(t0, 0), V(t0, s), V(t1, s), V(t1, 0)];
+      for (const j of s > 0 ? [0, 1, 2, 0, 2, 3] : [0, 2, 1, 0, 3, 2]) { const [p, m, k, uv] = Q[j]; this.uv.push([this.p.length / 3, uv[0], uv[1]]); this.p.push(...p); this.n.push(...m); this.c.push(this.col.r * k, this.col.g * k, this.col.b * k); this.s.push(sway); }
+    }
+  }
+  /** A fir: whorls of needled boughs down a straight trunk, longer and lower towards the ground, with a leader at the top. */
+  pine(x: number, z: number, s: number, y = 0, colors = ['#5f8f50', '#6f9f58', '#50804c', '#7da55c']) {
+    const H = 0.6 * s, tiers = detail.k < 0.5 ? 9 : 13, R = (0.152 + 0.03 * this.r()) * s, ph = this.r() * 6;
+    this.solid(new THREE.CylinderGeometry(0.003 * s, 0.017 * s, H * 0.94, 6).translate(x, y + H * 0.47, z), '#5b4531', 0.85);
+    // A dim heart so the sky doesn't show straight through.
+    this.solid(new THREE.ConeGeometry(R * 0.4, H * 0.6, 8, 3).translate(x, y + H * 0.42, z), '#24452f', 0.8);
     for (let t = 0; t < tiers; t++) {
-      const f = t / (tiers - 1), yy = y + 0.07 * s + f * H * 0.9, R = (0.15 * s * (1 - f) ** 0.85 + 0.014 * s) * (0.86 + 0.26 * this.r()), dr = 0.02 * s * this.r(), n = Math.round((23 - 13 * f) * (0.55 + 0.45 * detail.k)), o = this.r() * 6;
+      const f = t / (tiers - 1), r = R * ((1 - f) ** 0.82 * 0.93 + 0.1), n = Math.round((11 - 4 * f) * (0.6 + 0.4 * detail.k)), yy = y + H * (0.17 + 0.76 * (1 - (1 - f) ** 1.45));
       for (let i = 0; i < n; i++) {
-        const a = o + (i / n) * 6.283 + this.r() * 0.2, c = Math.cos(a), q = Math.sin(a), L = R * (0.74 + 0.42 * this.r()), w = ((R * 2.3) / n + 0.007 * s) * (0.7 + 0.5 * this.r());
-        this.col.set(colors[(this.r() * colors.length) | 0]);
-        const top = yy + 0.06 * s, tip = yy - 0.012 * s - 0.028 * s * this.r() - dr;
-        const V = [[0, top, 0, 0.5], [c * L - q * w, tip + 0.02 * s, q * L + c * w, 0.95], [c * L * 1.16, tip - 0.01 * s, q * L * 1.16, 1.25], [c * L + q * w, tip + 0.02 * s, q * L - c * w, 0.95]];
-        for (const j of [0, 2, 1, 0, 3, 2]) { const [vx, vy, vz, sh] = V[j]; this.p.push(x + vx + lx * f, vy, z + vz + lz * f); this.n.push(c * 0.7, 0.75, q * 0.7); const k = sh * (0.6 + 0.5 * f); this.c.push(this.col.r * k, this.col.g * k, this.col.b * k); this.s.push(f * 0.5 * s); }
+        const a = ph + t * 2.4 + ((i + 0.55 * (this.r() - 0.5)) / n) * 6.283, L = r * (0.82 + 0.34 * this.r());
+        this.bough(x, yy + (this.r() - 0.5) * 0.022 * s, z, a, L, L * 0.4 + 0.012 * s, L * (0.62 - 0.55 * f) * (0.8 + 0.4 * this.r()), colors[(this.r() * colors.length) | 0], 0.82 + 0.34 * this.r() + 0.14 * f, f * 0.5 * s + 0.04);
       }
     }
-    this.solid(new THREE.ConeGeometry(0.075 * s, H * 0.9, 7).translate(x, y + 0.08 * s + H * 0.45, z), '#1c3a2a', 0.8);
+    for (let i = 0; i < 5; i++) this.bough(x, y + H * 0.92, z, ph + i * 1.257, 0.013 * s, 0.009 * s, -0.062 * s, colors[1], 1.1, 0.5 * s);
   }
   /** Upright blade or stalk made of two crossed slivers. */
   blade(x: number, z: number, h: number, w: number, base: string, tip: string, y = 0) {
@@ -85,14 +99,46 @@ export class Leaves {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(this.n, 3));
     g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3)); g.setAttribute('aSway', new THREE.Float32BufferAttribute(this.s, 1));
+    // Everything without a picture samples the solid strip along the bottom of the texture.
+    const uv = new Float32Array((this.p.length / 3) * 2).fill(0.02); for (const [i, a, b] of this.uv) { uv[i * 2] = a; uv[i * 2 + 1] = b; } g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
     return g;
   }
+}
+
+/** A fir bough drawn needle by needle: a stem, side twigs, needles on both. Mip levels keep their coverage so far trees don't thin out. */
+function boughTexture(): THREE.DataTexture {
+  const n = 256, A = new Float32Array(n * n), B = new Float32Array(n * n).fill(0.62); let seed = 5; const rnd = () => ((seed = (seed * 48271) % 2147483647) / 2147483647);
+  const line = (x0: number, y0: number, x1: number, y1: number, w0: number, w1: number, l0: number, l1: number) => {
+    const ex = x1 - x0, ey = y1 - y0, l2 = ex * ex + ey * ey, m = Math.max(w0, w1) + 1.5;
+    for (let j = Math.max(16, Math.floor(Math.min(y0, y1) - m)); j <= Math.min(n - 1, Math.max(y0, y1) + m); j++) for (let i = Math.max(0, Math.floor(Math.min(x0, x1) - m)); i <= Math.min(n - 1, Math.max(x0, x1) + m); i++) {
+      const t = Math.min(1, Math.max(0, ((i - x0) * ex + (j - y0) * ey) / l2)), d = Math.hypot(i - x0 - ex * t, j - y0 - ey * t), a = Math.min(1, Math.max(0, w0 + (w1 - w0) * t - d + 0.5)), k = j * n + i;
+      if (a > 0) { B[k] = B[k] * (1 - a) + a * (l0 + (l1 - l0) * t); A[k] = Math.max(A[k], a); }
+    }
+  };
+  const twig = (x: number, y: number, a: number, L: number, w: number) => {
+    const c = Math.cos(a), s = Math.sin(a), m = Math.round(L / 4.4);
+    line(x, y, x + c * L, y + s * L, w, 0.9, 0.42, 0.6);
+    for (let i = 0; i <= m; i++) for (const q of [-1, 1]) { const f = i / m, l = (15 - 5 * f) * (0.8 + 0.4 * rnd()), b = a + q * (0.95 - 0.5 * f) + (rnd() - 0.5) * 0.3, X = x + c * L * f, Y = y + s * L * f, k = 0.7 + 0.35 * rnd() + 0.2 * f; line(X, Y, X + Math.cos(b) * l, Y + Math.sin(b) * l, 1.75, 0.7, k * 0.78, k * 1.12); }
+  };
+  for (let i = 0; i < 11; i++) for (const q of [-1, 1]) { const f = (i + 0.35 * (q > 0 ? 1 : 0.2)) / 11, L = 104 * Math.sin(Math.PI * Math.min(1, 0.2 + f * 0.8)) ** 0.8 * (0.86 + 0.24 * rnd()) * (f > 0.75 ? 0.8 : 1); twig(128, 20 + f * 190, Math.PI / 2 - q * (1.0 - 0.38 * f), L, 1.7); }
+  twig(128, 18, Math.PI / 2, 218, 2.6);
+  for (let i = 0; i < 16 * n; i++) A[i] = B[i] = 1;
+  const pack = (a: Float32Array, b: Float32Array, k: number) => { const d = new Uint8Array(a.length * 4); for (let i = 0; i < a.length; i++) { const c = Math.min(255, b[i] * 255); d[i * 4] = d[i * 4 + 1] = d[i * 4 + 2] = c; d[i * 4 + 3] = Math.min(255, a[i] * k * 255); } return d; };
+  const cover = (a: Float32Array, k: number) => { let c = 0; for (const q of a) if (q * k > 0.5) c++; return c / a.length; };
+  const goal = cover(A, 1), mips = [{ data: pack(A, B, 1), width: n, height: n }]; let a = A, b = B;
+  for (let m = n >> 1; m >= 1; m >>= 1) {
+    const a2 = new Float32Array(m * m), b2 = new Float32Array(m * m);
+    for (let j = 0; j < m; j++) for (let i = 0; i < m; i++) { let s = 0, l = 0; for (const [p, q] of [[0, 0], [1, 0], [0, 1], [1, 1]]) { const k = (j * 2 + q) * m * 2 + i * 2 + p; s += a[k]; l += b[k] * (a[k] + 0.001); } a2[j * m + i] = s / 4; b2[j * m + i] = l / (s + 0.004); }
+    let lo = 0.5, hi = 8; for (let i = 0; i < 14; i++) { const k = (lo + hi) / 2; if (cover(a2, k) < goal) lo = k; else hi = k; }
+    mips.push({ data: pack(a2, b2, m > 2 ? hi : 1), width: m, height: m }); a = a2; b = b2;
+  }
+  const t = new THREE.DataTexture(mips[0].data, n, n); t.mipmaps = mips as never; t.generateMipmaps = false; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = 4; t.needsUpdate = true; return t;
 }
 
 let leafMat: THREE.MeshStandardMaterial | null = null;
 export function leafMaterial() {
   if (leafMat) return leafMat;
-  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82, side: THREE.DoubleSide, envMapIntensity: 0.6 });
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82, side: THREE.DoubleSide, envMapIntensity: 0.6, map: boughTexture(), alphaTest: 0.5 });
   m.onBeforeCompile = (sh) => {
     sh.uniforms.uTime = shared.uTime; sh.uniforms.uWind = shared.uWind;
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aSway; uniform float uTime, uWind;')

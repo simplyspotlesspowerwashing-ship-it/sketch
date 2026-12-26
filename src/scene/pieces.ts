@@ -7,55 +7,93 @@ import { PAWN, KNIGHT, BISHOP, ROOK, QUEEN, KING } from '../engine/board.ts';
 export const SIDE_COLOR = ['#d9553b', '#3a70b8'];
 const BODY = ['#e2cfa9', '#363c4b'];
 
-// ---------------------------------------------------------------- knight, sculpted as a distance field
+// ---------------------------------------------------------------- knight, carved in relief
 
-// Profile of a Staunton knight, facing +x, one unit tall.
-const PROFILE: [number, number][] = [
-  [0.25, 0], [0.285, 0.09], [0.28, 0.2], [0.225, 0.31], [0.15, 0.4], [0.125, 0.465], [0.17, 0.5], [0.25, 0.485], [0.33, 0.445], [0.405, 0.425],
-  [0.455, 0.45], [0.475, 0.505], [0.455, 0.565], [0.385, 0.635], [0.31, 0.715], [0.255, 0.8], [0.215, 0.87], [0.185, 0.925], [0.175, 1.03], [0.12, 0.985],
-  [0.085, 0.94], [0.0, 0.945], [-0.1, 0.9], [-0.19, 0.81], [-0.255, 0.68], [-0.285, 0.53], [-0.285, 0.36], [-0.27, 0.18], [-0.26, 0],
+type P2 = [number, number];
+/** Rounds a drawn outline so no straight edge survives into the carving. */
+function soften(pts: P2[], closed: boolean, per = 5): P2[] {
+  return new THREE.CatmullRomCurve3(pts.map(([x, y]) => new THREE.Vector3(x, y, 0)), closed, 'centripetal').getPoints(pts.length * per).map((v) => [v.x, v.y]);
+}
+// Staunton knight facing +x, one unit tall, ears added separately. The last run of points is the back of the neck.
+const FRONT: P2[] = [
+  [-0.05, 0], [0.24, 0], [0.292, 0.07], [0.31, 0.16], [0.292, 0.26], [0.235, 0.35], [0.172, 0.425], [0.148, 0.49], [0.172, 0.53], [0.225, 0.522], [0.29, 0.478], [0.345, 0.437], [0.392, 0.412],
+  [0.43, 0.416], [0.452, 0.445], [0.476, 0.482], [0.474, 0.53], [0.44, 0.585], [0.392, 0.65], [0.345, 0.72], [0.312, 0.785], [0.276, 0.842], [0.228, 0.89], [0.165, 0.925],
 ];
-function profileDist(x: number, y: number): number {
+const BACK: P2[] = [[0.09, 0.945], [0.005, 0.938], [-0.085, 0.9], [-0.165, 0.835], [-0.228, 0.745], [-0.27, 0.635], [-0.29, 0.51], [-0.29, 0.38], [-0.278, 0.25], [-0.272, 0.12], [-0.27, 0.02]];
+const OUTLINE = soften([...FRONT, ...BACK], true), CREST = soften(BACK, false, 6), CREST_LEN = CREST.map(() => 0);
+for (let i = 1; i < CREST.length; i++) CREST_LEN[i] = CREST_LEN[i - 1] + Math.hypot(CREST[i][0] - CREST[i - 1][0], CREST[i][1] - CREST[i - 1][1]);
+
+/** Distance to a segment, and how far along it. */
+function seg(x: number, y: number, ax: number, ay: number, bx: number, by: number): P2 {
+  const ex = bx - ax, ey = by - ay, t = Math.min(1, Math.max(0, ((x - ax) * ex + (y - ay) * ey) / (ex * ex + ey * ey)));
+  return [Math.hypot(x - ax - ex * t, y - ay - ey * t), t];
+}
+function outlineDist(x: number, y: number): number {
   let d = 1e9, inside = false;
-  for (let i = 0, j = PROFILE.length - 1; i < PROFILE.length; j = i++) {
-    const [ax, ay] = PROFILE[j], [bx, by] = PROFILE[i], ex = bx - ax, ey = by - ay, wx = x - ax, wy = y - ay;
-    const t = Math.min(1, Math.max(0, (wx * ex + wy * ey) / (ex * ex + ey * ey)));
-    d = Math.min(d, (wx - ex * t) ** 2 + (wy - ey * t) ** 2);
+  for (let i = 0, j = OUTLINE.length - 1; i < OUTLINE.length; j = i++) {
+    const [ax, ay] = OUTLINE[j], [bx, by] = OUTLINE[i]; if (ax === bx && ay === by) continue;
+    d = Math.min(d, seg(x, y, ax, ay, bx, by)[0]);
     if (ay > y !== by > y && x < ((bx - ax) * (y - ay)) / (by - ay) + ax) inside = !inside;
   }
-  return Math.sqrt(d) * (inside ? -1 : 1);
+  return inside ? -d : d;
+}
+const gauss = (d: number, r: number) => Math.exp(-((d / r) ** 2));
+const dome = (d: number, r: number) => Math.sqrt(Math.max(0, 1 - (d / r) ** 2));
+
+/** Half thickness of the carving at a point of the profile, and how recessed that point is (for the stain in the cuts). */
+function relief(x: number, y: number, far = false): { p: number; h: number; cut: number } {
+  const p = outlineDist(x, y); if (p >= 0) return { p, h: 0, cut: 0 };
+  const muzzle = smooth(0.24, 0.42, x) * smooth(0.36, 0.46, y), head = smooth(0.5, 0.66, y + x * 0.35);
+  let h = 0.205 - 0.075 * smooth(0.02, 0.5, y) - 0.012 * head - 0.038 * muzzle, cut = 0;
+  const wide = 0.15 - 0.075 * muzzle; h *= Math.sqrt(1 - (1 - Math.min(1, -p / wide)) ** 2);
+  // Round cheek, with a crease where the jaw meets the neck.
+  const ch = Math.hypot((x - 0.212) / 1.02, y - 0.637); h += 0.034 * dome(ch, 0.118);
+  const crease = gauss(ch - 0.121, 0.0085) * smooth(0.27, 0.2, x + (y - 0.63) * 0.35); h -= 0.016 * crease; cut += 0.7 * crease;
+  // Facial ridge from the eye to the nostril, and the hollow above it.
+  const [rd] = seg(x, y, 0.292, 0.69, 0.41, 0.545); h += 0.0115 * gauss(rd, 0.017); const [hd] = seg(x, y, 0.345, 0.675, 0.405, 0.595); h -= 0.007 * gauss(hd, 0.015);
+  // Eye: socket, ball, heavy upper lid.
+  const eu = (x - 0.283) * 0.86 - (y - 0.742) * 0.5, ev = (x - 0.283) * 0.5 + (y - 0.742) * 0.86, e = Math.hypot(eu / 1.45, ev);
+  const socket = gauss(e, 0.0235); h -= 0.026 * socket; cut += socket * 0.95; if (e < 0.0155) { h += 0.0235 * dome(e, 0.0155); }
+  const [lid] = seg(x, y, 0.236, 0.755, 0.318, 0.779); h += 0.0135 * gauss(lid, 0.0115);
+  // Nostril with a flared rim, and the mouth.
+  const n = Math.hypot((x - 0.437) / 1.25, y - 0.522); h += 0.011 * gauss(n - 0.021, 0.0095); const pit = gauss(n, 0.0125); h -= 0.03 * pit; cut += pit;
+  const [md, mt] = seg(x, y, 0.49, 0.458, 0.372, 0.487), lip = gauss(md, 0.0062) * (1 - 0.6 * mt); h -= 0.022 * lip; cut += lip * 0.9; h += 0.006 * gauss(md - 0.016, 0.008) * (1 - mt);
+  // Bridle line of the throat, and the breast.
+  const [bd] = seg(x, y, 0.255, 0.13, 0.11, 0.42); h += 0.012 * gauss(bd, 0.045);
+  // Mane: heavy locks that leave the crest and sweep down and forward, each with a rounded back, a sharp valley and its own tip.
+  let c = 1e9, u = 0;
+  for (let i = 1; i < CREST.length; i++) { const [d, t] = seg(x, y, CREST[i - 1][0], CREST[i - 1][1], CREST[i][0], CREST[i][1]); if (d < c) { c = d; u = CREST_LEN[i - 1] + t * (CREST_LEN[i] - CREST_LEN[i - 1]); } }
+  const L = CREST_LEN[CREST_LEN.length - 1], v = u / L, reach = 0.185 * smooth(-0.1, 0.2, v) * (1 - 0.35 * smooth(0.6, 1, v));
+  // The two sides are half a lock out of step, so from behind the mane parts down the middle instead of running round in hoops.
+  const ph = (u - c * 1.05 - 2.2 * c * c) / (0.118 + 0.02 * Math.sin(u * 5)) + (far ? 0.85 : 0.35), f = ph - Math.floor(ph), lock = Math.sin(Math.PI * f) ** 0.7, tip = reach * (0.66 + 0.4 * Math.sqrt(Math.max(0, 1 - (1.7 * f - 0.98) ** 2)));
+  const on = smooth(tip + 0.004, tip - 0.008, c) * smooth(0.99, 0.95, v) * smooth(-0.01, 0.03, u);
+  if (on > 0) {
+    h += on * (0.006 + 0.029 * lock) * Math.min(1, 0.45 + -p / 0.05);
+    cut += on * (1 - lock) ** 2 * 0.95;
+  }
+  const under = gauss(c - tip - 0.004, 0.008) * smooth(0.97, 0.9, v) * smooth(0.02, 0.08, u); h -= 0.006 * under; cut += 0.55 * under;
+  return { p, h: Math.max(0.002, h), cut: Math.min(1, Math.max(0, cut)) };
 }
 const smin = (a: number, b: number, k: number) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k * 0.25; };
-const smax = (a: number, b: number, k: number) => -smin(-a, -b, k);
-const ell = (x: number, y: number, z: number, cx: number, cy: number, cz: number, rx: number, ry: number, rz: number) =>
-  (Math.hypot((x - cx) / rx, (y - cy) / ry, (z - cz) / rz) - 1) * Math.min(rx, ry, rz);
-
-function knightField(x: number, y: number, z: number): number {
-  const p = profileDist(x, y), az = Math.abs(z);
-  const muzzle = smooth(0.2, 0.44, x) * smooth(0.36, 0.5, y);
-  let th = 0.215 - 0.085 * smooth(0.05, 0.75, y) - 0.05 * muzzle;
-  // Swell from the outline inwards so the form is round, not a cut-out.
-  th = Math.min(th + 0.012, 0.012 + Math.sqrt(Math.max(0, -p) * 0.3));
-  let d = smax(p, az - th, 0.06);
-  d = smin(d, ell(x, y, az, 0.165, 0.6, 0.075, 0.11, 0.105, 0.07), 0.05);
-  // Mane: a raised crest down the back with carved locks.
-  const crest = smooth(0.13, 0.03, -p) * smooth(0.12, -0.12, x) * smooth(0.04, 0.12, y);
-  if (crest > 0) d -= crest * (0.012 + 0.012 * Math.sin((y * 1.0 + (x + 0.2) * 1.1) * 44));
-  d = smax(d, -ell(x, y, az, 0.255, 0.735, 0.115, 0.034, 0.026, 0.04), 0.02);
-  d = smin(d, ell(x, y, az, 0.252, 0.732, 0.082, 0.02, 0.02, 0.02), 0.008);
-  d = smax(d, -ell(x, y, az, 0.425, 0.53, 0.075, 0.02, 0.016, 0.03), 0.015);
-  // Mouth line and the gap between the ears.
-  d = smax(d, -Math.max(Math.hypot((y - 0.468 - (x - 0.42) * 0.2) * 1.4) - 0.007, 0.36 - x, 0.045 - az), 0.012);
-  d = smax(d, -Math.max(az - 0.022 - (y - 0.94) * 0.35, 0.945 - y), 0.02);
-  return d;
+/** A pricked ear: a leaning cone, hollowed on the side that faces forward and out. */
+function ear(x: number, y: number, z: number): number {
+  const A = [0.17, 0.885, 0.05], B = [0.2, 1.055, 0.066], e = B.map((q, i) => q - A[i]), w = [x - A[0], y - A[1], z - A[2]], l2 = e[0] ** 2 + e[1] ** 2 + e[2] ** 2, t = Math.min(1, Math.max(0, (w[0] * e[0] + w[1] * e[1] + w[2] * e[2]) / l2));
+  const d = Math.hypot((w[0] - e[0] * t) * 0.82, w[1] - e[1] * t, w[2] - e[2] * t) - (0.041 * (1 - t) ** 0.62 * (1 + 0.55 * t) + 0.004);
+  const s = Math.min(1, Math.max(0, (t - 0.2) / 0.6)), hollow = Math.hypot(x - (A[0] + e[0] * t + 0.036), (y - (A[1] + e[1] * (0.2 + 0.6 * s))), z - (A[2] + e[2] * t + 0.014)) - 0.025 * (1 - 0.6 * t);
+  return Math.max(d, -hollow);
+}
+function knightField(x: number, y: number, z: number, r = relief(x, y, z < 0)): number {
+  const az = Math.abs(z), body = r.p < 0 ? (az - r.h) * 0.8 : Math.hypot(az, r.p);
+  return y > 0.8 && x > 0.05 ? smin(body, ear(x, y, az), 0.02) : body;
 }
 
 /** Naive surface nets. */
-function meshField(f: (x: number, y: number, z: number) => number, min: number[], max: number[], cell: number): THREE.BufferGeometry {
+function meshField(f: (x: number, y: number, z: number, r?: ReturnType<typeof relief>) => number, min: number[], max: number[], cell: number): THREE.BufferGeometry {
   const n = [0, 1, 2].map((i) => Math.ceil((max[i] - min[i]) / cell) + 1), [nx, ny, nz] = n;
   const v = new Float32Array(nx * ny * nz), id = (i: number, j: number, k: number) => i + nx * (j + ny * k);
-  for (let k = 0; k < nz; k++) for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) v[id(i, j, k)] = f(min[0] + i * cell, min[1] + j * cell, min[2] + k * cell);
-  const vi = new Int32Array(nx * ny * nz).fill(-1), pos: number[] = [], nor: number[] = [], idx: number[] = [];
+  // The carving depends only on the profile position, so it is worked out once per column and side.
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const X = min[0] + i * cell, Y = min[1] + j * cell, near = relief(X, Y), far = relief(X, Y, true); for (let k = 0; k < nz; k++) { const Z = min[2] + k * cell; v[id(i, j, k)] = f(X, Y, Z, Z < 0 ? far : near); } }
+  const vi = new Int32Array(nx * ny * nz).fill(-1), pos: number[] = [], idx: number[] = [], cut: number[] = [];
   for (let k = 0; k < nz - 1; k++) for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) {
     let x = 0, y = 0, z = 0, c = 0;
     const g = (a: number, b: number, e: number) => v[id(i + a, j + b, k + e)];
@@ -68,10 +106,8 @@ function meshField(f: (x: number, y: number, z: number) => number, min: number[]
     }
     if (!c) continue;
     vi[id(i, j, k)] = pos.length / 3;
-    const X = min[0] + (i + x / c) * cell, Y = min[1] + (j + y / c) * cell, Z = min[2] + (k + z / c) * cell, e = cell * 0.8;
-    pos.push(X, Y, Z);
-    const gx = f(X + e, Y, Z) - f(X - e, Y, Z), gy = f(X, Y + e, Z) - f(X, Y - e, Z), gz = f(X, Y, Z + e) - f(X, Y, Z - e), l = Math.hypot(gx, gy, gz) || 1;
-    nor.push(gx / l, gy / l, gz / l);
+    const X = min[0] + (i + x / c) * cell, Y = min[1] + (j + y / c) * cell, Z = min[2] + (k + z / c) * cell, side = Z < 0;
+    pos.push(X, Y, Z); cut.push(relief(X, Y, side).cut);
   }
   const face = (a: number, b: number, c: number, d: number, flip: boolean) => { if (flip) idx.push(a, c, b, a, d, c); else idx.push(a, b, c, a, c, d); };
   for (let k = 1; k < nz - 1; k++) for (let j = 1; j < ny - 1; j++) for (let i = 1; i < nx - 1; i++) {
@@ -80,8 +116,12 @@ function meshField(f: (x: number, y: number, z: number) => number, min: number[]
     if (s !== v[id(i, j + 1, k)] < 0) face(vi[id(i - 1, j, k - 1)], vi[id(i - 1, j, k)], vi[id(i, j, k)], vi[id(i, j, k - 1)], !s);
     if (s !== v[id(i, j, k + 1)] < 0) face(vi[id(i - 1, j - 1, k)], vi[id(i, j - 1, k)], vi[id(i, j, k)], vi[id(i - 1, j, k)], !s);
   }
+  // Rub down the grid's stair-steps: shrink a little, then grow back, so the form keeps its size.
+  const next: number[][] = pos.length ? Array.from({ length: pos.length / 3 }, () => []) : [];
+  for (let i = 0; i < idx.length; i += 3) for (const [a, b] of [[0, 1], [1, 2], [2, 0]]) { next[idx[i + a]].push(idx[i + b]); next[idx[i + b]].push(idx[i + a]); }
+  for (const w of [0.55, -0.5, 0.55, -0.5, 0.45]) { const old = pos.slice(); next.forEach((q, i) => { if (!q.length) return; for (let k = 0; k < 3; k++) { let s = 0; for (const j of q) s += old[j * 3 + k]; pos[i * 3 + k] = old[i * 3 + k] + (s / q.length - old[i * 3 + k]) * w; } }); }
   const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setIndex(idx);
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('cut', new THREE.Float32BufferAttribute(cut, 1)); g.setIndex(idx); g.computeVertexNormals();
   return g;
 }
 
@@ -155,12 +195,17 @@ function build(type: number, side: number): THREE.BufferGeometry {
     k.lathe(curve([[r * 0.76, 0.126], [r * 0.74, 0.14], [0.16, 0.16], [0, 0.162]], 4), 0, 0, 0, body, SEG);
     const s = 0.62;
     k.pushM(new THREE.Matrix4().compose(new THREE.Vector3(-0.03, 0.145, 0), new THREE.Quaternion(), new THREE.Vector3(s, s, s)));
-    k.add(knightHead(), body); k.pop();
+    // Inlaid glass eyes.
+    { const at = relief(0.283, 0.742).h; for (const z of [-1, 1]) k.ball(0.0175, 0.283, 0.742, z * (at + 0.004), { c: side ? '#e0b25a' : '#2b1a10', rough: 0.12, metal: side ? 0.6 : 0.51, ao: 1 }, 12); }
+    // Stain settles in the cuts, as it does on a carved piece.
+    const g = knightHead(), at = k.col.length; k.add(g, body); const q = g.getAttribute('cut'), stain = side ? 0.72 : 0.6;
+    for (let i = 0; i < q.count; i++) for (let j = 0; j < 3; j++) k.col[at + i * 3 + j] *= 1 - q.getX(i) * stain * (j === 2 && !side ? 1.12 : 1);
+    k.pop();
   }
   return k.geo();
 }
 let headGeo: THREE.BufferGeometry | null = null;
-const knightHead = () => (headGeo ??= meshField(knightField, [-0.36, -0.03, -0.27], [0.53, 1.08, 0.27], 0.0135));
+const knightHead = () => (headGeo ??= meshField(knightField, [-0.34, -0.03, -0.25], [0.52, 1.09, 0.25], detail.k < 0.5 ? 0.018 : detail.k < 1 ? 0.0145 : 0.0104).toNonIndexed());
 
 const materials: THREE.MeshPhysicalMaterial[] = [];
 function material(side: number): THREE.MeshPhysicalMaterial {
@@ -188,7 +233,7 @@ export function makePiece(signed: number): THREE.Mesh {
   let g = cache.get(signed);
   if (!g) cache.set(signed, (g = build(type, side)));
   const m = new THREE.Mesh(g, material(side));
-  m.castShadow = m.receiveShadow = true;
+  m.castShadow = m.receiveShadow = true; m.frustumCulled = false; // never dropped at the edge of a turning view
   // Knights look across the board at an angle so their profile is readable from the default camera.
   m.rotation.y = type === KNIGHT ? (side ? -0.55 : 0.55) : type === BISHOP ? 0.7 : 0.15;
   return m;

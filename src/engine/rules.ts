@@ -1,10 +1,11 @@
 /**
- * Rook & Rent rules. A turn is one chess move, then at most one deal, then rents are collected.
+ * Rook & Rent rules. A turn is one chess move, then up to one purchase, one hire and as much building as you can pay for, then income is collected.
+ * A deed never changes hands: whoever buys a lot keeps it for the rest of the game.
  * Functions mutate the state they are given; clone first if you need the old one.
  */
 import {
-  N, SQUARES, MAX_ROUND, DISTRICTS_TO_WIN, PAWN, KNIGHT, BISHOP, ROOK, QUEEN, KING, HIRE_COST, SETS, STIPEND,
-  START_CASH, HIRE_RISE, CROWN_SQUARE, RENT_MULT, TAKEOVER_MULT, FIRST_FESTIVAL, FESTIVAL_EVERY, FESTIVAL_LENGTH,
+  N, SQUARES, MAX_ROUND, DISTRICTS_TO_WIN, LOTS_TO_CONTROL, PAWN, KNIGHT, BISHOP, ROOK, QUEEN, KING, HIRE_COST, SETS, STIPEND,
+  START_CASH, HIRE_RISE, RENT_MULT, FIRST_FESTIVAL, FESTIVAL_EVERY, FESTIVAL_LENGTH,
   districtOf, priceOf, baseYield, buildCost, lotValue, col, row, sq, inside,
 } from './board.ts';
 import type { PieceType, Side } from './board.ts';
@@ -22,6 +23,9 @@ export interface State {
   turn: Side;
   phase: 'move' | 'deal' | 'over';
   round: number;
+  /** What the side to move has already used up this turn. */
+  bought: boolean;
+  hired: boolean;
   /** Order in which the four district pairs hold a festival. */
   festivals: number[];
   result: Result | null;
@@ -31,7 +35,6 @@ export interface Move { from: number; to: number }
 export type Deal =
   | { kind: 'buy'; at: number; cost: number }
   | { kind: 'build'; at: number; cost: number }
-  | { kind: 'takeover'; at: number; cost: number }
   | { kind: 'hire'; at: number; cost: number; piece: PieceType };
 
 export const sideOf = (p: number): Side => (p > 0 ? 0 : 1);
@@ -48,17 +51,16 @@ export function rng(seed: number) {
   };
 }
 
-// One gap beside the king: room for your first hire. Rotated for side 1 so kings do not share a file.
-const BACK = [ROOK, KNIGHT, BISHOP, KING, 0, KNIGHT, ROOK];
+const BACK = [ROOK, KNIGHT, BISHOP, QUEEN, KING, BISHOP, KNIGHT, ROOK];
 
 export function newGame(seed = 1): State {
   const s: State = {
     board: new Int8Array(SQUARES), owner: new Int8Array(SQUARES).fill(-1), level: new Int8Array(SQUARES),
-    cash: [...START_CASH], hires: [0, 0], turn: 0, phase: 'move', round: 1, festivals: [0, 1, 2, 3], result: null,
+    cash: [...START_CASH], hires: [0, 0], turn: 0, phase: 'move', round: 1, bought: false, hired: false, festivals: [0, 1, 2, 3], result: null,
   };
   for (let c = 0; c < N; c++) {
     s.board[sq(c, 0)] = BACK[c]; s.board[sq(c, 1)] = PAWN;
-    s.board[sq(c, N - 1)] = -BACK[N - 1 - c]; s.board[sq(c, N - 2)] = -PAWN;
+    s.board[sq(c, N - 1)] = -BACK[c]; s.board[sq(c, N - 2)] = -PAWN;
   }
   const rand = rng(seed);
   for (let i = 3; i > 0; i--) {
@@ -70,7 +72,7 @@ export function newGame(seed = 1): State {
 
 export const clone = (s: State): State => ({
   board: s.board.slice(), owner: s.owner.slice(), level: s.level.slice(), cash: [s.cash[0], s.cash[1]], hires: [s.hires[0], s.hires[1]],
-  turn: s.turn, phase: s.phase, round: s.round, festivals: s.festivals, result: s.result,
+  turn: s.turn, phase: s.phase, round: s.round, bought: s.bought, hired: s.hired, festivals: s.festivals, result: s.result,
 });
 
 export const toJSON = (s: State) => ({ ...s, board: [...s.board], owner: [...s.owner], level: [...s.level] });
@@ -93,40 +95,31 @@ export function nextFestival(s: State): { pair: number; round: number } | null {
   return null;
 }
 
-/** An enemy piece standing on your lot stops its income and breaks the set. */
-export const squatted = (s: State, at: number) =>
-  s.owner[at] >= 0 && s.board[at] !== 0 && sideOf(s.board[at]) !== s.owner[at];
-
-export function setOwner(s: State, d: number): Side | -1 {
-  const lots = SETS[d].lots;
-  const o = s.owner[lots[0]];
-  if (o < 0) return -1;
-  for (const l of lots) if (s.owner[l] !== o || squatted(s, l)) return -1;
-  return o as Side;
+/** Lots a side owns in a district. */
+export function lotsHeld(s: State, d: number, side: Side): number {
+  let n = 0;
+  for (const l of SETS[d].lots) if (s.owner[l] === side) n++;
+  return n;
+}
+/** Who controls a district, or -1. Deeds are permanent, so control never changes once won. */
+export function controller(s: State, d: number): Side | -1 {
+  return lotsHeld(s, d, 0) >= LOTS_TO_CONTROL ? 0 : lotsHeld(s, d, 1) >= LOTS_TO_CONTROL ? 1 : -1;
 }
 export function setsHeld(s: State, side: Side): number {
   let n = 0;
-  for (let d = 0; d < SETS.length; d++) if (setOwner(s, d) === side) n++;
+  for (let d = 0; d < SETS.length; d++) if (controller(s, d) === side) n++;
   return n;
 }
-
-export const holdsCrown = (s: State, side: Side) => s.owner[CROWN_SQUARE] === side && !squatted(s, CROWN_SQUARE);
-/** Hold this through the rival's next turn and you win. */
+/** Reach this and the game is won on the spot. */
 export const hasMonopoly = (s: State, side: Side) => setsHeld(s, side) >= DISTRICTS_TO_WIN;
 
 export const hireCost = (s: State, side: Side, piece: number) => Math.round((HIRE_COST[piece] * (1 + HIRE_RISE * s.hires[side])) / 10) * 10;
 
-function yieldWith(s: State, at: number, full: boolean): number {
-  const d = districtOf[at];
-  let y = baseYield(at, s.level[at]);
-  if (full) y *= 2;
-  if (d < SETS.length && festivalPair(s) === SETS[d].pair) y *= 2;
-  return y;
-}
+/** What a lot pays its owner each round: more with buildings, double under control, double again in a festival. */
 export function yieldOf(s: State, at: number): number {
-  if (s.owner[at] < 0) return 0;
-  const d = districtOf[at];
-  return yieldWith(s, at, d < SETS.length && setOwner(s, d) >= 0);
+  const o = s.owner[at], d = districtOf[at];
+  if (o < 0) return 0;
+  return baseYield(at, s.level[at]) * (controller(s, d) === o ? 2 : 1) * (festivalPair(s) === SETS[d].pair ? 2 : 1);
 }
 /** What `side` pays to land here. */
 export function rentFor(s: State, at: number, side: Side): number {
@@ -135,7 +128,7 @@ export function rentFor(s: State, at: number, side: Side): number {
 }
 export function incomeOf(s: State, side: Side): number {
   let t = STIPEND;
-  for (let i = N; i < SQUARES - N; i++) if (s.owner[i] === side && !squatted(s, i)) t += yieldOf(s, i);
+  for (let i = N; i < SQUARES - N; i++) if (s.owner[i] === side) t += yieldOf(s, i);
   return t;
 }
 /** Cash, plus every deed, building and piece at cost. Decides the game at midnight. */
@@ -180,7 +173,11 @@ export function pseudoTargets(s: State, from: number, out: number[] = []): numbe
   if (type === PAWN) {
     const dr = side ? -1 : 1, c = col(from), r = row(from) + dr;
     if (r < 0 || r >= N) return out;
-    if (!s.board[sq(c, r)]) out.push(sq(c, r));
+    if (!s.board[sq(c, r)]) {
+      out.push(sq(c, r));
+      // The usual double step from the starting row, unless a rival building is in the way.
+      if (row(from) === (side ? N - 2 : 1) && !s.board[sq(c, r + dr)] && !isWall(s, sq(c, r), side)) out.push(sq(c, r + dr));
+    }
     for (const dc of [-1, 1]) {
       if (c + dc < 0 || c + dc >= N) continue;
       const t = sq(c + dc, r);
@@ -263,29 +260,23 @@ export function legalMoves(s: State, side: Side = s.turn): Move[] {
 
 // ---------------------------------------------------------------- deals
 
-export const takeoverCost = (s: State, at: number) => Math.round((lotValue(at, s.level[at]) * TAKEOVER_MULT) / 5) * 5;
-
 /** Why a lot can't be built on, or null if it can (ignoring cash). */
-export function buildBlock(s: State, at: number, side: Side): 'max' | 'set' | 'squat' | 'owner' | null {
+export function buildBlock(s: State, at: number, side: Side): 'max' | 'set' | 'owner' | null {
   if (s.owner[at] !== side) return 'owner';
-  if (squatted(s, at)) return 'squat';
   if (s.level[at] >= 3) return 'max';
-  // A landmark needs the whole district; Crown Square is a district of one.
-  if (s.level[at] === 2 && districtOf[at] < SETS.length && setOwner(s, districtOf[at]) !== side) return 'set';
+  if (s.level[at] === 2 && controller(s, districtOf[at]) !== side) return 'set';
   return null;
 }
 
-/** Every deal the side could make if it had the money. */
+/** Every deal the side could still make this turn if it had the money. */
 export function possibleDeals(s: State, side: Side = s.turn): Deal[] {
   const out: Deal[] = [];
   for (let i = N; i < SQUARES - N; i++) {
-    const mine = s.board[i] !== 0 && sideOf(s.board[i]) === side;
-    if (s.owner[i] < 0) { if (mine) out.push({ kind: 'buy', at: i, cost: priceOf(i) }); }
-    else if (s.owner[i] !== side) { if (mine) out.push({ kind: 'takeover', at: i, cost: takeoverCost(s, i) }); }
+    if (s.owner[i] < 0) { if (!s.bought && s.board[i] && sideOf(s.board[i]) === side) out.push({ kind: 'buy', at: i, cost: priceOf(i) }); }
     else if (!buildBlock(s, i, side)) out.push({ kind: 'build', at: i, cost: buildCost(i, s.level[i] + 1) });
   }
   const home = side ? SQUARES - N : 0;
-  for (let i = home; i < home + N; i++) {
+  if (!s.hired) for (let i = home; i < home + N; i++) {
     if (s.board[i]) continue;
     for (const piece of [PAWN, KNIGHT, BISHOP, ROOK, QUEEN] as PieceType[]) out.push({ kind: 'hire', at: i, cost: hireCost(s, side, piece), piece });
   }
@@ -295,21 +286,22 @@ export function possibleDeals(s: State, side: Side = s.turn): Deal[] {
 export function playDeal(s: State, d: Deal): void {
   const side = s.turn;
   s.cash[side] -= d.cost;
-  if (d.kind === 'buy') s.owner[d.at] = side;
-  else if (d.kind === 'takeover') { s.cash[other(side)] += d.cost; s.owner[d.at] = side; }
-  else if (d.kind === 'build') s.level[d.at]++;
-  else { s.board[d.at] = side ? -d.piece : d.piece; s.hires[side]++; }
+  if (d.kind === 'buy') { s.owner[d.at] = side; s.bought = true; return; }
+  if (d.kind === 'build') s.level[d.at]++;
+  else { s.hired = true; s.board[d.at] = side ? -d.piece : d.piece; s.hires[side]++; }
 }
+export const canAfford = (s: State, d: Deal) => d.cost <= s.cash[s.turn];
+export const legalDeals = (s: State) => possibleDeals(s).filter((d) => canAfford(s, d));
 
-/** A takeover hands the rival cash, which can suddenly let them afford your king. */
-export function dealBlock(s: State, d: Deal): 'cash' | 'king' | null {
-  if (d.cost > s.cash[s.turn]) return 'cash';
-  if (d.kind !== 'takeover') return null;
-  const t = clone(s);
-  playDeal(t, d);
-  return inCheck(t, s.turn) ? 'king' : null;
+/** Lots `side` could step onto and buy on its next turn to win the game. */
+export function winningLots(s: State, side: Side): number[] {
+  if (setsHeld(s, side) !== DISTRICTS_TO_WIN - 1) return [];
+  const open = SETS.filter((d) => lotsHeld(s, d.id, side) === LOTS_TO_CONTROL - 1).flatMap((d) => d.lots).filter((l) => s.owner[l] < 0 && priceOf(l) <= s.cash[side]);
+  if (!open.length) return [];
+  const reach = new Set<number>();
+  s.board.forEach((p, i) => { if (p && sideOf(p) === side) { reach.add(i); for (const t of pseudoTargets(s, i)) reach.add(t); } });
+  return open.filter((l) => reach.has(l));
 }
-export const legalDeals = (s: State) => possibleDeals(s).filter((d) => !dealBlock(s, d));
 
 // ---------------------------------------------------------------- turn flow
 
@@ -324,10 +316,11 @@ export function makeMove(s: State, m: Move) {
   s.phase = 'deal';
   return r;
 }
-export function makeDeal(s: State, d: Deal): GameEvent[] {
+/** One deal. The turn stays open so a lot can be bought and built on in one go; call endTurn when done. */
+export function makeDeal(s: State, d: Deal): void {
   if (s.phase !== 'deal') throw new Error('not the deal phase');
+  if ((d.kind === 'buy' && s.bought) || (d.kind === 'hire' && s.hired)) throw new Error('already done this turn');
   playDeal(s, d);
-  return endTurn(s);
 }
 
 /** Collects income, hands over the turn and checks every way the game can end. */
@@ -338,12 +331,13 @@ export function endTurn(s: State): GameEvent[] {
   ev.push({ type: 'collect', side: me, amount });
   s.turn = foe;
   if (me === 1) s.round++;
-  s.phase = 'move';
+  s.phase = 'move'; s.bought = s.hired = false;
   const over = (winner: Side | -1, by: Result['by']) => {
     s.result = { winner, by }; s.phase = 'over';
     ev.push({ type: 'over', result: s.result });
     return ev;
   };
+  if (hasMonopoly(s, me)) { s.round = Math.min(s.round, MAX_ROUND); return over(me, 'monopoly'); }
   if (s.round > MAX_ROUND) {
     s.round = MAX_ROUND;
     const a = netWorth(s, 0), b = netWorth(s, 1);
@@ -351,8 +345,6 @@ export function endTurn(s: State): GameEvent[] {
   }
   const stuck = legalMoves(s).length === 0;
   if (stuck && inCheck(s, foe)) return over(me, 'checkmate');
-  // It survived the rival's whole turn: that is a monopoly.
-  if (hasMonopoly(s, foe)) return over(foe, 'monopoly');
   if (stuck) { s.phase = 'deal'; ev.push({ type: 'pass', side: foe }); }
   return ev;
 }

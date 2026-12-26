@@ -19,7 +19,7 @@ for (let g = 0; g < games; g++) {
     const t = chooseTurn(s, seats[s.turn], rand);
     turns++;
     if (t.move) { const r = makeMove(s, t.move); if (r.captured) captures++; rentPaid += r.rent; }
-    if (t.deal) { deals[t.deal.kind] = (deals[t.deal.kind] ?? 0) + 1; makeDeal(s, t.deal); } else { deals.none = (deals.none ?? 0) + 1; endTurn(s); }
+    for (const d of t.deals) { deals[d.kind] = (deals[d.kind] ?? 0) + 1; makeDeal(s, d); } if (!t.deals.length) deals.none = (deals.none ?? 0) + 1; endTurn(s);
     if (s.turn === 0) (curve[s.round] ??= []).push(s.cash[0], s.cash[1]);
   }
   rounds += s.round; landmarks += [...s.level].filter((l) => l === 3).length;

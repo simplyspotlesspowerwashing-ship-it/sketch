@@ -59,6 +59,8 @@ export const COURSES = [[1.04, 0.07, 13.2, 7.05, 0.014, 2.5, '#fff8ea', '#b8473a
 
 export class Life {
   group = new THREE.Group();
+  /** Everything that happens on the board, in board units: particles, lamplight and beams. */
+  local = new THREE.Group();
   private boats: { g: THREE.Group; cx: number; cz: number; rx: number; rz: number; w: number; p: number }[] = [];
   private gulls: { m: THREE.Mesh; r: number; w: number; p: number; h: number; cx: number; cz: number }[] = [];
   private puffs: Puff[] = []; private pts: THREE.Points; private cap = 420; private smokeT = 0;
@@ -74,19 +76,19 @@ export class Life {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(this.cap * 3), 3)); g.setAttribute('aCol', new THREE.BufferAttribute(new Float32Array(this.cap * 4), 4)); g.setAttribute('aSize', new THREE.BufferAttribute(new Float32Array(this.cap), 1));
     this.pts = new THREE.Points(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uMap: { value: softTexture }, uH: { value: 900 } }, vertexShader: 'attribute vec4 aCol; attribute float aSize; varying vec4 vC; uniform float uH; void main(){ vC=aCol; vec4 p=modelViewMatrix*vec4(position,1.); gl_Position=projectionMatrix*p; gl_PointSize=aSize*uH/-p.z; }', fragmentShader: 'varying vec4 vC; uniform sampler2D uMap; void main(){ float a=texture2D(uMap,gl_PointCoord).a*vC.a; if(a<.003) discard; gl_FragColor=vec4(vC.rgb,a); }' }));
-    this.pts.frustumCulled = false; this.pts.renderOrder = 6; this.group.add(this.pts);
+    this.pts.frustumCulled = false; this.pts.renderOrder = 6; this.local.add(this.pts);
     this.poolMat = new THREE.MeshBasicMaterial({ map: softTexture, color: '#ff9a48', transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0 });
-    this.pools = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), this.poolMat, 90); this.pools.count = 0; this.pools.renderOrder = 4; this.pools.frustumCulled = false; this.group.add(this.pools);
+    this.pools = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), this.poolMat, 110); this.pools.count = 0; this.pools.renderOrder = 4; this.pools.frustumCulled = false; this.local.add(this.pools);
   }
   /** Warm light on the street beside lamps and lived-in buildings. */
   refreshLights(lots: (LotView | null)[]) {
     const M = new THREE.Matrix4(); let n = 0;
-    const put = (x: number, y: number, z: number, s: number) => { if (n < 90) this.pools.setMatrixAt(n++, M.makeScale(s, 1, s).setPosition(x, y, z)); };
+    const put = (x: number, y: number, z: number, s: number) => { if (n < 110) this.pools.setMatrixAt(n++, M.makeScale(s, 1, s).setPosition(x, y, z)); };
     for (const [x, z] of LAMPS) put(x * 0.985, 0.058, z, 0.75);
     this.beams.forEach((b) => b.removeFromParent()); this.beams = [];
     for (const l of lots) if (l && l.level > 0) {
       const p = l.group.position; put(p.x - 0.08, 0.057, p.z - 0.05, l.level > 1 ? 1.05 : 0.7);
-      if (l.built?.beam) { const b = lightBeam(); b.position.copy(l.built.beam).add(p); b.position.y += 0.035; this.beams.push(b); this.group.add(b); }
+      if (l.built?.beam) { const b = lightBeam(); b.position.copy(l.built.beam).add(p); b.position.y += 0.035; this.beams.push(b); this.local.add(b); }
     }
     this.pools.count = n; this.pools.instanceMatrix.needsUpdate = true;
   }
