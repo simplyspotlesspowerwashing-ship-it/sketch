@@ -10,7 +10,7 @@ import { Life } from './life.ts';
 import { shared } from './kit.ts';
 
 export type Mark = 'free' | 'buy' | 'rent' | 'take' | 'pick' | 'deal' | 'last' | 'check' | 'set';
-const MARK_COLOR: Record<Mark, string> = { free: '#8ff0b8', buy: '#ffd45e', rent: '#ff9a3c', take: '#ff4a3a', pick: '#ffffff', deal: '#ffd45e', last: '#9fc4ff', check: '#ff2f2f', set: '#ff5a3a' };
+const MARK_COLOR: Record<Mark, string> = { free: '#12b866', buy: '#ffd45e', rent: '#ff9a3c', take: '#ff4a3a', pick: '#ffffff', deal: '#ffd45e', last: '#9fc4ff', check: '#ff2f2f', set: '#ff7a1f' };
 const HEIGHT = [0, 0.62, 0.8, 0.86, 0.68, 0.93, 1.12];
 const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
 
@@ -36,9 +36,9 @@ export class Stage {
         vertexShader: 'varying vec2 vU; void main(){ vU=uv*2.-1.; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
         fragmentShader: `varying vec2 vU; uniform vec3 uC; uniform float uA, uFill, uTime, uNight;
           void main(){ vec2 q=abs(vU)-.80; float d=length(max(q,0.))+min(max(q.x,q.y),0.)-.10; float w=fwidth(d);
-          float edge=smoothstep(w,-w,abs(d+.035)-.030); float fill=smoothstep(w,-w,d)*(uFill*(.75+.35*length(vU)));
+          float edge=smoothstep(w,-w,abs(d+.045)-.045); float fill=smoothstep(w,-w,d)*(uFill*(.75+.35*length(vU)));
           float glow=exp(-max(d,0.)*16.)*.30*step(0.,d); float p=.88+.12*sin(uTime*3.2);
-          gl_FragColor=vec4(uC*mix(1.15,.9,uNight), max(max(edge*.95,fill),glow)*uA*p); }`,
+          gl_FragColor=vec4(uC*mix(1.15,.62,uNight), max(max(edge*.95,fill),glow)*uA*p); }`,
       });
       const q = new THREE.Mesh(g, m), home = !isLot(i); q.position.set(padX(i), home ? 0.056 : PAD_Y + 0.006, worldZ(i)); q.scale.setScalar(home ? 0.86 : PAD_SIZE + 0.03); q.visible = false; q.renderOrder = 5;
       this.marks.push(q); s.add(q);
@@ -136,7 +136,7 @@ export class Stage {
 
   mark(list: Iterable<[number, Mark]>) {
     for (const q of this.marks) q.visible = false;
-    for (const [s, k] of list) { const q = this.marks[s], u = (q.material as THREE.ShaderMaterial).uniforms; u.uC.value.set(MARK_COLOR[k]); u.uA.value = k === 'last' ? 0.55 : 1; u.uFill.value = k === 'pick' ? 0.12 : k === 'last' ? 0.1 : k === 'take' || k === 'check' ? 0.42 : 0.26; q.visible = true; }
+    for (const [s, k] of list) { const q = this.marks[s], u = (q.material as THREE.ShaderMaterial).uniforms; u.uC.value.set(MARK_COLOR[k]); u.uA.value = k === 'last' ? 0.55 : 1; u.uFill.value = k === 'pick' ? 0.12 : k === 'last' ? 0.1 : k === 'free' ? 0.36 : k === 'take' || k === 'check' ? 0.42 : 0.26; q.visible = true; }
   }
   setLift(s: number) { this.lifted = s; }
   setHover(s: number) { this.hover = s; }

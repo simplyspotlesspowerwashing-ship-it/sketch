@@ -190,7 +190,9 @@ export function kitMaterial(): THREE.MeshStandardMaterial {
         else if (k > 5.5) { float a = fbm2(vW.xz*7.), b = vnoise(vW.xz*60.); s = vec2(.74+.34*a+.22*b, b); }
         diffuseColor.rgb *= s.x; gBump = s.y;
         // Broad weathering so no surface is one flat colour.
-        diffuseColor.rgb *= .93 + .14*vnoise(vW.xz*3.1 + vW.y*4.); }`)
+        diffuseColor.rgb *= .93 + .14*vnoise(vW.xz*3.1 + vW.y*4.);
+        // Rock and timber stay dark where the sea reaches.
+        diffuseColor.rgb *= 1. - .5*smoothstep(-.42, -.49, vW.y + .05*vnoise(vW.xz*14.)); }`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(vMat.y + (1.-gBump)*.0, .04, 1.);')
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vMat.z;')
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>

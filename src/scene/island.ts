@@ -32,28 +32,34 @@ export function landHeight(x: number, z: number): number {
 
 export function makeTerrain(): THREE.Mesh {
   const seg = Math.round(230 * (0.4 + 0.6 * detail.k)), g = new THREE.PlaneGeometry(HALF * 2, HALF * 2, seg, seg).rotateX(-Math.PI / 2);
-  const P = g.getAttribute('position'), col = new Float32Array(P.count * 3);
+  const P = g.getAttribute('position');
   for (let i = 0; i < P.count; i++) P.setY(i, landHeight(P.getX(i), P.getZ(i)));
   g.computeVertexNormals();
-  const N = g.getAttribute('normal');
-  const sand = new THREE.Color('#e6cf9c'), wet = new THREE.Color('#b59a6c'), grass = new THREE.Color('#7ea24a'), dark = new THREE.Color('#5a8540'), rock = new THREE.Color('#94897a'), bed = new THREE.Color('#c9b98a'), c = new THREE.Color();
-  for (let i = 0; i < P.count; i++) {
-    const x = P.getX(i), y = P.getY(i), z = P.getZ(i), e = y - WATER_Y, n = fbm(x * 1.4, z * 1.4);
-    c.copy(bed).lerp(wet, smooth(-0.3, 0, e)).lerp(sand, smooth(0.02, 0.1, e));
-    const g2 = smooth(0.15, 0.27, e + (n - 0.5) * 0.18);
-    c.lerp(grass.clone().lerp(dark, smooth(0.35, 0.7, fbm(x * 0.8 + 4, z * 0.8))), g2);
-    c.lerp(rock, smooth(0.86, 0.7, N.getY(i)) * smooth(0.0, 0.12, e));
-    c.toArray(col, i * 3);
-  }
-  g.setAttribute('color', new THREE.BufferAttribute(col, 3));
-  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 });
+  const m = new THREE.MeshStandardMaterial({ roughness: 0.95 });
   m.onBeforeCompile = (sh) => {
     sh.uniforms.uTime = shared.uTime;
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW;').replace('#include <fog_vertex>', '#include <fog_vertex>\nvW = (modelMatrix*vec4(transformed,1.)).xyz;');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vW; uniform float uTime; ${NOISE_GLSL}`)
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW; varying vec3 vNo;').replace('#include <fog_vertex>', '#include <fog_vertex>\nvW = (modelMatrix*vec4(transformed,1.)).xyz; vNo = normal;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vW; varying vec3 vNo; uniform float uTime; ${NOISE_GLSL}`)
       .replace('#include <color_fragment>', `#include <color_fragment>
-      { float fine = vnoise(vW.xz*48.), mid = fbm2(vW.xz*6.), strata = fbm2(vec2(vW.x*1.7+vW.z*1.3, vW.y*17.)); float green = smoothstep(.0,.06, diffuseColor.g-diffuseColor.r);
-        diffuseColor.rgb *= mix(.70+.16*fine+.22*mid+.26*strata, .66+.36*mid+.36*fine, green);
+      { // Everything is decided per pixel from height and slope, so edges stay as crisp as the brickwork beside them.
+        // Mid detail is sampled from three sides, so it does not smear down the banks.
+        float e = vW.y - (${WATER_Y.toFixed(2)}); vec2 q = vW.xz; vec3 N = normalize(vNo), tw = pow(abs(N), vec3(4.)); tw /= tw.x+tw.y+tw.z;
+        float n = fbm2(q*1.5+3.), mid = fbm2(q*6.)*tw.y + (tw.y < .97 ? fbm2(vW.zy*6.+4.)*tw.x + fbm2(vW.xy*6.+9.)*tw.z : 0.), fine = vnoise(q*44.), grit = vnoise(q*95.), up = N.y;
+        vec3 sand = mix(vec3(0.7157,0.5457,0.2831), vec3(0.8632,0.7157,0.4233), mid) * (.86+.16*fine+.1*grit);
+        sand *= 1. - .30*smoothstep(.76,.86, vnoise(q*27.)*.7+fine*.3);           // pebbles
+        sand *= 1. - .34*smoothstep(.035,.0, abs(e-.075-(n-.5)*.06))*smoothstep(.42,.6,mid); // strand line
+        vec3 bed = vec3(0.5841,0.4851,0.2542) * (.8+.3*mid);
+        vec3 col = mix(bed, vec3(0.3864,0.2623,0.1170)*(.85+.25*mid), smoothstep(-.12,-.01,e));
+        col = mix(col, sand, smoothstep(.015,.05, e+(mid-.5)*.05));
+        float strata = fbm2(vec2(q.x*1.3+q.y, vW.y*15.)), crack = smoothstep(.0,.10,abs(fbm2(q*3.3+8.)-.5));
+        vec3 stone = mix(vec3(0.1529,0.1301,0.1046), vec3(0.4020,0.3467,0.2705), strata) * (.62+.38*crack) * (.84+.3*mid+.12*grit);
+        float g = smoothstep(-.012,.03, e-.2+(n-.5)*.2+(mid-.5)*.13+(fine-.5)*.06);
+        vec3 turf = mix(vec3(0.2270,0.3968,0.0723), vec3(0.0931,0.2122,0.0452), smoothstep(.35,.7,fbm2(vW.xz*.8+4.))) * (.62+.4*mid+.36*fine);
+        col = mix(col, turf, g);
+        col = mix(col, stone, smoothstep(.0,.10, .80-up+(mid-.5)*.16)*smoothstep(.02,.12,e));
+        // Weed and stones on the shallow floor.
+        col *= 1. - .62*smoothstep(.50,.60, fbm2(vW.xz*1.55+21.)*.75+mid*.25)*smoothstep(-.07,-.2,e);
+        diffuseColor.rgb *= col;
         float dep = ${WATER_Y.toFixed(2)} - vW.y;
         if (dep > 0.) { // caustics on the shallow bed
           vec2 p = vW.xz*5.; float a = vnoise(p+uTime*.5), b = vnoise(p*1.3-uTime*.4+9.);
@@ -94,9 +100,16 @@ function rippleTexture(): THREE.DataTexture {
 export function makeWater(): THREE.Mesh {
   const S = 256, d = new Float32Array(S * S);
   for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) d[j * S + i] = landHeight(((i + 0.5) / S * 2 - 1) * HALF, ((j + 0.5) / S * 2 - 1) * HALF);
+  // Doubled in size with every rock pressed in, so surf breaks around the rocks too.
+  const T = S * 2, D = new Float32Array(T * T), at = (i: number, j: number) => d[Math.min(S - 1, Math.max(0, j)) * S + Math.min(S - 1, Math.max(0, i))];
+  for (let j = 0; j < T; j++) for (let i = 0; i < T; i++) { const u = (i - 0.5) / 2, v = (j - 0.5) / 2, a = Math.floor(u), b = Math.floor(v), f = u - a, g = v - b; D[j * T + i] = (at(a, b) * (1 - f) + at(a + 1, b) * f) * (1 - g) + (at(a, b + 1) * (1 - f) + at(a + 1, b + 1) * f) * g; }
+  for (const [x, z, s] of rockSpots()) {
+    const R = s * 1.15, c = (v: number) => ((v / HALF + 1) / 2) * T, w = Math.ceil((R / HALF / 2) * T) + 1;
+    for (let j = Math.floor(c(z)) - w; j <= c(z) + w; j++) for (let i = Math.floor(c(x)) - w; i <= c(x) + w; i++) if (i >= 0 && j >= 0 && i < T && j < T) { const X = ((i + 0.5) / T * 2 - 1) * HALF - x, Z = ((j + 0.5) / T * 2 - 1) * HALF - z, q = Math.hypot(X, Z) / R; if (q < 1.25) D[j * T + i] = Math.max(D[j * T + i], WATER_Y + (0.92 - q) * 0.4); }
+  }
   // Half floats so linear filtering works everywhere, phones included.
-  const half = new Uint16Array(S * S); for (let i = 0; i < d.length; i++) half[i] = THREE.DataUtils.toHalfFloat(d[i]);
-  const bed = new THREE.DataTexture(half, S, S, THREE.RedFormat, THREE.HalfFloatType);
+  const half = new Uint16Array(T * T); for (let i = 0; i < D.length; i++) half[i] = THREE.DataUtils.toHalfFloat(D[i]);
+  const bed = new THREE.DataTexture(half, T, T, THREE.RedFormat, THREE.HalfFloatType);
   bed.magFilter = bed.minFilter = THREE.LinearFilter; bed.needsUpdate = true;
   const m = new THREE.ShaderMaterial({
     transparent: true, depthWrite: false,
@@ -124,8 +137,11 @@ export function makeWater(): THREE.Mesh {
       r = normalize(r);
       float fres = .025 + .975*pow(1.-max(dot(n,v),0.), 5.);
       // Light dies with depth: green-blue over sand, then deep blue.
-      float absorb = 1.-exp(-dep*1.55);
-      vec3 body = mix(uShallow, uWater, smoothstep(.12, 1.5, dep + (c.w-.5)*.35));
+      // The drop-off is broken by bars and pools at two scales, or the shallows look airbrushed.
+      float n1 = fbm2(p*.95+7.), n2 = fbm2(p*3.6+1.7);
+      float dc = max(0., dep*2.1 + ((n1-.5)*1.5 + (n2-.5)*.7)*smoothstep(.05,.45,dep));
+      float absorb = 1.-exp(-dc*1.7);
+      vec3 body = mix(uShallow, uWater, smoothstep(.25, 1.35, dc + (c.w-.5)*.3 + (a.w-.5)*.25));
       float lum = .35 + .65*max(uSunDir.y,0.)*min(uSunI*.3,1.) ;
       body *= lum * (.90 + .09*gust + .20*(a.w-.5) + .13*(b.w-.5)*mix(.4,1.,near) + .16*(c.w-.5) + .08*(e.w-.5)*near);
       vec3 col = mix(body, skyBase(r)*.95, clamp(fres*1.15 + .05, 0., 1.));
@@ -157,6 +173,19 @@ export function makeWater(): THREE.Mesh {
   return mesh;
 }
 
+/** Where the shoreline rocks stand: x, z, size, height above the water, number. None sit wholly under the surface. */
+function rockSpots(): [number, number, number, number, number][] {
+  const out: [number, number, number, number, number][] = [];
+  for (let i = 0; i < 1100 && out.length < 70; i++) {
+    const a = noise2(i * 3.7, 1.3) * 6.283 * 3, r = 4.6 + noise2(i * 1.9, 8.1) * 5.4, x = Math.cos(a) * r, z = Math.sin(a) * r, h = landHeight(x, z) - WATER_Y, s = 0.06 + 0.2 * noise2(i * 7.7, 2) ** 2;
+    if (h < Math.max(-0.2, -s * 0.55) || h > 0.12 || (Math.abs(x + 5.5) < 1.6 && Math.abs(z - 1.1) < 1)) continue;
+    out.push([x, z, s, h, out.length]);
+  }
+  // A few stones give the bare islets a broken outline.
+  for (const [x, z, s] of [[-3.75, -9.65, 0.3], [-3.4, -9.5, 0.2], [-4.1, -9.45, 0.17], [-3.95, -9.95, 0.22], [8.6, 4.45, 0.26], [8.9, 4.7, 0.16], [-7.55, 7.55, 0.28], [-7.25, 7.75, 0.18]]) out.push([x, z, s, Math.max(-0.05, landHeight(x, z) - WATER_Y), out.length]);
+  return out;
+}
+
 /** Stone footing under the board, the pier, and shoreline rocks. */
 export function makeWorks(): THREE.Mesh {
   const k = new Kit();
@@ -179,14 +208,9 @@ export function makeWorks(): THREE.Mesh {
     }
     g.computeVertexNormals(); return g;
   });
-  let n = 0;
-  for (let i = 0; i < 900 && n < 74; i++) {
-    const a = noise2(i * 3.7, 1.3) * 6.283 * 3, r = 4.6 + noise2(i * 1.9, 8.1) * 5.4, x = Math.cos(a) * r, z = Math.sin(a) * r, h = landHeight(x, z) - WATER_Y;
-    if (h < -0.22 || h > 0.12 || (Math.abs(x + 5.5) < 1.6 && Math.abs(z - 1.1) < 1)) continue;
-    n++;
-    const s = 0.06 + 0.2 * noise2(i * 7.7, 2) ** 2;
+  for (const [x, z, s, h, i] of rockSpots()) {
     k.pushM(new THREE.Matrix4().compose(new THREE.Vector3(x, h + WATER_Y + s * 0.2, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0.2, i, 0.15)), new THREE.Vector3(s * 1.2, s, s)));
-    k.add(rockG[n % 3], { c: ['#8d857a', '#a1968a', '#7b746c'][n % 3], rough: 0.9 }); k.pop();
+    k.add(rockG[i % 3], { c: ['#8d857a', '#a1968a', '#7b746c'][i % 3], rough: 0.9 }); k.pop();
   }
   const works = kitMesh(k), pm = kitMesh(posts); pm.castShadow = false; works.add(pm); return works;
 }

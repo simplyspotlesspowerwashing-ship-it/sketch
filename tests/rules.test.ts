@@ -180,3 +180,13 @@ describe('ai and saves', () => {
     expect(N).toBe(7);
   });
 });
+
+describe('midnight', () => {
+  it('goes to whoever is worth more, whatever they hold', () => {
+    for (const [a, b, w] of [[900, 100, 0], [100, 900, 1], [500, 500, -1]] as const) {
+      const s = empty(); s.round = MAX_ROUND; s.turn = 1; s.phase = 'deal'; s.cash = [a, b]; endTurn(s);
+      expect(s.result?.by).toBe('midnight'); const d = netWorth(s, 0) - netWorth(s, 1);
+      expect(s.result!.winner).toBe(d === 0 ? -1 : d > 0 ? 0 : 1); if (w >= 0) expect(s.result!.winner).toBe(w);
+    }
+  });
+});

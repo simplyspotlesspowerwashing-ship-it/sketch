@@ -48,10 +48,10 @@ const MAP = [
 ];
 
 const INFO: [string, string, number, string][] = [
-  ['Orchard Row', '#d8483f', 80, 'The Cider House'],
+  ['Orchard Row', '#8fb32c', 80, 'The Cider House'],
   ['Lavender Hill', '#8f6bd1', 80, 'The Observatory'],
   ['Mill Lane', '#e2ab2f', 100, 'The Windmill'],
-  ['The Old Quay', '#2f8fc4', 140, 'The Lighthouse'],
+  ['The Old Quay', '#21a79b', 140, 'The Lighthouse'],
   ['Vineyard Steps', '#a83a6e', 80, 'The Château'],
   ['Pinewood', '#3f8a5a', 80, 'The Hunting Lodge'],
   ['Rose Gardens', '#ee86a4', 100, 'The Glasshouse'],

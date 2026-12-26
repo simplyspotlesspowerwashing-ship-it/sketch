@@ -44,7 +44,7 @@ export class Leaves {
     this.col.set(color).multiplyScalar(shade);
     for (let i = 0; i < P.count; i++) { this.p.push(P.getX(i), P.getY(i), P.getZ(i)); this.n.push(N.getX(i), N.getY(i), N.getZ(i)); this.c.push(this.col.r, this.col.g, this.col.b); this.s.push(sway); }
   }
-  trunk(x: number, z: number, h: number, r: number, color = '#6b5138', y = 0) { this.solid(new THREE.CylinderGeometry(r * 0.65, r, h, 6).translate(x, y + h / 2, z), color, 1); }
+  trunk(x: number, z: number, h: number, r: number, color = '#6b5138', y = 0) { this.solid(new THREE.CylinderGeometry(r * 0.92, r * 1.75, h * 0.16, 6).translate(x, y + h * 0.07, z), color, 0.8); this.solid(new THREE.CylinderGeometry(r * 0.65, r, h, 6).translate(x, y + h / 2, z), color, 1); }
   tree(x: number, z: number, s: number, colors: string[], y = 0) {
     const h = 0.17 * s;
     this.trunk(x, z, h * 1.4, 0.019 * s, '#6b5138', y);
@@ -57,15 +57,15 @@ export class Leaves {
   }
   pine(x: number, z: number, s: number, y = 0, colors = ['#2f5f43', '#3a6e4a', '#284f3b']) {
     this.trunk(x, z, 0.12 * s, 0.018 * s, '#5b4531', y);
-    const tiers = detail.k < 0.5 ? 7 : 10, H = 0.5 * s;
+    const lx = (this.r() - 0.5) * 0.05 * s, lz = (this.r() - 0.5) * 0.05 * s, tiers = detail.k < 0.5 ? 7 : 10, H = 0.5 * s;
     for (let t = 0; t < tiers; t++) {
-      const f = t / (tiers - 1), yy = y + 0.07 * s + f * H * 0.9, R = 0.15 * s * (1 - f) ** 0.85 + 0.014 * s, n = Math.round((23 - 13 * f) * (0.55 + 0.45 * detail.k)), o = this.r() * 6;
+      const f = t / (tiers - 1), yy = y + 0.07 * s + f * H * 0.9, R = (0.15 * s * (1 - f) ** 0.85 + 0.014 * s) * (0.86 + 0.26 * this.r()), dr = 0.02 * s * this.r(), n = Math.round((23 - 13 * f) * (0.55 + 0.45 * detail.k)), o = this.r() * 6;
       for (let i = 0; i < n; i++) {
-        const a = o + (i / n) * 6.283 + this.r() * 0.2, c = Math.cos(a), q = Math.sin(a), L = R * (0.74 + 0.42 * this.r()), w = (R * 2.3) / n + 0.007 * s;
+        const a = o + (i / n) * 6.283 + this.r() * 0.2, c = Math.cos(a), q = Math.sin(a), L = R * (0.74 + 0.42 * this.r()), w = ((R * 2.3) / n + 0.007 * s) * (0.7 + 0.5 * this.r());
         this.col.set(colors[(this.r() * colors.length) | 0]);
-        const top = yy + 0.06 * s, tip = yy - 0.012 * s - 0.02 * s * this.r();
+        const top = yy + 0.06 * s, tip = yy - 0.012 * s - 0.028 * s * this.r() - dr;
         const V = [[0, top, 0, 0.5], [c * L - q * w, tip + 0.02 * s, q * L + c * w, 0.95], [c * L * 1.16, tip - 0.01 * s, q * L * 1.16, 1.25], [c * L + q * w, tip + 0.02 * s, q * L - c * w, 0.95]];
-        for (const j of [0, 2, 1, 0, 3, 2]) { const [vx, vy, vz, sh] = V[j]; this.p.push(x + vx, vy, z + vz); this.n.push(c * 0.7, 0.75, q * 0.7); const k = sh * (0.6 + 0.5 * f); this.c.push(this.col.r * k, this.col.g * k, this.col.b * k); this.s.push(f * 0.5 * s); }
+        for (const j of [0, 2, 1, 0, 3, 2]) { const [vx, vy, vz, sh] = V[j]; this.p.push(x + vx + lx * f, vy, z + vz + lz * f); this.n.push(c * 0.7, 0.75, q * 0.7); const k = sh * (0.6 + 0.5 * f); this.c.push(this.col.r * k, this.col.g * k, this.col.b * k); this.s.push(f * 0.5 * s); }
       }
     }
     this.solid(new THREE.ConeGeometry(0.075 * s, H * 0.9, 7).translate(x, y + 0.08 * s + H * 0.45, z), '#1c3a2a', 0.8);

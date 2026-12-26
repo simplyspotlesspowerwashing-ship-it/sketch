@@ -234,30 +234,44 @@ export class Game {
 
   // ------------------------------------------------------------ board markers
   private clearTags() { for (const t of this.tags) if (!t.el.classList.contains('float')) t.el.remove(); this.tags = this.tags.filter((t) => t.el.classList.contains('float')); }
-  private tag(s: number, text: string, cls: string, h = 0.05) { const el = document.createElement('div'); el.className = 'tag ' + cls; el.textContent = text; this.tagBox.append(el); this.tags.push({ el, x: padX(s), y: h, z: worldZ(s) + 0.37 }); }
+  private tag(s: number, text: string, cls: string, h = 0.05) { const el = document.createElement('div'); el.className = 'tag ' + cls; el.textContent = text; this.tagBox.append(el); this.tags.push({ el, x: padX(s), y: h, z: worldZ(s) + 0.25 }); }
   private float(s: number, text: string, neg = false) { const el = document.createElement('div'); el.className = 'tag float' + (neg ? ' neg' : ''); el.textContent = text; this.tagBox.append(el); const t: Tag = { el, x: worldX(s), y: 0.9, z: worldZ(s) }; this.tags.push(t); void this.stage.tween(1.5, (k) => { t.y = 0.9 + k * 0.7; el.style.opacity = String(Math.min(1, (1 - k) * 2.5)); }).then(() => { el.remove(); this.tags = this.tags.filter((q) => q !== t); }); }
-  private placeTags() { if (this.screen === 'title') this.aimTitle(); for (const t of this.tags) { const [px, y] = this.stage.project(t.x, t.y, t.z), half = (t.w ??= t.el.offsetWidth) / 2 + 14, x = Math.max(half, Math.min(innerWidth - half, px)); t.el.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-50%)`; } }
+  private placeTags() {
+    if (this.screen === 'title') this.aimTitle();
+    const put: [number, number, number][] = [];
+    for (const t of this.tags) {
+      const [px, py] = this.stage.project(t.x, t.y, t.z), half = (t.w ??= t.el.offsetWidth) / 2 + 14, x = Math.max(half, Math.min(innerWidth - half, px)); let y = py;
+      // Neighbouring tags step down instead of covering each other.
+      if (!t.el.classList.contains('float')) { for (const [a, b, w] of put) if (Math.abs(a - x) < w + half - 25 && Math.abs(b - y) < 21) y = b + 21; put.push([x, y, half]); }
+      t.el.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-50%)`;
+    }
+  }
+  /** What a move would lead to: the piece can be taken there, or it breaks the rival's winning hold. */
+  private look(to: number) {
+    const s = this.state!, foe = other(s.turn), c = clone(s); playMove(c, { from: this.sel, to });
+    return { risk: this.opts.danger && attacked(c, to, foe), saves: hasMonopoly(s, foe) && !hasMonopoly(c, foe) };
+  }
   private marks() {
     const s = this.state, m = new Map<number, Mark>(); this.clearTags();
     if (!s || this.screen !== 'play') { if (this.screen === 'title') this.stage.mark([]); return; }
     if (this.lastMove) { m.set(this.lastMove.from, 'last'); m.set(this.lastMove.to, 'last'); }
     if (!s.result && s.phase === 'move') for (const side of [0, 1] as Side[]) if (inCheck(s, side)) m.set(kingSquare(s, side), 'check');
-    if (!this.busy && !s.result && hasMonopoly(s, other(s.turn)) && this.sel < 0) SETS.forEach((d) => { if (setOwner(s, d.id) === other(s.turn)) d.lots.forEach((l) => m.set(l, 'set')); });
+    if (!this.busy && !s.result && hasMonopoly(s, other(s.turn))) SETS.forEach((d) => { if (setOwner(s, d.id) === other(s.turn)) d.lots.forEach((l) => m.set(l, 'set')); });
     if (!this.busy && s.phase === 'move' && this.sel >= 0) {
       m.set(this.sel, 'pick');
       for (const t of this.targets()) {
         const foe = s.board[t.to] !== 0;
         if (t.blocked) { if (t.blocked === 'rent') this.tag(t.to, `${$(t.rent)} rent`, 'no'); continue; }
-        let risk = false; if (this.opts.danger) { const c = clone(s); playMove(c, { from: this.sel, to: t.to }); risk = attacked(c, t.to, other(s.turn)); }
+        const { risk, saves } = this.look(t.to);
         const free = isLot(t.to) && s.owner[t.to] < 0;
         m.set(t.to, foe ? 'take' : t.rent ? 'rent' : free ? 'buy' : 'free');
-        const text = foe ? (t.rent ? `Take, −${$(t.rent)}` : 'Take') : t.rent ? `−${$(t.rent)} rent` : free ? $(priceOf(t.to)) : '';
-        if (text) this.tag(t.to, text, (foe ? 'take' : t.rent ? 'rent' : '') + (risk ? ' risk' : '')); else if (risk) this.tag(t.to, '', 'dot');
+        const text = saves ? `Block${t.rent ? `, −${$(t.rent)}` : ''}` : foe ? (t.rent ? `Take, −${$(t.rent)}` : 'Take') : t.rent ? `−${$(t.rent)} rent` : free ? $(priceOf(t.to)) : '';
+        if (text) this.tag(t.to, text, (saves ? 'save' : foe ? 'take' : t.rent ? 'rent' : 'buy') + (risk ? ' risk' : '')); else if (risk) this.tag(t.to, '', 'dot');
       }
     }
     if (!this.busy && s.phase === 'deal') {
       if (this.hiring) { for (const d of possibleDeals(s)) if (d.kind === 'hire' && d.piece === this.hiring && !dealBlock(s, d)) m.set(d.at, 'free'); }
-      else for (const d of this.deals()) { const f = d.at === this.focus; if (f) m.set(d.at, 'deal'); this.tag(d.at, $(d.cost), (d.kind === 'build' ? 'build ' : '') + (f ? 'focus ' : '') + (dealBlock(s, d) ? 'no' : d.kind === 'takeover' ? 'take' : '')); }
+      else for (const d of this.deals()) { const f = d.at === this.focus; if (f) m.set(d.at, 'deal'); this.tag(d.at, $(d.cost), (d.kind === 'build' ? 'build ' : d.kind === 'buy' ? 'buy ' : '') + 'deal ' + (f ? 'focus ' : '') + (dealBlock(s, d) ? 'no' : d.kind === 'takeover' ? 'take' : '')); }
     }
     this.stage.mark(m); this.stage.setLift(this.sel);
   }
@@ -279,7 +293,7 @@ export class Game {
   }
   private playHTML() {
     const s = this.state!, H = 6 + ((s.round - 1) / (MAX_ROUND - 1)) * 17.99, hh = Math.floor(H), mm = Math.floor(((H - hh) * 60) / 5) * 5, time = `${((hh + 11) % 12) + 1}:${String(mm).padStart(2, '0')} ${hh < 12 ? 'am' : 'pm'}`;
-    const player = (i: Side) => { const held = setsHeld(s, i), bump = this.shown[i] !== s.cash[i]; this.shown[i] = s.cash[i]; return `<section class="panel player p${i} ${s.turn === i && !s.result ? 'on' : ''}"><div class="crest">${PIECE_ICON[i ? (this.mode === 'ai' ? [PAWN, ROOK, QUEEN][PERSONAS.indexOf(this.persona)] : KING) : KING]}</div><div><div class="name">${this.name(i)}</div><div class="cash num ${bump ? 'bump' : ''}">${$(s.cash[i])}<small>+${$(incomeOf(s, i))}</small></div><div class="sub"><span class="seals" role="img" aria-label="${Math.min(held, DISTRICTS_TO_WIN)} of ${DISTRICTS_TO_WIN} districts">${Array.from({ length: DISTRICTS_TO_WIN }, (_, k) => `<i class="${k < held ? 'on' : ''}"></i>`).join('')}</span><span>${Math.min(held, DISTRICTS_TO_WIN)} of ${DISTRICTS_TO_WIN}<span class="w"> districts</span></span></div></div></section>`; };
+    const player = (i: Side) => { const held = setsHeld(s, i), bump = this.shown[i] !== s.cash[i]; this.shown[i] = s.cash[i]; return `<section class="panel player p${i} ${s.turn === i && !s.result ? 'on' : ''}"><div class="crest">${PIECE_ICON[i ? (this.mode === 'ai' ? [PAWN, ROOK, QUEEN][PERSONAS.indexOf(this.persona)] : KING) : KING]}</div><div><div class="name">${this.name(i)}</div><div class="cash num ${bump ? 'bump' : ''}">${$(s.cash[i])}<small>+${$(incomeOf(s, i))}<span class="w">a round</span></small></div><div class="sub"><span class="seals" role="img" aria-label="${Math.min(held, DISTRICTS_TO_WIN)} of ${DISTRICTS_TO_WIN} districts">${Array.from({ length: DISTRICTS_TO_WIN }, (_, k) => `<i class="${k < held ? 'on' : ''}"></i>`).join('')}</span><span>${Math.min(held, DISTRICTS_TO_WIN)} of ${DISTRICTS_TO_WIN}<span class="w"> districts</span></span></div></div></section>`; };
     const a = Math.PI * (1 - (s.round - 1 + s.turn * 0.5) / (MAX_ROUND - 0.5)), sx = 100 + Math.cos(a) * 88, sy = 44 - Math.sin(a) * 38, night = H >= 19.5;
     const f = festivalPair(s), nf = nextFestival(s), pair = f >= 0 ? f : nf?.pair ?? -1, names = pair >= 0 ? [DISTRICTS[pair], DISTRICTS[pair + 4]] : [];
     const fest = pair < 0 || s.result ? '' : `<div class="fest ${f >= 0 ? 'now' : ''}" title="${names[0].name} and ${names[1].name} pay double during the festival">${names.map((d) => `<i style="background:${d.color}"></i>`).join('')}${f >= 0 ? 'Festival: double pay' : `Festival in ${nf!.round - s.round} ${nf!.round - s.round === 1 ? 'round' : 'rounds'}`}</div>`;
@@ -297,12 +311,12 @@ export class Game {
     if (this.busy) return wrap(`<p class="hint">&nbsp;</p>`);
     let al = '';
     if (s.phase === 'move' && inCheck(s, me)) al = `<div class="alert">Check. ${this.mode === 'duo' ? this.name(me) + "'s" : 'Your'} king can be taken.</div>`;
-    else if (hasMonopoly(s, foe)) al = `<div class="alert">${this.name(foe)} ${this.name(foe) === 'You' ? 'hold' : 'holds'} ${DISTRICTS_TO_WIN} whole districts. Stand on one of those lots now, or lose.</div>`;
+    else if (hasMonopoly(s, foe)) { const held = SETS.filter((d) => setOwner(s, d.id) === foe).map((d) => d.name).join(' and '); al = s.phase === 'move' ? `<div class="alert">${this.name(foe)} ${this.name(foe) === 'You' ? 'hold' : 'holds'} ${held}. Break one this turn or lose.</div>` : `<div class="alert">${held} still stand. Ending your turn loses the game.${this.canUndo() ? ' <button data-a="undo">Take back your move</button>' : ''}</div>`; }
     else if (hasMonopoly(s, me)) al = `<div class="alert good">You hold ${DISTRICTS_TO_WIN} whole districts. Keep them through ${this.name(foe)}'s next turn and you win.</div>`;
     if (s.phase === 'move') {
       if (this.sel < 0) return wrap(`<p class="hint">${this.mode === 'duo' ? `<b>${this.name(me)} to move.</b> ` : ''}${early && s.round === 1 ? 'Pick up one of your pieces. They move exactly as in chess.' : early ? 'Landing on open land lets you buy it. Own every lot in a district and it pays double.' : `${this.mode === 'duo' ? '' : '<b>Your move.</b> '}Choose a piece.`}</p>`, al);
       const p = Math.abs(s.board[this.sel]), t = this.targets(), ok = t.filter((q) => !q.blocked).length, poor = t.some((q) => q.blocked === 'rent');
-      return wrap(`<p class="hint">${ok ? (early ? '<b>Gold</b> squares are for sale, <b>green</b> are free to stand on, <b>orange</b> charge rent. A red dot means that piece could be taken there.' : `<b>${PIECE_NAME[p]}.</b> ${ok} ${ok === 1 ? 'square' : 'squares'} to choose from.${poor ? ' Grey tags are rents you can’t afford.' : ''}`) : `<b>${PIECE_NAME[p]}.</b> No ${poor ? 'affordable' : 'legal'} moves from here.`}</p>`, al);
+      return wrap(`<p class="hint">${ok ? (early ? '<b>Gold</b> squares are for sale, <b>green</b> are free to stand on, <b>orange</b> charge rent. A red dot means that piece could be taken there.' : `<b>${PIECE_NAME[p]}.</b> ${ok} ${ok === 1 ? 'square' : 'squares'} to choose from.${poor ? ' Grey tags are rents you can’t afford.' : ''}${t.some((q) => !q.blocked && this.look(q.to).risk) ? ' Red dot: it can be taken there.' : ''}`) : `<b>${PIECE_NAME[p]}.</b> No ${poor ? 'affordable' : 'legal'} moves from here.`}</p>`, al);
     }
     const d = this.deals().find((q) => q.at === this.focus), block = d ? dealBlock(s, d) : null; let what = '<div class="what grow"><b>One deal, if you like</b><span>Tap a price on the board, hire a piece, or end your turn.</span></div>', go = '';
     if (this.hiring) { const c = hireCost(s, me, this.hiring); what = `<div class="what grow"><b>Hire a ${PIECE_NAME[this.hiring].toLowerCase()}, ${$(c)}</b><span>${c <= cash ? 'Tap a green square on your home row to place it.' : 'You can’t afford this one yet.'}</span></div>`; }

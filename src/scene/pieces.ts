@@ -111,7 +111,10 @@ function build(type: number, side: number): THREE.BufferGeometry {
   } else if (type === ROOK) {
     neck([[r * 0.76, 0.126], [0.158, 0.17], [0.135, 0.27], [0.128, 0.4], [0.138, 0.47], [0.152, 0.49]]);
     ring(0.158, 0.488, 0.016, brass);
-    k.lathe([[0.15, 0.502], [0.178, 0.525], [0.182, 0.545], [0.182, 0.545], [0.182, 0.605], [0.182, 0.605], [0.125, 0.605], [0.125, 0.605], [0.125, 0.565], [0.125, 0.565], [0, 0.565]], 0, 0, 0, body, SEG);
+    k.lathe([[0.15, 0.502], [0.178, 0.525], [0.182, 0.545], [0.182, 0.545], [0.182, 0.605], [0.182, 0.605], [0.125, 0.605], [0.125, 0.605]], 0, 0, 0, body, SEG);
+    // The well is a deeper stone with a brass lip, or in low sun it reads as a hole through the piece.
+    k.lathe([[0.125, 0.605], [0.125, 0.545], [0.125, 0.545], [0, 0.545]], 0, 0, 0, { c: side ? '#1a1e28' : '#8a7049', rough: 0.7 }, SEG);
+    ring(0.128, 0.6, 0.009, brass);
     // Battlements: six merlons cut from the same ring.
     for (let i = 0; i < 6; i++) {
       const a0 = (i / 6) * Math.PI * 2, a1 = a0 + 0.72, R = 0.182, q = 0.125, y0 = 0.605, y1 = 0.672, n = 5;
@@ -128,9 +131,9 @@ function build(type: number, side: number): THREE.BufferGeometry {
     ring(0.085, 0.524, 0.014, brass);
     k.lathe(curve([[0.066, 0.538], [0.1, 0.585], [0.113, 0.645], [0.1, 0.71], [0.062, 0.768], [0.028, 0.796], [0.022, 0.805]], 5), 0, 0, 0, body, SEG);
     k.ball(0.03, 0, 0.826, 0, brass, 14);
-    // The mitre cut: an inlaid diagonal band.
+    // The mitre cut: a dark slot across the head.
     const g = new THREE.TorusGeometry(0.1045, 0.0085, 8, 40, Math.PI * 1.02).rotateX(Math.PI / 2).rotateY(-0.05);
-    k.pushM(new THREE.Matrix4().makeRotationZ(-0.72).setPosition(0.012, 0.664, 0)); k.add(g.rotateY(Math.PI / 2), brass); k.pop();
+    k.pushM(new THREE.Matrix4().makeRotationZ(-0.72).setPosition(0.012, 0.664, 0)); k.add(g.rotateY(Math.PI / 2), { c: side ? '#07090d' : '#4a3a26', rough: 0.9 }); k.pop();
   } else if (type === QUEEN || type === KING) {
     const h = type === KING ? 0.09 : 0;
     neck([[r * 0.76, 0.126], [0.15, 0.18], [0.095, 0.3], [0.074, 0.46 + h], [0.084, 0.56 + h]]);
@@ -173,7 +176,7 @@ function material(side: number): THREE.MeshPhysicalMaterial {
         ${side ? 'diffuseColor.rgb += v*vec3(.10,.115,.15) + .012*w;' : 'diffuseColor.rgb *= 1.02 - v*vec3(.22,.29,.38) - .10*w;'}
       }`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-      { float rim = pow(1.-abs(dot(normalize(vNormal), normalize(vViewPosition))), 3.); totalEmissiveRadiance += rim*uNight*${side ? 'vec3(.16,.22,.42)' : 'vec3(.05,.07,.14)'}; }`)
+      { float rim = pow(1.-abs(dot(normalize(vNormal), normalize(vViewPosition))), 3.); totalEmissiveRadiance += rim*uNight*${side ? 'vec3(.30,.40,.72)' : 'vec3(.05,.07,.14)'}; }`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vMat.y;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vMat.z;');
   };
   return (materials[side] = m);

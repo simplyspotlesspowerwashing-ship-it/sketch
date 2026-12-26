@@ -3,7 +3,7 @@ const { chromium } = require('playwright');
 const [out, names, W = 1440, H = 860, q = 'high', dpr = 1] = process.argv.slice(2);
 const SETUPS = {
   // round, turn, phase, [square, owner, level]..., pieces, cash
-  start: {}, mid: { round: 9 }, dusk: { round: 18 }, night: { round: 23 }, check: { round: 12, check: 1 }, monopoly: { round: 15, mono: 1 }, end: { round: 24, end: 1 }, win: { round: 20, end: 1, mate: 1 }, hire: { round: 10, hire: 1 }, close: { round: 12, cam: { yaw: 0.45, pitch: 0.42, dist: 6.5, x: 0.4, z: 0.9, y: 0.2 } }, closenight: { round: 22, cam: { yaw: 0.45, pitch: 0.42, dist: 6.5, x: 0.4, z: 0.9, y: 0.2 } }, side: { round: 17, cam: { yaw: -0.6, pitch: 0.3, dist: 15, x: 0, z: 0, y: 0.2 } }, knight: { round: 6, cam: { yaw: 0.35, pitch: 0.35, dist: 3.4, x: 1.9, z: 2.6, y: 0.4 } }, trees: { round: 9, cam: { yaw: 0.9, pitch: 0.35, dist: 5, x: 5, z: -3, y: 0.3 } }, shore: { round: 8, cam: { yaw: -0.9, pitch: 0.4, dist: 6, x: -5.2, z: 2.6, y: -0.3 } }, black: { round: 13, cam: { yaw: 0.35, pitch: 0.4, dist: 4.2, x: 0, z: -2.6, y: 0.4 } },
+  start: {}, mid: { round: 9 }, saves: { round: 9 }, dusk: { round: 18 }, night: { round: 23 }, check: { round: 12, check: 1 }, monopoly: { round: 15, mono: 1 }, end: { round: 24, end: 1, richer: 1 }, win: { round: 20, end: 1, mate: 1 }, hire: { round: 10, hire: 1 }, close: { round: 12, cam: { yaw: 0.45, pitch: 0.42, dist: 6.5, x: 0.4, z: 0.9, y: 0.2 } }, closenight: { round: 22, cam: { yaw: 0.45, pitch: 0.42, dist: 6.5, x: 0.4, z: 0.9, y: 0.2 } }, side: { round: 17, cam: { yaw: -0.6, pitch: 0.3, dist: 15, x: 0, z: 0, y: 0.2 } }, knight: { round: 6, cam: { yaw: 0.35, pitch: 0.35, dist: 3.4, x: 1.9, z: 2.6, y: 0.4 } }, trees: { round: 9, cam: { yaw: 0.9, pitch: 0.35, dist: 5, x: 5, z: -3, y: 0.3 } }, shore: { round: 8, cam: { yaw: -0.9, pitch: 0.4, dist: 6, x: -5.2, z: 2.6, y: -0.3 } }, black: { round: 13, cam: { yaw: 0.35, pitch: 0.4, dist: 4.2, x: 0, z: -2.6, y: 0.4 } },
 };
 (async () => {
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
@@ -27,10 +27,10 @@ const SETUPS = {
           if (o.check) { P[17] = -4; delete P[10]; } for (const k in P) s.board[k] = P[k];
           s.cash = [465, 380]; s.round = o.round; if (o.mono) for (const l of B.SETS[3].lots.concat(B.SETS[6].lots)) if (s.board[l] > 0) s.board[l] = 0;
           if (o.hire) s.phase = 'deal';
-          if (o.end) { s.phase = 'over'; s.result = o.mate ? { winner: 0, by: 'checkmate' } : { winner: 1, by: 'midnight' }; }
+          if (o.end) { s.phase = 'over'; s.result = o.mate ? { winner: 0, by: 'checkmate' } : { winner: 0, by: 'midnight' }; }
         }
         game.start('ai', game.persona, { state: R.toJSON(s), log: ['<b>Penny Farthing</b> built townhouses on f4', '<b>Penny Farthing</b> knight to f5', '<b>You</b> bought c4, The Old Quay'], history: [], stats: { rent: [640, 410], taken: [3, 2] } });
-        if (n === 'mid') game.choose(19); if (o.hire) { game.hiring = 4; game.draw(); }
+        if (n === 'saves') game.choose(23); if (n === 'mid') game.choose(19); if (o.hire) { game.hiring = 4; game.draw(); }
       }
       if (o.cam) { document.querySelector('#ui').style.display = 'none'; document.querySelector('#tags').style.display = 'none'; Object.assign(game.stage.world.goal, o.cam); } else { document.querySelector('#ui').style.display = ''; document.querySelector('#tags').style.display = ''; }
       Object.assign(game.stage.world.view, game.stage.world.goal); game.stage.world.time = game.stage.timeGoal; document.body.classList.add('ready'); document.querySelector('#fade').style.display = 'none';
