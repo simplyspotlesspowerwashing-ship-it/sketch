@@ -1,67 +1,20 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <title>Mayor of Bad Town · Free Daily Comedy Card Game</title>
-    <meta name="description" content="Run the worst town in the county. 20 ridiculous problems a day, yes or no, and an election every night. A free daily comedy card game you play in your browser." />
-    <meta name="theme-color" content="#F2EBDD" />
-    <link rel="canonical" href="https://badtowngame.com/" />
-    <link rel="icon" type="image/png" href="/favicon.png" />
-    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-    <link rel="manifest" href="/manifest.webmanifest" />
-    <meta name="apple-mobile-web-app-title" content="Bad Town" />
-    <link rel="preload" href="/fonts/fredoka.woff2" as="font" type="font/woff2" crossorigin />
-    <meta property="og:type" content="website" />
-    <meta property="og:site_name" content="Mayor of Bad Town" />
-    <meta property="og:url" content="https://badtowngame.com/" />
-    <meta property="og:title" content="Mayor of Bad Town · Free Daily Comedy Card Game" />
-    <meta property="og:description" content="20 problems a day. Yes or no. Your deputy is a raccoon, and every night is an election. Can you keep your streak alive?" />
-    <meta property="og:image" content="https://badtowngame.com/og.png" />
-    <meta property="og:image:width" content="1200" />
-    <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="Mayor of Bad Town: Deputy Randy the raccoon and the town's oddballs" />
-    <meta property="og:locale" content="en_GB" />
-    <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="Mayor of Bad Town · Free Daily Comedy Card Game" />
-    <meta name="twitter:description" content="20 problems a day. Yes or no. Your deputy is a raccoon, and every night is an election." />
-    <meta name="twitter:image" content="https://badtowngame.com/og.png" />
-    <script type="application/ld+json">
-      {
-        "@context": "https://schema.org",
-        "@type": "VideoGame",
-        "name": "Mayor of Bad Town",
-        "url": "https://badtowngame.com/",
-        "image": "https://badtowngame.com/og.png",
-        "description": "A free daily comedy card game. Run the worst town in the county: 20 ridiculous problems a day, yes or no, and a re-election every night.",
-        "genre": ["Card game", "Comedy", "Strategy", "Daily puzzle"],
-        "gamePlatform": "Web browser",
-        "applicationCategory": "Game",
-        "operatingSystem": "Any",
-        "playMode": "SinglePlayer",
-        "inLanguage": "en",
-        "isAccessibleForFree": true,
-        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
-      }
-    </script>
-  </head>
-  <body>
-    <div id="app">
-      <!-- What search engines and link previews read before the game loads. The game replaces it on start. -->
-      <main class="seo">
-        <h1>Mayor of Bad Town</h1>
-        <p>A free daily comedy card game. You're the new mayor of the worst town in the county, and every night is a re-election.</p>
-        <p>Every day brings 20 ridiculous problems. Swipe yes or no. Keep the People, Business, the Law and the Press happy, and don't let the Treasury run dry. Your deputy is Randy, a raccoon. He is trying to help.</p>
-        <ul>
-          <li>A new day of cards every day, and a new themed week: Goose Migration, Heatwave, Festival Week and The Big Freeze.</li>
-          <li>Over 100 funny endings to collect in your Scrapbook, from being out-voted by a sandwich to signing the town away on a napkin.</li>
-          <li>Secret characters you can only meet with the right chain of decisions.</li>
-          <li>After Hours: draft tomorrow's laws, crack riddles to pass sealed laws, and plan the town's next projects.</li>
-        </ul>
-        <p>Free. No downloads. No sign-up. Plays on your phone or computer.</p>
-      </main>
-    </div>
-    <noscript>Mayor of Bad Town needs JavaScript. Randy apologises. He ate the other version.</noscript>
-    <script type="module" src="/src/main.tsx"></script>
-  </body>
+<head>
+<meta charset="utf-8">
+<title>Rook & Rent</title>
+<meta name="claude:search" content="Rook & Rent is a strategy board game played in the browser. Chess pieces move across a small 3D island town where every square is a deed: buy lots, build houses and landmarks, charge rent, and win by checkmate, by holding two whole districts, or by being richest at midnight. A mix of chess and a property trading game, against three computer rivals or a friend on the same screen.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#14263c">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23d9553b'/%3E%3Cpath d='M9 7h3v3h3V7h3v3h3V7h3v7l-3 3v6h2v3H9v-3h2v-6l-3-3V7z' fill='%23fff4de'/%3E%3C/svg%3E">
+</head>
+<body>
+<canvas id="view" aria-label="The board" tabindex="-1"></canvas>
+<div id="tags" aria-hidden="true"></div>
+<div id="fade"></div>
+<main id="ui"></main>
+<div id="live" class="sr" aria-live="polite"></div>
+<noscript>Rook & Rent needs JavaScript and WebGL.</noscript>
+<script type="module" src="/src/main.ts"></script>
+</body>
 </html>
