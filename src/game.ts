@@ -1,5 +1,6 @@
 /** Turns clicks into rules calls and rules results into animation. The rules live in engine/, the picture in scene/. */
 import { Stage, padX, worldX, worldZ } from './scene/stage.ts';
+import { detail } from './scene/noise.ts';
 import type { Mark } from './scene/stage.ts';
 import type { Quality } from './scene/world.ts';
 import { DISTRICTS, SETS, SQUARES, MAX_ROUND, DISTRICTS_TO_WIN, PIECE_NAME, HIRE_COST, LEVEL_NAME, PAWN, KNIGHT, BISHOP, ROOK, QUEEN, KING, districtOf, isLot, priceOf, buildCost, baseYield, lotValue, squareName, RENT_MULT } from './engine/board.ts';
@@ -30,7 +31,8 @@ export class Game {
     const phone = Math.min(innerWidth, innerHeight) < 600 || /Android|iPhone|iPad/.test(navigator.userAgent);
     this.auto = store.get('auto', phone ? 'medium' : 'high') as Quality;
     const forced = new URLSearchParams(location.search).get('q') as Quality | null;
-    this.stage = new Stage(document.querySelector('#view')!, forced ?? (this.opts.quality === 'auto' ? this.auto : this.opts.quality));
+    const first = forced ?? (this.opts.quality === 'auto' ? this.auto : this.opts.quality); detail.k = { high: 1, medium: 0.6, low: 0.35 }[first];
+    this.stage = new Stage(document.querySelector('#view')!, first);
     this.stage.onFrame = () => this.placeTags();
     this.stage.onSlow = () => { if (forced || this.opts.quality !== 'auto' || this.auto === 'low') return; this.auto = this.auto === 'high' ? 'medium' : 'low'; store.set('auto', this.auto); this.stage.world.setQuality(this.auto); };
     setSfx(this.opts.sfx); setMusic(this.opts.music);
@@ -234,7 +236,7 @@ export class Game {
   private clearTags() { for (const t of this.tags) if (!t.el.classList.contains('float')) t.el.remove(); this.tags = this.tags.filter((t) => t.el.classList.contains('float')); }
   private tag(s: number, text: string, cls: string, h = 0.05) { const el = document.createElement('div'); el.className = 'tag ' + cls; el.textContent = text; this.tagBox.append(el); this.tags.push({ el, x: padX(s), y: h, z: worldZ(s) + 0.37 }); }
   private float(s: number, text: string, neg = false) { const el = document.createElement('div'); el.className = 'tag float' + (neg ? ' neg' : ''); el.textContent = text; this.tagBox.append(el); const t: Tag = { el, x: worldX(s), y: 0.9, z: worldZ(s) }; this.tags.push(t); void this.stage.tween(1.5, (k) => { t.y = 0.9 + k * 0.7; el.style.opacity = String(Math.min(1, (1 - k) * 2.5)); }).then(() => { el.remove(); this.tags = this.tags.filter((q) => q !== t); }); }
-  private placeTags() { if (this.screen === 'title') this.aimTitle(); for (const t of this.tags) { const [px, y] = this.stage.project(t.x, t.y, t.z), half = (t.w ??= t.el.offsetWidth) / 2 + 6, x = Math.max(half, Math.min(innerWidth - half, px)); t.el.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-50%)`; } }
+  private placeTags() { if (this.screen === 'title') this.aimTitle(); for (const t of this.tags) { const [px, y] = this.stage.project(t.x, t.y, t.z), half = (t.w ??= t.el.offsetWidth) / 2 + 14, x = Math.max(half, Math.min(innerWidth - half, px)); t.el.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-50%)`; } }
   private marks() {
     const s = this.state, m = new Map<number, Mark>(); this.clearTags();
     if (!s || this.screen !== 'play') { if (this.screen === 'title') this.stage.mark([]); return; }
@@ -271,7 +273,7 @@ export class Game {
   }
   private titleHTML() {
     const w = store.get<Record<string, number>>('wins', {}), save = this.readSave();
-    return `<section class="title"><div><h1>Rook<br>& Rent</h1><p class="lede">Chess, on a town that's for sale. Every square is a deed. Buy it, build on it, and charge your rival for landing there.</p>
+    return `<section class="title"><div><h1>Rook<br>& Rent</h1><p class="lede">Chess, on a town that’s for sale. Every square is a deed. Buy it, build on it, and charge your rival for landing there.</p>
       <div class="rivals">${PERSONAS.map((p, i) => `<button class="rival" data-a="new" data-v="${i}">${PIECE_ICON[[PAWN, ROOK, QUEEN][i]]}<div><b>${p.name}</b><span>${p.blurb}</span></div><em>${w[p.id] ? `${w[p.id]} won` : ['Easy', 'Medium', 'Hard'][i]}</em></button>`).join('')}</div>
       <div class="row">${save ? '<button class="btn go" data-a="continue">Continue game</button>' : ''}<button class="btn" data-a="duo">Two players</button><button class="btn" data-a="sheet" data-v="help">How to play</button><button class="btn" data-a="sheet" data-v="menu">Settings</button></div></div></section>`;
   }

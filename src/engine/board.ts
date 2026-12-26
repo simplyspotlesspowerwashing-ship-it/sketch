@@ -86,7 +86,7 @@ export const LEVEL_NAME = ['Deed only', 'Cottage', 'Townhouses', 'Landmark'];
 export const RENT_MULT = 5;
 export const TAKEOVER_MULT = 1.5;
 export const STIPEND = 20;
-export const START_CASH: [number, number] = [300, 340];
+export const START_CASH: [number, number] = [340, 300];
 
 export const buildCost = (s: number, toLevel: number) => r5(priceOf(s) * BUILD_FACTOR[toLevel]);
 export const baseYield = (s: number, level: number) => r5(priceOf(s) * YIELD_FACTOR[level]);

@@ -66,7 +66,7 @@ export class Life {
   constructor() {
     // Courses are checked against landHeight in tests/scene.test.ts. The two inner boats share one course, half a lap apart.
     for (const [cx, cz, rx, rz, w, p, sail, hull] of COURSES) { const g = boat(sail, hull); g.add(wake()); g.scale.setScalar(1.05); this.boats.push({ g, cx, cz, rx, rz, w, p }); this.group.add(g); }
-    const moored = boat('#f4e2c8', '#2f6f8f'); moored.name = 'moored'; moored.position.set(-6.95, WATER_Y, 0.35); moored.rotation.y = 1.75; this.group.add(moored);
+    const moored = boat('#f4e2c8', '#2f6f8f'); moored.name = 'moored'; moored.position.set(-7.1, WATER_Y, 1.05); moored.rotation.y = 1.6; this.group.add(moored);
     const gg = gullGeo(), gm = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8 });
     gm.onBeforeCompile = (sh) => { sh.uniforms.uTime = shared.uTime; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uTime;').replace('#include <begin_vertex>', `#include <begin_vertex>
       { vec4 w = modelMatrix*vec4(0.,0.,0.,1.); float ph = uTime*7. + w.y*40.; float glide = smoothstep(-.2,.5,sin(uTime*.45+w.y*9.)); float s = abs(position.z); transformed.y += (sin(ph - s*9.)*.42*glide + .10)*s; }`); };

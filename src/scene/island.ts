@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
-import { fbm, noise2, smooth, lerp, NOISE_GLSL } from './noise.ts';
+import { fbm, noise2, smooth, lerp, NOISE_GLSL, detail } from './noise.ts';
 import { SKY_GLSL, skyUniforms } from './sky.ts';
 import { Kit, kitMesh, shared, BLOCKS, PLANKS } from './kit.ts';
 
@@ -31,7 +31,7 @@ export function landHeight(x: number, z: number): number {
 }
 
 export function makeTerrain(): THREE.Mesh {
-  const seg = 230, g = new THREE.PlaneGeometry(HALF * 2, HALF * 2, seg, seg).rotateX(-Math.PI / 2);
+  const seg = Math.round(230 * (0.4 + 0.6 * detail.k)), g = new THREE.PlaneGeometry(HALF * 2, HALF * 2, seg, seg).rotateX(-Math.PI / 2);
   const P = g.getAttribute('position'), col = new Float32Array(P.count * 3);
   for (let i = 0; i < P.count; i++) P.setY(i, landHeight(P.getX(i), P.getZ(i)));
   g.computeVertexNormals();
@@ -171,7 +171,7 @@ export function makeWorks(): THREE.Mesh {
   for (let i = 0; i < 6; i++) for (const s of [-1, 1]) post(-4.6 - i * 0.42, 1.1 + s * 0.22, -0.2);
   for (const z of [0.5, 1.7]) for (const x of [-6.78, -6.42]) post(x, z, -0.15);
   const rockG = [0, 1, 2].map((s) => {
-    const g = mergeVertices(new THREE.IcosahedronGeometry(1, 5).deleteAttribute('normal').deleteAttribute('uv')), P = g.getAttribute('position');
+    const g = mergeVertices(new THREE.IcosahedronGeometry(1, detail.k < 1 ? 3 : 5).deleteAttribute('normal').deleteAttribute('uv')), P = g.getAttribute('position');
     for (let i = 0; i < P.count; i++) {
       const x = P.getX(i), y = P.getY(i), z = P.getZ(i);
       const f = 0.62 + 0.75 * fbm(x * 1.3 + s * 9 + z, y * 1.3 + z * 0.8 + s * 3, 3);

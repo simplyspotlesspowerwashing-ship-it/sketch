@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { shared } from './kit.ts';
-import { fbm, hash2, noise2 } from './noise.ts';
+import { fbm, hash2, noise2, detail } from './noise.ts';
 import { landHeight, WATER_Y } from './island.ts';
 
 /** Foliage built from hundreds of small leaf cards with rounded normals, so crowns look soft and ragged, not like balls. */
@@ -24,13 +24,14 @@ export class Leaves {
   }
   /** Leafy blob. `under` is the shade at the bottom. */
   blob(x: number, y: number, z: number, r: number, count: number, size: number, colors: string[], sway = 1, squash = 0.86, under = 0.42) {
+    count = Math.round(count * detail.k); size /= detail.k ** 0.42;
     for (let i = 0; i < count; i++) {
       const u = 1 - (2 * (i + 0.5)) / count, a = i * 2.39996 + this.r() * 0.7, q = Math.sqrt(1 - u * u), rr = r * (0.74 + 0.36 * this.r());
       const nx = Math.cos(a) * q, nz = Math.sin(a) * q, h = u * 0.5 + 0.5;
       this.leaf(x + nx * rr, y + u * rr * squash, z + nz * rr, nx, u * 0.9 + 0.25, nz, size * (0.75 + 0.5 * this.r()), colors[(this.r() * colors.length) | 0], (under + (1.12 - under) * h) * (0.86 + 0.28 * this.r()), sway * (y + u * r));
     }
     // A lumpy heart, lit like the leaves around it, so gaps read as more foliage and not as a dark ball.
-    const core = new THREE.IcosahedronGeometry(r * 0.84, 2).toNonIndexed(), P = core.getAttribute('position'), off = this.seed % 97;
+    const core = new THREE.IcosahedronGeometry(r * 0.84, detail.k < 0.5 ? 1 : 2).toNonIndexed(), P = core.getAttribute('position'), off = this.seed % 97;
     for (let i = 0; i < P.count; i++) {
       const X = P.getX(i), Y = P.getY(i), Z = P.getZ(i), k = 0.84 + 0.24 * hash2(Math.round((X / r) * 90) + off, Math.round((Y / r) * 90) + Math.round((Z / r) * 70)), l = Math.hypot(X, Y, Z);
       const h = Y / l * 0.5 + 0.5, m = (under * 0.6 + (0.86 - under * 0.6) * h) * (k * 2.6 - 1.62);
@@ -56,9 +57,9 @@ export class Leaves {
   }
   pine(x: number, z: number, s: number, y = 0, colors = ['#2f5f43', '#3a6e4a', '#284f3b']) {
     this.trunk(x, z, 0.12 * s, 0.018 * s, '#5b4531', y);
-    const tiers = 10, H = 0.5 * s;
+    const tiers = detail.k < 0.5 ? 7 : 10, H = 0.5 * s;
     for (let t = 0; t < tiers; t++) {
-      const f = t / (tiers - 1), yy = y + 0.07 * s + f * H * 0.9, R = 0.15 * s * (1 - f) ** 0.85 + 0.014 * s, n = Math.round(23 - 13 * f), o = this.r() * 6;
+      const f = t / (tiers - 1), yy = y + 0.07 * s + f * H * 0.9, R = 0.15 * s * (1 - f) ** 0.85 + 0.014 * s, n = Math.round((23 - 13 * f) * (0.55 + 0.45 * detail.k)), o = this.r() * 6;
       for (let i = 0; i < n; i++) {
         const a = o + (i / n) * 6.283 + this.r() * 0.2, c = Math.cos(a), q = Math.sin(a), L = R * (0.74 + 0.42 * this.r()), w = (R * 2.3) / n + 0.007 * s;
         this.col.set(colors[(this.r() * colors.length) | 0]);

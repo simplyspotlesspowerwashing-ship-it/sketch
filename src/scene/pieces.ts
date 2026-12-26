@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { Kit, shared } from './kit.ts';
 import type { Mat } from './kit.ts';
-import { NOISE_GLSL, smooth } from './noise.ts';
+import { NOISE_GLSL, smooth, detail } from './noise.ts';
 import { PAWN, KNIGHT, BISHOP, ROOK, QUEEN, KING } from '../engine/board.ts';
 
 export const SIDE_COLOR = ['#d9553b', '#3a70b8'];
@@ -92,10 +92,8 @@ function curve(pts: [number, number][], per = 5): [number, number][] {
   const c = new THREE.CatmullRomCurve3(pts.map(([r, y]) => new THREE.Vector3(r, y, 0)), false, 'centripetal');
   return c.getPoints((pts.length - 1) * per).map((v) => [Math.max(0, v.x), v.y]);
 }
-const SEG = 36;
-
 function build(type: number, side: number): THREE.BufferGeometry {
-  const k = new Kit();
+  const k = new Kit(), SEG = detail.k < 1 ? 24 : 36;
   const body: Mat = { c: BODY[side], rough: side ? 0.24 : 0.34 }, brass: Mat = { c: '#e0b25a', rough: 0.26, metal: 1 }, enamel: Mat = { c: SIDE_COLOR[side], rough: 0.3 };
   const r = type === PAWN ? 0.2 : type === ROOK ? 0.238 : type === KNIGHT ? 0.238 : 0.245;
   const ring = (R: number, y: number, h: number, m: Mat) => k.lathe([[R - 0.006, 0], [R, h * 0.25], [R, h * 0.75], [R - 0.006, h]], 0, y, 0, m, SEG);

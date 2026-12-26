@@ -30,7 +30,7 @@ class TiltEffect extends Effect {
       vec3 s = c.rgb; float w = 1.;
       for (int i=1;i<20;i++){ float a = float(i)*2.39996, k = sqrt(float(i)/20.); vec2 off = vec2(cos(a),sin(a))*k*r*texelSize*resolution.y*.0062;
         vec3 t = min(texture2D(inputBuffer, uv+off).rgb, vec3(1.6)); s += t; w += 1.; }
-      o = vec4(s/w, c.a); }`, { uniforms: new Map([['amount', new THREE.Uniform(1)]]) });
+      o = vec4(s/w, c.a); }`, { uniforms: new Map([['amount', new THREE.Uniform(innerWidth < 720 ? 0.4 : 1)]]) });
   }
 }
 
