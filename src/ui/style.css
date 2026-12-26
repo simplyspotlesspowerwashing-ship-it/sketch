@@ -15,10 +15,10 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
 button:disabled { cursor: default; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-#ui { position: fixed; inset: 0; pointer-events: none; }
+#ui { position: fixed; inset: 0; z-index: 2; pointer-events: none; }
 #ui > * { pointer-events: auto; }
 #fade { position: fixed; inset: 0; background: #12304a; pointer-events: none; transition: opacity 1s; z-index: 50; }
-body.ready #fade { opacity: 0; }
+body.ready #fade { opacity: 0; transition-duration: .6s; } body.ready.night #fade { opacity: .93; z-index: 1; }
 .panel { background: var(--ink2); border-radius: 14px; box-shadow: 0 10px 30px rgba(6, 14, 28, .35), inset 0 1px rgba(255, 255, 255, .07); }
 .num { font-variant-numeric: tabular-nums; }
 
@@ -32,7 +32,6 @@ body.ready #fade { opacity: 0; }
 .player .cash small .w { display: block; font-size: 11.5px; line-height: 1; opacity: .85; } .player .cash small { line-height: 1.05; white-space: nowrap; font: 600 14px 'Figtree Variable', sans-serif; color: var(--mint); }
 .player .sub { font-size: 13px; color: var(--soft); display: flex; gap: 6px; align-items: center; margin-top: 3px; }
 .player.on { box-shadow: 0 10px 30px rgba(6, 14, 28, .35), 0 0 0 2.5px var(--c); } .player:not(.on) { opacity: .86; }
-.seals { display: inline-flex; gap: 4px; } .seals i { width: 12px; height: 12px; border-radius: 50%; border: 2px solid rgba(255, 244, 222, .4); } .seals i.on { background: var(--gold); border-color: var(--gold); box-shadow: 0 0 10px rgba(255, 207, 92, .8); }
 .bump { animation: bump .45s; } @keyframes bump { 40% { transform: scale(1.12); } }
 
 /* clock */
@@ -44,7 +43,7 @@ body.ready #fade { opacity: 0; }
 /* ledger of districts */
 .ledger { position: absolute; left: calc(14px + var(--l)); top: calc(129px + var(--t)); width: 252px; padding: 8px 6px; }
 .ledger button { display: grid; grid-template-columns: 12px 1fr auto; gap: 9px; align-items: center; width: 100%; padding: 5px 8px; white-space: nowrap; border-radius: 8px; text-align: left; font-size: 14px; }
-.ledger button:hover { background: rgba(255, 244, 222, .09); } .ledger .sw { width: 12px; height: 18px; border-radius: 3px; }
+.ledger button:hover { background: rgba(255, 244, 222, .09); } .ledger .sw { width: 12px; height: 18px; border-radius: 3px; box-shadow: 0 0 0 1px rgba(255, 244, 222, .35); } header.pale, header.pale * { color: var(--ink) !important; text-shadow: none !important; }
 .pips { display: flex; gap: 2px; } .pips i { width: 9px; height: 11px; border-radius: 3px; background: rgba(255, 244, 222, .16); } .pips i.o0 { background: var(--coral); } .pips i.o1 { background: #5b93dd; }
 .ledger .full { font-weight: 700; } .ledger .full .pips { filter: drop-shadow(0 0 5px rgba(255, 220, 130, .9)); }
 
@@ -89,6 +88,7 @@ body.ready #fade { opacity: 0; }
 /* tags on the board */
 #tags { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
 .tag { position: absolute; left: 0; top: 0; padding: 2px 8px 3px; border-radius: 8px; font: 700 14px/1.25 'Figtree Variable', sans-serif; white-space: nowrap; background: #ffd976; color: #3a2705; box-shadow: 0 2px 7px rgba(5, 12, 26, .45); font-variant-numeric: tabular-nums; }
+.tag.sale { background: #ff8f78; color: #33100a; } .player .sub span + span::before { content: '\00b7'; margin-right: 6px; } .player .sub .sets { color: var(--gold); font-weight: 700; }
 .tag.rent { background: #ff9d47; } .tag.no { background: #59616d; color: #d5dbe4; }
  /* a little deed: this price buys the land */
 .tag.buy::before { content: ''; display: inline-block; width: 9px; height: 11px; margin-right: 5px; vertical-align: -1px; border-radius: 1px; background: linear-gradient(currentColor 0 0) 50% 3px / 5px 1.5px no-repeat, linear-gradient(currentColor 0 0) 50% 6px / 5px 1.5px no-repeat; box-shadow: inset 0 0 0 1.5px currentColor; }
@@ -133,3 +133,6 @@ body.ready #fade { opacity: 0; }
   .moment { top: 6%; scale: .82; transform-origin: 50% 0; }
   .tools { top: calc(90px + var(--t)); } .dock { bottom: calc(6px + var(--b)); padding: 8px 10px; } .deed { display: none; } }
 @media (prefers-reduced-motion: reduce) { * { animation-duration: .01s !important; } .toast { animation-duration: 2.6s !important; } }
+
+/* Clear of the tool row, which holds Take back. */
+@media (max-width: 719px) { .dock .alert { bottom: calc(100% + 62px); } }

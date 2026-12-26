@@ -10,11 +10,12 @@ const FLOOR = 0.125;
 
 const WALLS: string[][] = [
   ['#f3e6c8', '#ead9b5', '#f6ecd6'], ['#e4ddd3', '#d8d1cb', '#ece6df'], ['#f0dcae', '#e6cd98', '#f5e7c6'], ['#f2c9a5', '#bfdad6', '#f4e4b4'],
-  ['#e8c48c', '#dfb27a', '#efd3a2'], ['#a9794f', '#94683f', '#b98a5e'], ['#fbeeea', '#f3d6d3', '#fdf6f0'], ['#c9775a', '#b9654a', '#d48b6b'], ['#f1ead9', '#e8dec6', '#f7f1e4'],
+  ['#e8c48c', '#dfb27a', '#efd3a2'], ['#a9794f', '#94683f', '#b98a5e'], ['#fbeeea', '#f3d6d3', '#fdf6f0'], ['#c9775a', '#b9654a', '#d48b6b'],
+  ['#c08a55', '#ae7a48', '#cd9b68'], ['#dbe7ec', '#c9dbe3', '#e8f0f2'], ['#8a5548', '#7a4a3f', '#99645a'], ['#f3efe4', '#e6e1d3', '#fbf8f0'],
 ];
-const WALL_KIND = [PLASTER, BLOCKS, PLASTER, PLASTER, PLASTER, PLANKS, PLASTER, BLOCKS, BLOCKS];
-const TRIM = ['#7a5636', '#f7f3ea', '#8a6238', '#ffffff', '#f2e7d2', '#f0e2c4', '#ffffff', '#f3e3cb', '#ffffff'];
-const SHUTTER = ['#5f7f4a', '#7a68a8', '#4f7d8c', '#2f6f8f', '#74503c', '#3f6a4a', '#7fae90', '#3e6b66', '#4a6a86'];
+const WALL_KIND = [PLASTER, BLOCKS, PLASTER, PLASTER, PLASTER, PLANKS, PLASTER, BLOCKS, PLANKS, PLASTER, BLOCKS, PLANKS];
+const TRIM = ['#7a5636', '#f7f3ea', '#8a6238', '#ffffff', '#f2e7d2', '#f0e2c4', '#ffffff', '#f3e3cb', '#f4e6cc', '#ffffff', '#d9cdbd', '#5b6470'];
+const SHUTTER = ['#5f7f4a', '#7a68a8', '#4f7d8c', '#2f6f8f', '#74503c', '#3f6a4a', '#7fae90', '#3e6b66', '#4d6b52', '#4a86a8', '#3a4048', '#6b7f5a'];
 
 interface House { x: number; z: number; w: number; d: number; floors: number; dist: number; side: number; seed: number; hip?: boolean }
 
@@ -72,17 +73,16 @@ function house(k: Kit, h: House) {
 const cone = (k: Kit, r: number, h: number, x: number, y: number, z: number, m: Mat, seg = 14) => k.lathe([[r * 0.6, 0], [r, 0.004], [r, 0.004], [r * 0.45, h * 0.52], [0, h]], x, y, z, m, seg);
 const finial = (k: Kit, x: number, y: number, z: number, s = 1) => { k.cyl(0.004 * s, 0.002 * s, 0.05 * s, x, y, z, GOLD, 6); k.ball(0.01 * s, x, y + 0.018 * s, z, GOLD, 8); };
 const GOLD: Mat = { c: '#e6b95c', metal: 1, rough: 0.28, ao: 1 };
-const STONE: Mat = { c: '#d9cfbd', kind: BLOCKS, ao: 0.68 };
 
 /** Row of small windows round a drum. */
 function drumWindows(k: Kit, x: number, z: number, r: number, y: number, n: number, dist: number, seed: number) {
   for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2 + 0.4; k.push(x + Math.sin(a) * r, y, z + Math.cos(a) * r, a); windowAt(k, 0.024, 0.045, dist, seed + i, false); k.pop(); }
 }
 
-export interface Built { geo: THREE.BufferGeometry; spin?: { geo: THREE.BufferGeometry; at: THREE.Vector3; axis: 'x' | 'y'; speed: number }; beam?: THREE.Vector3; chimney?: THREE.Vector3; top: number }
+export interface Built { geo: THREE.BufferGeometry; chimney?: THREE.Vector3; top: number; /** How far the owner's flagpole is raised, if it stands on a tower. */ pole?: number }
 
 export function building(dist: number, level: number, side: number, lot: number): Built {
-  const k = new Kit(), S = lot * 13 + dist, x = STRIP_X, w = STRIP_W, roof = roofMat(side, S), R = SIDE_COLOR[side];
+  const k = new Kit(), S = lot * 13 + dist, x = STRIP_X, w = STRIP_W;
   const out: Built = { geo: null!, top: 0.4 };
   if (level === 1) {
     const z = -0.17 + 0.08 * hash2(S, 3);
@@ -98,83 +98,89 @@ export function building(dist: number, level: number, side: number, lot: number)
     const d = [0.27 + 0.05 * hash2(S, 8), 0.3, 0]; d[2] = 0.89 - d[0] - d[1];
     d.forEach((q, i) => { const f = [3, 2, 2][(i + ((hash2(S, 9) * 3) | 0)) % 3]; house(k, { x: x + (hash2(S, 20 + i) - 0.5) * 0.014, z: z + q / 2, w: w - 0.02, d: q - 0.006, floors: f, dist, side, seed: S * 3 + i, hip: hash2(S, 30 + i) > 0.68 }); z += q; });
     out.chimney = new THREE.Vector3(x + 0.05, 0.56, -0.3); out.top = 0.58;
-  } else {
-    const z = -0.2;
-    house(k, { x, z: 0.31, w: w - 0.03, d: 0.25, floors: 2, dist, side, seed: S + 9 });
-    out.chimney = new THREE.Vector3(x + 0.045, 0.46, 0.31);
-    if (dist === 0) { // cider house: long gambrel barn with a cupola and casks
-      const wall: Mat = { c: '#a8432f', kind: PLANKS }, t: Mat = { c: '#f6efe0', ao: 1 };
-      k.box(w + 0.02, 0.04, 0.47, x, 0, z, STONE); k.box(w, 0.3, 0.45, x, 0, z, wall);
-      k.hip(w, 0.12, 0.45, x, 0.3, z, roof, 0.025, 0.62); k.gable(w * 0.62, 0.075, 0.44, x, 0.42, z, roof, wall, 0.012);
-      onWall(k, x, z, w, 0.45, 1, () => { k.box(0.13, 0.17, 0.006, 0, 0.02, 0.002, t); k.box(0.11, 0.155, 0.008, 0, 0.02, 0.004, { c: '#7c3324', kind: PLANKS, ao: 1 }); for (const s of [-1, 1]) { k.push(s * 0.15, 0.08, 0); windowAt(k, 0.045, 0.06, 1, S + s, false); k.pop(); } k.push(0, 0.21, 0); windowAt(k, 0.05, 0.05, 1, S + 5, false); k.pop(); });
-      onWall(k, x, z, w, 0.45, 0, () => { for (const s of [-1, 1]) { k.push(s * 0.07, 0.2, 0); windowAt(k, 0.04, 0.06, 1, S + s + 8, false); k.pop(); } });
-      k.box(0.09, 0.1, 0.09, x, 0.47, z, t); k.hip(0.09, 0.09, 0.09, x, 0.57, z, roof, 0.018); finial(k, x, 0.65, z, 1.2);
-      for (let i = 0; i < 4; i++) { const cz = 0.06 + (i % 2) * 0.07, cy = i > 2 ? 0.07 : 0; k.lathe([[0.024, 0], [0.032, 0.03], [0.024, 0.06], [0.024, 0.06], [0, 0.06]], x + 0.18, cy, cz - (i > 1 ? 0.035 : 0) - 0.14, { c: '#9a6a3c', kind: PLANKS }, 10); }
-      out.top = 0.75;
-    } else if (dist === 1) { // observatory
-      k.box(w, 0.13, 0.4, x, 0, z, STONE, 0.01); onWall(k, x, z, w, 0.4, 1, (l) => { for (let i = -1; i <= 1; i++) { k.push(i * l * 0.3, 0.04, 0); windowAt(k, 0.03, 0.06, 1, S + i, false); k.pop(); } });
-      k.cyl(0.135, 0.125, 0.33, x, 0.13, z, STONE, 24); drumWindows(k, x, z, 0.133, 0.27, 6, 1, S);
-      k.lathe([[0.125, 0], [0.15, 0.012], [0.15, 0.03], [0.15, 0.03], [0.13, 0.03]], x, 0.45, z, { c: '#f7f3ea' }, 24);
-      const dome: [number, number][] = []; for (let i = 0; i <= 10; i++) { const a = (i / 10) * Math.PI / 2; dome.push([Math.cos(a) * 0.137, Math.sin(a) * 0.15]); }
-      k.lathe(dome, x, 0.48, z, { c: R, rough: 0.35, metal: 0.35 }, 28);
-      k.push(x, 0.48, z, 0.6); for (let i = 1; i < 9; i++) { const a = (i / 10) * Math.PI / 2; k.push(0, Math.sin(a) * 0.15, Math.cos(a) * 0.137); k.box(0.05, 0.024, 0.02, 0, -0.01, 0, { c: '#2b3240', glow: 0.5, ao: 1 }); k.pop(); }
-      k.pushM(new THREE.Matrix4().makeRotationX(0.95).setPosition(0, 0.07, 0.07)); k.cyl(0.026, 0.02, 0.17, 0, 0, 0, GOLD, 14); k.pop(); k.pop();
-      out.top = 0.68;
-    } else if (dist === 2) { // windmill
-      k.lathe([[0.15, 0], [0.142, 0.03], [0.142, 0.03], [0.085, 0.5]], x, 0, z, { c: '#f4ead4', kind: PLASTER }, 20, 0.7); drumWindows(k, x, z, 0.127, 0.12, 5, 3, S); drumWindows(k, x, z, 0.106, 0.31, 3, 3, S + 9);
-      k.lathe([[0.17, 0], [0.17, 0.012], [0.17, 0.012], [0.1, 0.012]], x, 0.2, z, { c: '#8a6238', kind: PLANKS }, 20); for (let i = 0; i < 14; i++) { const a = (i / 14) * 6.283; k.box(0.006, 0.045, 0.006, x + Math.sin(a) * 0.162, 0.21, z + Math.cos(a) * 0.162, { c: '#8a6238' }); }
-      cone(k, 0.108, 0.17, x, 0.49, z, roof, 20); finial(k, x, 0.65, z);
-      const s = new Kit(), wood: Mat = { c: '#7a5636', ao: 1 }, cloth: Mat = { c: '#fbf3e2', ao: 1 };
-      for (let i = 0; i < 4; i++) { s.pushM(new THREE.Matrix4().makeRotationX((i * Math.PI) / 2)); s.box(0.01, 0.33, 0.012, 0, 0.015, 0, wood); s.box(0.004, 0.25, 0.062, 0.002, 0.075, 0.036, cloth); for (let j = 0; j < 6; j++) s.box(0.007, 0.005, 0.066, 0.001, 0.08 + j * 0.047, 0.036, wood); s.pop(); }
-      s.ball(0.022, 0.01, 0, 0, GOLD, 10);
-      k.pushM(new THREE.Matrix4().makeRotationZ(-Math.PI / 2).setPosition(x + 0.05, 0.535, z)); k.cyl(0.012, 0.012, 0.1, 0, 0, 0, wood, 8); k.pop();
-      out.spin = { geo: s.geo(), at: new THREE.Vector3(x + 0.155, 0.535, z), axis: 'x', speed: 0.75 }; out.top = 0.88;
-    } else if (dist === 3) { // lighthouse
-      k.lathe([[0.17, 0], [0.165, 0.07], [0.165, 0.07], [0.1, 0.075]], x, 0, z, { c: '#8d857a', kind: BLOCKS }, 22, 0.7);
-      for (let i = 0; i < 6; i++) { const y0 = 0.07 + i * 0.1, r0 = 0.115 - i * 0.0085; k.lathe([[r0, 0], [r0 - 0.0085, 0.1]], x, y0, z, { c: i % 2 ? R : '#fbf7ee', rough: 0.55 }, 26); }
-      drumWindows(k, x, z, 0.108, 0.18, 3, 3, S); drumWindows(k, x, z, 0.09, 0.4, 3, 3, S + 4);
-      k.lathe([[0.066, 0], [0.095, 0.02], [0.095, 0.034], [0.095, 0.034], [0.05, 0.034]], x, 0.665, z, { c: '#f4efe4' }, 24); for (let i = 0; i < 12; i++) { const a = (i / 12) * 6.283; k.box(0.004, 0.035, 0.004, x + Math.sin(a) * 0.09, 0.7, z + Math.cos(a) * 0.09, { c: '#3b3f48' }); }
-      k.lathe([[0.092, 0], [0.092, 0.005]], x, 0.732, z, { c: '#3b3f48' }, 24); k.cyl(0.05, 0.05, 0.085, x, 0.7, z, { c: '#ffe9b0', glow: 1.3, rough: 0.1 }, 16);
-      for (let i = 0; i < 8; i++) { const a = (i / 8) * 6.283; k.box(0.005, 0.085, 0.005, x + Math.sin(a) * 0.053, 0.7, z + Math.cos(a) * 0.053, { c: '#3b3f48' }); }
-      k.lathe([[0.066, 0], [0.066, 0.008], [0.045, 0.04], [0.012, 0.06], [0, 0.062]], x, 0.785, z, { c: R, rough: 0.4 }, 22); finial(k, x, 0.845, z);
-      out.beam = new THREE.Vector3(x, 0.742, z); out.top = 0.95;
-    } else if (dist === 4) { // chateau
-      const wall: Mat = { c: '#f2dfb8', kind: BLOCKS }; k.box(w - 0.05, 0.27, 0.36, x, 0, z, wall); k.hip(w - 0.05, 0.16, 0.36, x, 0.27, z, roof, 0.018, 0.3);
-      for (const f of [0, 1, 2, 3] as const) onWall(k, x, z, w - 0.05, 0.36, f, (l) => { const n = f % 2 ? 4 : 2; for (let q = 0; q < 2; q++) for (let i = 0; i < n; i++) { k.push(((i + 0.5) / n - 0.5) * l * 0.84, 0.04 + q * 0.12, 0); windowAt(k, 0.026, 0.062, 4, S + f * 9 + q * 4 + i, false); k.pop(); } k.box(l, 0.01, 0.008, 0, 0.142, 0.002, { c: '#fffaf0', ao: 1 }); });
-      for (const [tx, tz, th] of [[0.12, 0.2, 0.36], [0.12, -0.2, 0.42], [-0.12, 0.2, 0.36], [-0.12, -0.2, 0.36]]) { k.cyl(0.05, 0.05, th, x + tx, 0, z + tz, wall, 16); drumWindows(k, x + tx, z + tz, 0.052, th - 0.1, 4, 4, S + th * 50); k.lathe([[0.05, 0], [0.058, 0.008], [0.058, 0.016]], x + tx, th - 0.012, z + tz, { c: '#fffaf0' }, 16); cone(k, 0.066, 0.2, x + tx, th, z + tz, roof, 16); finial(k, x + tx, th + 0.19, z + tz, 0.9); }
-      out.top = 0.7;
-    } else if (dist === 5) { // hunting lodge
-      const log: Mat = { c: '#8a5d38', kind: PLANKS }; k.box(w + 0.02, 0.05, 0.47, x, 0, z, { c: '#8d857a', kind: BLOCKS }); k.box(w - 0.02, 0.17, 0.43, x, 0.04, z, log);
-      k.gable(w + 0.02, 0.34, 0.43, x, 0.17, z, roof, log, 0.03);
-      onWall(k, x, z, w, 0.46, 0, () => { k.push(0, 0.2, 0.002); windowAt(k, 0.075, 0.085, 5, S, false); k.pop(); k.push(0, 0.33, 0.002); windowAt(k, 0.035, 0.05, 5, S + 1, false); k.pop(); for (const s of [-1, 1]) { k.push(s * 0.08, 0.08, -0.012); windowAt(k, 0.04, 0.06, 5, S + s + 4, true); k.pop(); } });
-      k.push(x, 0, z, Math.PI / 2); k.box(0.17, 0.2, 0.1, 0, 0.04, 0.12, log); k.gable(0.19, 0.14, 0.12, 0, 0.24, 0.115, roof, log, 0.02); k.box(0.06, 0.11, 0.008, 0, 0.05, 0.17, { c: '#4d3322', kind: PLANKS, ao: 1 }); k.push(0, 0.19, 0.172); windowAt(k, 0.05, 0.05, 5, S + 9, false); k.pop(); k.pop();
-      k.box(0.07, 0.53, 0.08, x - 0.09, 0, z - 0.12, { c: '#8f877b', kind: BLOCKS }); k.box(0.085, 0.016, 0.095, x - 0.09, 0.53, z - 0.12, { c: '#6f685e' }); out.chimney = new THREE.Vector3(x - 0.09, 0.56, z - 0.12); out.top = 0.62;
-    } else if (dist === 6) { // glasshouse: white ribs over tinted glass
-      const glass: Mat = { c: '#a8d8d0', rough: 0.08, glow: 2.5, ao: 1 }, rib: Mat = { c: '#ffffff', rough: 0.5, ao: 1 };
-      k.box(w + 0.02, 0.06, 0.5, x, 0, z, STONE, 0.006); k.push(x, 0.06, z);
-      const n = 9, arc = (r: number, i: number): [number, number] => { const a = (i / n) * Math.PI; return [Math.cos(a) * r, 0.09 + Math.sin(a) * r * 1.05]; };
-      for (let i = 0; i < n; i++) { const [x0, y0] = arc(0.125, i), [x1, y1] = arc(0.125, i + 1); k.quad([x0, y0, 0.23], [x0, y0, -0.23], [x1, y1, -0.23], [x1, y1, 0.23], glass); for (const s of [1, -1]) k.tri(s > 0 ? [x0, y0, 0.23] : [x1, y1, -0.23], s > 0 ? [x1, y1, 0.23] : [x0, y0, -0.23], [0, 0.09, 0.23 * s], glass); }
-      k.box(0.25, 0.09, 0.46, 0, 0, 0, glass);
-      for (let j = 0; j <= 8; j++) { const zz = -0.23 + j * 0.0575; for (let i = 0; i < n; i++) { const [x0, y0] = arc(0.128, i), [x1, y1] = arc(0.128, i + 1), g = 0.0035; k.quad([x0, y0, zz + g], [x0, y0, zz - g], [x1, y1, zz - g], [x1, y1, zz + g], rib); } for (const s of [-1, 1]) k.box(0.007, 0.092, 0.007, s * 0.126, 0, zz, rib); }
-      for (const i of [0, 2, 4.5, 7, 9]) { const [a, b] = arc(0.128, i); k.box(0.007, 0.007, 0.47, a, b - 0.003, 0, rib); }
-      const dome: [number, number][] = []; for (let i = 0; i <= 8; i++) { const a = (i / 8) * Math.PI / 2; dome.push([Math.cos(a) * 0.1, Math.sin(a) * 0.12]); }
-      k.cyl(0.1, 0.1, 0.07, 0, 0.17, 0, glass, 16); k.lathe(dome, 0, 0.24, 0, glass, 16); k.lathe([[0.1, 0], [0.108, 0.006], [0.1, 0.014]], 0, 0.235, 0, { c: R }, 20);
-      for (let i = 0; i < 10; i++) { const a = (i / 10) * 6.283; k.push(0, 0, 0, a); k.box(0.006, 0.07, 0.006, 0, 0.17, 0.101, rib); for (let j = 0; j < 7; j++) { const [r0, y0] = dome[j], [r1, y1] = dome[j + 1]; k.quad([-0.003, 0.24 + y0, r0 + 0.003], [0.003, 0.24 + y0, r0 + 0.003], [0.003, 0.24 + y1, r1 + 0.003], [-0.003, 0.24 + y1, r1 + 0.003], rib); } k.pop(); }
-      cone(k, 0.03, 0.05, 0, 0.355, 0, { c: R, rough: 0.5 }, 12); finial(k, 0, 0.4, 0); k.pop(); out.top = 0.55;
-    } else if (dist === 7) { // clock tower over a market hall
-      const brick: Mat = { c: '#c26a4c', kind: BLOCKS }, t: Mat = { c: '#f6e7cd', ao: 1 };
-      k.box(w, 0.15, 0.44, x, 0, z, brick); k.hip(w, 0.1, 0.44, x, 0.15, z, roof, 0.02, 0.15);
-      for (const f of [0, 1, 3] as const) onWall(k, x, z, w, 0.44, f, (l) => { const n = f % 2 ? 4 : 2; for (let i = 0; i < n; i++) { k.push(((i + 0.5) / n - 0.5) * l * 0.92, 0, 0); k.box(0.062, 0.112, 0.006, 0, 0, 0.002, t); k.box(0.046, 0.1, 0.007, 0, 0, 0.003, { c: '#4a3a34', glow: 0.4 + i * 0.05, ao: 1 }); k.pop(); } });
-      k.box(0.135, 0.58, 0.135, x, 0, z, brick); for (const y of [0.24, 0.42]) k.box(0.147, 0.012, 0.147, x, y, z, t);
-      for (const f of [0, 1, 2, 3] as const) onWall(k, x, z, 0.135, 0.135, f, () => {
-        k.push(0, 0.28, 0); windowAt(k, 0.03, 0.09, 7, S + f, false); k.pop();
-        k.pushM(new THREE.Matrix4().makeRotationX(Math.PI / 2).setPosition(0, 0.5, 0)); k.cyl(0.055, 0.055, 0.007, 0, 0, 0, GOLD, 24); k.cyl(0.048, 0.048, 0.009, 0, 0, 0, { c: '#fff6df', glow: 0.55, ao: 1 }, 24); k.pop();
-        k.push(0, 0.5, 0.0105); k.box(0.005, 0.034, 0.002, 0, 0, 0, { c: '#2b2622', ao: 1 }); k.pushM(new THREE.Matrix4().makeRotationZ(-1.9)); k.box(0.006, 0.024, 0.002, 0, 0, 0, { c: '#2b2622', ao: 1 }); k.pop(); k.pop();
-      });
-      k.box(0.16, 0.018, 0.16, x, 0.575, z, t, 0.004); for (const a of [-1, 1]) for (const b of [-1, 1]) k.box(0.018, 0.085, 0.018, x + a * 0.055, 0.59, z + b * 0.055, t);
-      k.lathe([[0.034, 0], [0.028, 0.02], [0.016, 0.044], [0, 0.048]], x, 0.61, z, GOLD, 12); k.box(0.145, 0.014, 0.145, x, 0.675, z, t); k.hip(0.13, 0.2, 0.13, x, 0.688, z, roof, 0.012); finial(k, x, 0.875, z, 1.2); out.top = 1.0;
-    }
-  }
+  } else if (level === 3) mansion(k, out, dist, side, S);
+  else castle(k, out, dist, side, S);
   out.geo = k.geo();
   return out;
+}
+
+/** A row of windows along every wall of a box, with a stone course under each floor. */
+function storeys(k: Kit, x: number, z: number, w: number, d: number, floors: number, dist: number, seed: number, faces: (0 | 1 | 2 | 3)[], skip?: (face: number, floor: number, u: number) => boolean) {
+  for (const f of faces) onWall(k, x, z, w, d, f, (len) => {
+    const n = Math.max(1, Math.floor(len / 0.082));
+    for (let q = 0; q < floors; q++) {
+      for (let i = 0; i < n; i++) { const u = ((i + 0.5) / n - 0.5) * (len - 0.015); if (skip?.(f, q, u)) continue; k.push(u, 0.05 + q * 0.135, 0); windowAt(k, 0.028, 0.068, dist, seed + f * 31 + q * 7 + i, false); k.box(0.046, 0.007, 0.012, 0, 0.077, 0.004, { c: TRIM[dist], ao: 1 }); k.pop(); }
+      if (q) k.box(len + 0.006, 0.011, 0.01, 0, 0.03 + q * 0.135 - 0.006, 0.002, { c: TRIM[dist], ao: 1 });
+    }
+  });
+}
+
+/** Level 3: a country house the length of the lot. Columned porch, two wings, mansard roof and a domed lantern. */
+function mansion(k: Kit, out: Built, dist: number, side: number, S: number) {
+  const x = STRIP_X, wall: Mat = { c: WALLS[dist][0], kind: WALL_KIND[dist], ao: 0.72 }, trim: Mat = { c: TRIM[dist], rough: 0.6, ao: 1 }, white: Mat = { c: '#fffaf0', rough: 0.55, ao: 1 }, roof = roofMat(side, S), R = SIDE_COLOR[side];
+  k.box(0.3, 0.035, 0.93, x, 0, 0, { c: '#a79d8d', kind: BLOCKS, ao: 0.6 });
+  // Middle block, three storeys.
+  const W = 0.235, D = 0.44, H = 0.435; k.box(W, H, D, x, 0, 0, wall);
+  storeys(k, x, 0, W, D, 3, dist, S, [0, 1, 2, 3], (f, q, u) => f === 1 && q < 2 && Math.abs(u) < 0.075);
+  k.box(W + 0.03, 0.018, D + 0.03, x, H, 0, white, 0.004); k.hip(W + 0.01, 0.115, D + 0.01, x, H + 0.018, 0, roof, 0.004, 0.68);
+  for (const dz of [-0.13, 0, 0.13]) { // dormers
+    k.box(0.05, 0.055, 0.05, x + W / 2 - 0.02, H + 0.022, dz, white); k.hip(0.05, 0.028, 0.05, x + W / 2 - 0.02, H + 0.077, dz, roof, 0.007, 0.1);
+    onWall(k, x + W / 2 - 0.02, dz, 0.05, 0.05, 1, () => { k.push(0, H + 0.03, 0); windowAt(k, 0.024, 0.034, dist, S + dz * 90, false); k.pop(); });
+  }
+  // Wings.
+  for (const s of [-1, 1]) {
+    const z = s * 0.335, h = 0.3; k.box(0.28, h, 0.24, x, 0, z, wall); storeys(k, x, z, 0.28, 0.24, 2, dist, S + s * 50, [0, 1, 2, 3], (f) => f === (s > 0 ? 2 : 0));
+    k.box(0.3, 0.014, 0.26, x, h, z, white, 0.004); k.hip(0.29, 0.13, 0.25, x, h + 0.014, z, roof, 0.004, 0.12); finial(k, x, h + 0.14, z, 0.8);
+    for (const a of [-1, 1]) for (const b of [-1, 1]) k.box(0.014, h, 0.014, x + a * 0.138, 0, z + b * 0.118, trim); // corner stones
+  }
+  // Porch: steps, four columns, pediment, double door.
+  const px = x + W / 2; for (let i = 0; i < 3; i++) k.box(0.075 - i * 0.014, 0.012, 0.2 - i * 0.012, px + 0.03, i * 0.012, 0, { c: '#e9e0cd' });
+  for (let i = 0; i < 4; i++) { const z = -0.075 + i * 0.05; k.cyl(0.0105, 0.0085, 0.205, px + 0.046, 0.036, z, white, 12); k.box(0.026, 0.01, 0.026, px + 0.046, 0.034, z, white); k.box(0.026, 0.01, 0.026, px + 0.046, 0.239, z, white); }
+  k.box(0.07, 0.022, 0.2, px + 0.03, 0.249, 0, white); k.push(px + 0.027, 0, 0, Math.PI / 2); k.gable(0.2, 0.062, 0.07, 0, 0.271, 0, roof, white, 0.008); k.pop(); k.ball(0.011, px + 0.066, 0.295, 0, { c: R, rough: 0.35 }, 10);
+  onWall(k, x, 0, W, D, 1, () => { k.box(0.066, 0.125, 0.006, 0, 0.034, 0.002, trim); for (const s of [-1, 1]) k.box(0.027, 0.112, 0.008, s * 0.015, 0.034, 0.004, { c: SHUTTER[dist], kind: PLANKS, ao: 1 }); k.box(0.066, 0.02, 0.006, 0, 0.16, 0.003, { c: '#ffe0a0', glow: 0.8, ao: 1 }); });
+  // Lantern and dome on the roof.
+  const y = H + 0.133; k.cyl(0.062, 0.062, 0.014, x, y, 0, white, 20); k.cyl(0.045, 0.045, 0.08, x, y + 0.014, 0, wall, 18); drumWindows(k, x, 0, 0.0455, y + 0.028, 6, dist, S + 3);
+  k.lathe([[0.045, 0], [0.058, 0.008], [0.058, 0.016], [0.058, 0.016], [0.046, 0.016]], x, y + 0.092, 0, white, 20); const dome: [number, number][] = []; for (let i = 0; i <= 8; i++) { const a = (i / 8) * Math.PI / 2; dome.push([Math.cos(a) * 0.05, Math.sin(a) * 0.062]); }
+  k.lathe(dome, x, y + 0.108, 0, { c: R, rough: 0.38, metal: 0.2 }, 22); finial(k, x, y + 0.166, 0, 1.3);
+  for (const z of [-0.185, 0.185]) { k.box(0.036, 0.17, 0.05, x - 0.05, H, z, { c: '#a8705a', kind: BLOCKS }); k.box(0.046, 0.012, 0.06, x - 0.05, H + 0.17, z, trim); for (const a of [-0.012, 0.012]) k.cyl(0.008, 0.007, 0.022, x - 0.05, H + 0.18, z + a, { c: '#b5694c' }, 7); }
+  out.chimney = new THREE.Vector3(x - 0.05, H + 0.2, 0.185); out.top = 0.82;
+}
+
+/** Battlements round the top edge of a box. */
+function battlements(k: Kit, x: number, z: number, w: number, d: number, y: number, m: Mat, q = 0.022) {
+  for (const f of [0, 1, 2, 3] as const) onWall(k, x, z, w, d, f, (len) => { const n = Math.max(2, Math.round(len / (q * 1.9))); for (let i = 0; i < n; i++) k.box(q, q * 1.1, 0.016, ((i + 0.5) / n - 0.5) * (len - 0.004), y, -0.006, m); });
+}
+/** Round tower: flared top on corbels, battlements, and a tall cone if `cap`. */
+function tower(k: Kit, x: number, z: number, r: number, h: number, stone: Mat, light: Mat, roof: Mat | null, dist: number, seed: number) {
+  k.lathe([[r * 1.16, 0], [r * 1.03, 0.05], [r, 0.09], [r * 0.95, h]], x, 0, z, stone, 20, 0.72);
+  for (let y = 0.13; y < h - 0.1; y += 0.15) drumWindows(k, x, z, r * 0.985, y, 3, dist, seed + y * 40);
+  k.lathe([[r * 0.95, 0], [r * 1.2, 0.028], [r * 1.2, 0.05], [r * 1.2, 0.05], [r * 0.8, 0.05]], x, h - 0.004, z, light, 20);
+  const n = 9; for (let i = 0; i < n; i++) { const a = (i / n) * 6.283; k.push(x + Math.sin(a) * r * 1.1, h + 0.044, z + Math.cos(a) * r * 1.1, a); k.box(r * 0.42, 0.024, 0.014, 0, 0, 0, light); k.pop(); }
+  if (roof) { k.cyl(r * 0.86, r * 0.86, 0.045, x, h + 0.044, z, stone, 18); cone(k, r * 1.12, r * 3.7, x, h + 0.086, z, roof, 20); finial(k, x, h + 0.08 + r * 3.7, z, 1.1); }
+}
+/** Level 4: a castle that fills the whole lot. The keep stands on the building strip and its walls ring the piece like a courtyard. */
+function castle(k: Kit, out: Built, dist: number, side: number, S: number) {
+  const x = STRIP_X, base = new THREE.Color(WALLS[dist][1]).lerp(new THREE.Color('#cfc8ba'), 0.62), stone: Mat = { c: base.getHex(), kind: BLOCKS, ao: 0.68 }, light: Mat = { c: base.clone().lerp(new THREE.Color('#fff8e8'), 0.5).getHex(), kind: BLOCKS, ao: 1 }, roof = roofMat(side, S), R = SIDE_COLOR[side];
+  k.box(0.3, 0.05, 0.93, x, 0, 0, { c: '#8d8578', kind: BLOCKS, ao: 0.55 });
+  // Great keep, stepped up in two stages.
+  const kz = -0.13; k.box(0.245, 0.5, 0.42, x, 0, kz, stone); k.box(0.262, 0.024, 0.437, x, 0.485, kz, light, 0.004); battlements(k, x, kz, 0.262, 0.437, 0.505, light);
+  storeys(k, x, kz, 0.245, 0.42, 3, dist, S, [1, 3]); storeys(k, x, kz, 0.245, 0.42, 3, dist, S + 9, [0, 2], (_f, q) => q === 0);
+  k.box(0.165, 0.24, 0.2, x, 0.49, kz, stone); k.box(0.182, 0.018, 0.217, x, 0.715, kz, light, 0.004); storeysAt(k, x, kz, 0.165, 0.2, 0.57, dist, S + 20); k.hip(0.165, 0.27, 0.2, x, 0.733, kz, roof, 0.014, 0.1); k.box(0.02, 0.012, 0.03, x, 1.0, kz, GOLD); finial(k, x, 1.0, kz - 0.008, 1.5); 
+  // Corner towers, no two the same height.
+  for (const [dx, dz, r, h] of [[0.1, -0.285, 0.05, 0.74], [-0.1, -0.285, 0.047, 0.62], [0.1, 0.075, 0.047, 0.64], [-0.095, 0.075, 0.056, 0.92]]) tower(k, x + dx, kz + dz + 0.03, r, h, stone, light, roof, dist, S + dz * 70 + dx * 30);
+  // Banners down the front of the keep.
+  for (const dz of [-0.075, 0.075]) { k.push(x + 0.1255, 0.4, kz + dz, Math.PI / 2); k.box(0.05, 0.007, 0.007, 0, 0.055, 0.002, GOLD); k.quad([-0.021, -0.09, 0.004], [0.021, -0.09, 0.004], [0.021, 0.055, 0.004], [-0.021, 0.055, 0.004], { c: R, rough: 0.8, ao: 1 }); k.tri([-0.021, -0.09, 0.004], [0, -0.118, 0.004], [0.021, -0.09, 0.004], { c: R, rough: 0.8, ao: 1 }); k.ball(0.01, 0, 0, 0.005, GOLD, 8, 1); k.pop(); }
+  // Gatehouse opening onto the courtyard.
+  const gz = 0.31; k.box(0.2, 0.27, 0.19, x - 0.01, 0, gz, stone); battlements(k, x - 0.01, gz, 0.2, 0.19, 0.27, light, 0.02);
+  for (const s of [-1, 1]) tower(k, x + 0.088, gz + s * 0.098, 0.034, 0.36, stone, light, roof, dist, S + s * 8 + 60);
+  onWall(k, x - 0.01, gz, 0.2, 0.19, 1, () => { k.box(0.092, 0.15, 0.012, 0, 0.012, 0.002, light); k.box(0.07, 0.132, 0.014, 0, 0.012, 0.003, { c: '#2a211b', ao: 1 }); for (let i = 0; i < 5; i++) k.box(0.004, 0.132, 0.004, -0.028 + i * 0.014, 0.012, 0.012, { c: '#6f7784', metal: 0.6, rough: 0.4 }); for (let i = 0; i < 4; i++) k.box(0.07, 0.004, 0.004, 0, 0.035 + i * 0.03, 0.013, { c: '#6f7784', metal: 0.6, rough: 0.4 }); k.push(0, 0.185, 0); windowAt(k, 0.03, 0.045, dist, S + 77, false); k.pop(); });
+  // Curtain walls and outer turrets round the courtyard. The front one is low so the piece inside is never hidden.
+  const E = 0.418, wallTo = (z: number, h: number) => { const w = 0.6, cx = 0.13; k.box(w, h, 0.05, cx, 0, z, stone); k.box(w, 0.012, 0.058, cx, h - 0.004, z, light); for (let i = 0, n = 13; i < n; i++) for (const s of [-1, 1]) k.box(0.022, 0.024, 0.012, cx - w / 2 + (i + 0.5) * (w / n), h + 0.006, z + s * 0.021, light); };
+  wallTo(-E, 0.17); wallTo(E, 0.075); tower(k, E, -E, 0.05, 0.27, stone, light, null, dist, S + 90); tower(k, E, E, 0.044, 0.14, stone, light, null, dist, S + 95);
+  for (let i = 0; i < 4; i++) { k.push(-0.06 + i * 0.12, 0.09, -E + 0.027); k.box(0.02, 0.05, 0.004, 0, 0, 0, { c: '#2c333e', glow: 0.4 + i * 0.12, ao: 1 }); k.pop(); }
+  out.chimney = new THREE.Vector3(x - 0.02, 0.36, gz); out.top = 1.24; out.pole = 0.31;
+}
+/** One ring of windows at a given height. */
+function storeysAt(k: Kit, x: number, z: number, w: number, d: number, y: number, dist: number, seed: number) {
+  for (const f of [0, 1, 2, 3] as const) onWall(k, x, z, w, d, f, (len) => { const n = Math.floor(len / 0.07); for (let i = 0; i < n; i++) { k.push(((i + 0.5) / n - 0.5) * (len - 0.02), y, 0); windowAt(k, 0.026, 0.08, dist, seed + f * 5 + i, false); k.pop(); } });
 }

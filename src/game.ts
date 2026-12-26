@@ -3,13 +3,13 @@ import { Stage, padX, worldX, worldZ } from './scene/stage.ts';
 import { detail } from './scene/noise.ts';
 import type { Mark } from './scene/stage.ts';
 import type { Quality } from './scene/world.ts';
-import { DISTRICTS, SETS, SQUARES, MAX_ROUND, SETS_TO_WIN, START_CASH, N, PIECE_NAME, PIECE_WORTH, LEVEL_NAME, PAWN, KNIGHT, BISHOP, ROOK, QUEEN, KING, districtOf, isLot, priceOf, buildCost, baseRent, lotValue, squareName } from './engine/board.ts';
+import { DISTRICTS, SETS, SQUARES, DAY, TOP, QUIET_LIMIT, START_CASH, N, PIECE_NAME, PIECE_WORTH, LEVEL_NAME, PAWN, KNIGHT, BISHOP, ROOK, QUEEN, KING, districtOf, isLot, priceOf, buildCost, baseRent, lotValue, squareName } from './engine/board.ts';
 import type { Side } from './engine/board.ts';
 import {
-  newGame, clone, toJSON, fromJSON, movesFrom, makeMove, makeDeal, endTurn, possibleDeals, canAfford, legalDeals, inCheck, hasMonopoly, setsHeld, lotsHeld, setOwner, kingSquare,
+  newGame, clone, toJSON, fromJSON, movesFrom, makeMove, makeDeal, makeSale, possibleSales, endTurn, possibleDeals, canAfford, legalDeals, inCheck, setsHeld, lotsHeld, setOwner, kingSquare,
   netWorth, sideOf, other, buildBlock, rentFor, rentOf,
 } from './engine/rules.ts';
-import type { Deal, Move, State } from './engine/rules.ts';
+import type { Deal, Move, Sale, State } from './engine/rules.ts';
 import { PERSONAS, chooseTurn } from './engine/ai.ts';
 import type { Persona, Turn } from './engine/ai.ts';
 import { ICON, PIECE_ICON } from './ui/icons.ts';
@@ -17,6 +17,8 @@ import { play, unlockAudio, setMusic, setSfx } from './audio.ts';
 import type { Sound } from './audio.ts';
 
 const $ = (n: number) => '$' + n.toLocaleString('en-US');
+/** Sets light enough to need dark lettering on their deed. */
+const pale = (id: number) => (id === 9 || id === 11 ? 'pale' : '');
 const store = { get<T>(k: string, d: T): T { try { return JSON.parse(localStorage.getItem('rr.' + k) ?? 'null') ?? d; } catch { return d; } }, set(k: string, v: unknown) { try { localStorage.setItem('rr.' + k, JSON.stringify(v)); } catch { /* private window */ } } };
 interface Tag { el: HTMLElement; x: number; y: number; z: number ; w?: number }
 
@@ -49,7 +51,7 @@ export class Game {
     this.run++; document.querySelector('.moment')?.remove(); this.screen = 'title'; this.sheet = null; this.sel = this.focus = this.inspect = -1; this.busy = false; this.clearTags(); this.stage.mark([]);
     // A lived-in town behind the menu, late in the afternoon.
     const s = newGame(), sqr = (n: string) => n.charCodeAt(0) - 97 + (+n[1] - 1) * N;
-    for (const d of SETS) d.lots.forEach((l, i) => { s.owner[l] = d.id < 4 ? 0 : 1; s.level[l] = [3, 2, 1][(i + d.id) % 3]; });
+    for (const d of SETS) d.lots.forEach((l, i) => { s.owner[l] = [0, 1, 2, 3, 8, 10].includes(d.id) ? 0 : 1; s.level[l] = [[4, 3, 3], [2, 2, 1], [1, 1, 0]][d.id % 3][i]; });
     s.board.fill(0); for (const [q, p] of [['b1', ROOK], ['d1', KING], ['a3', KNIGHT], ['d3', PAWN], ['c4', BISHOP], ['f3', QUEEN], ['g2', PAWN], ['g8', -ROOK], ['e8', -KING], ['d5', -KNIGHT], ['f6', -PAWN], ['g5', -QUEEN], ['h6', -BISHOP], ['b7', -PAWN]] as [string, number][]) s.board[sqr(q)] = p;
     this.stage.world.setSoft(true); this.stage.sync(s); this.stage.setTime(0.655, true); this.stage.orbit = !matchMedia('(prefers-reduced-motion: reduce)').matches;
     const tall = innerWidth < 720; Object.assign(this.stage.world.goal, { yaw: 0.62, pitch: tall ? 0.42 : 0.36, dist: tall ? 25 : 17, x: tall ? 0 : -2.7, y: tall ? -4.4 : 0.1, z: 0 }); this.aimTitle(); Object.assign(this.stage.world.view, this.stage.world.goal);
@@ -60,11 +62,17 @@ export class Game {
   start(mode: 'ai' | 'duo', persona?: Persona, saved?: { state: ReturnType<typeof toJSON>; log: string[]; history: ReturnType<typeof toJSON>[]; stats: Game['stats'] }) {
     this.run++; this.mode = mode; if (persona) this.persona = persona; this.screen = 'play'; this.busy = false; this.sheet = null; this.sel = this.focus = this.inspect = -1; this.lastMove = null;
     this.state = saved ? fromJSON(saved.state) : newGame(); this.history = saved?.history ?? []; this.log = saved?.log ?? []; this.stats = saved?.stats ?? { rent: [0, 0], taken: [0, 0] }; this.shown = [...this.state.cash];
-    this.stage.orbit = false; this.stage.world.setSoft(false); this.stage.sync(this.state); this.clock(!saved); this.resetView(); play('place');
+    this.stage.orbit = false; this.stage.world.setSoft(false); this.stage.sync(this.state); this.clock(true); this.resetView(); play('place');
     if (!saved && !store.get('seen', false)) { store.set('seen', true); this.sheet = 'help'; }
     this.begin();
   }
-  private clock(now = false) { const s = this.state!; this.stage.setTime(Math.min(1, (s.round - 1 + s.turn * 0.5) / (MAX_ROUND - 0.5)), now); }
+  private clock(now = false) { 
+    const s = this.state!, day = Math.floor((s.round - 1) / DAY), t = ((s.round - 1) % DAY + s.turn * 0.5) / (DAY - 0.5), dawn = !now && day > this.day; this.day = day;
+    if (!dawn) { this.stage.setTime(t, now); return; }
+    // The night passes behind a short fade, so the sun never runs backwards.
+    const run = this.run, b = document.body.classList; b.add('night'); this.toast(`Day ${day + 1}`, 2.2); setTimeout(() => { if (run === this.run) this.stage.setTime(t, true); b.remove('night'); }, 650);
+  }
+  private day = 0;
   /** Frames the whole board. With `keep`, only the zoom limits are refreshed and the player's own view is left alone. */
   private moved = false;
   resetView(keep = false) {
@@ -76,12 +84,12 @@ export class Game {
   }
   /** A save from an older build or a half-written one is dropped, never half-loaded. */
   private readSave(): any {
-    const g = store.get<any>('save3', null); if (!g) return null;
-    const fits = (j: any) => j && [j.board, j.owner, j.level].every((a) => Array.isArray(a) && a.length === SQUARES && a.every(Number.isInteger)) && Array.isArray(j.cash) && j.cash.length === 2 && j.cash.every(Number.isFinite) && j.round >= 1 && j.round <= MAX_ROUND && (j.turn === 0 || j.turn === 1) && (j.phase === 'move' || j.phase === 'deal') && Number.isInteger(j.landed) && j.owner.every((o: number, i: number) => o === -1 || isLot(i)) && j.board.includes(KING) && j.board.includes(-KING);
+    const g = store.get<any>('save4', null); if (!g) return null;
+    const fits = (j: any) => j && [j.board, j.owner, j.level].every((a) => Array.isArray(a) && a.length === SQUARES && a.every(Number.isInteger)) && Array.isArray(j.cash) && j.cash.length === 2 && j.cash.every(Number.isFinite) && j.round >= 1 && Number.isFinite(j.debt) && Number.isFinite(j.quiet) && (j.turn === 0 || j.turn === 1) && (j.phase === 'move' || j.phase === 'deal' || (j.phase === 'debt' && j.debt > 0)) && Number.isInteger(j.landed) && j.owner.every((o: number, i: number) => o === -1 || isLot(i)) && j.board.includes(KING) && j.board.includes(-KING);
     if ((g.mode === 'duo' || PERSONAS.some((p) => p.id === g.persona)) && fits(g.state) && Array.isArray(g.history) && g.history.every(fits) && Array.isArray(g.log) && g.stats?.rent?.length === 2 && g.stats?.taken?.length === 2) return g;
-    store.set('save3', null); return null;
+    store.set('save4', null); return null;
   }
-  save() { const s = this.state; if (!s || s.result) store.set('save3', null); else store.set('save3', { mode: this.mode, persona: this.persona.id, state: toJSON(s), log: this.log.slice(0, 4), history: this.history.slice(-8), stats: this.stats }); }
+  save() { const s = this.state; if (!s || s.result) store.set('save4', null); else store.set('save4', { mode: this.mode, persona: this.persona.id, state: toJSON(s), log: this.log.slice(0, 4), history: this.history.slice(-8), stats: this.stats }); }
 
   // ------------------------------------------------------------ turns
   private begin() {
@@ -90,7 +98,7 @@ export class Game {
     if (this.human(s.turn)) {
       this.busy = false;
       if (s.phase === 'move') { const j = toJSON(s); if (JSON.stringify(this.history.at(-1)) !== JSON.stringify(j)) this.history.push(j); if (inCheck(s, s.turn)) play('check'); }
-      this.save(); if (s.phase === 'deal') { if (!legalDeals(s).length) { void this.endTurn(); return; } this.openDeals(); } this.draw();
+      this.save(); if (s.phase === 'debt') this.openSales(); if (s.phase === 'deal') { if (!legalDeals(s).length) { void this.endTurn(); return; } this.openDeals(); } this.draw();
     } else { this.busy = true; this.save(); this.draw(); void this.rival(); }
   }
   private think(s: State): Promise<Turn> {
@@ -102,6 +110,12 @@ export class Game {
     if (run !== this.run) return;
     if (t.move) await this.doMove(t.move);
     if (run !== this.run) return;
+    for (const x of t.sales) {
+      if (s.result) break;
+      this.stage.mark([[x.at, 'deal']]); await this.stage.wait(0.3); if (run !== this.run) return;
+      await this.doSale(x); if (run !== this.run) return;
+    }
+    if (s.result) { this.begin(); return; }
     for (const d of t.deals) {
       this.stage.mark([[d.at, 'deal']]); await this.stage.wait(0.35); if (run !== this.run) return;
       await this.doDeal(d); if (run !== this.run) return;
@@ -111,37 +125,52 @@ export class Game {
   async doMove(m: Move) {
     const s = this.state!, me = s.turn, p = s.board[m.from], run = this.run; this.busy = true; this.sel = -1; this.inspect = -1;
     const before = s.owner[m.to], r = makeMove(s, m); this.lastMove = m; this.clearTags(); this.stage.mark([]); this.draw();
-    if (r.captured) this.stats.taken[me]++; this.stats.rent[other(me)] += r.rent;
-    this.log.unshift(`<b>${this.name(me)}</b> ${r.captured ? `took a ${PIECE_NAME[Math.abs(r.captured)].toLowerCase()} on` : `${PIECE_NAME[Math.abs(p)].toLowerCase()} to`} ${squareName(m.to)}${r.prize ? `, +${$(r.prize)}` : ''}${r.rent ? `, paid ${$(r.rent)} rent` : ''}${r.promoted ? ', made queen' : ''}`);
+    if (r.captured) this.stats.taken[me]++; this.stats.rent[other(me)] += r.rent - s.debt;
+    this.log.unshift(`<b>${this.name(me)}</b> ${r.captured ? `took a ${PIECE_NAME[Math.abs(r.captured)].toLowerCase()} on` : `${PIECE_NAME[Math.abs(p)].toLowerCase()} to`} ${squareName(m.to)}${r.prize ? `, +${$(r.prize)}` : ''}${r.rent ? `, ${s.debt ? 'owes' : 'paid'} ${$(r.rent)} rent` : ''}${r.promoted ? ', made queen' : ''}`);
     await this.stage.move(m.from, m.to, s.board[m.to], () => play(r.captured ? 'capture' : 'place'));
     if (run !== this.run) return;
     if (r.prize) { this.float(m.to, `+${$(r.prize)}`); play('coin'); this.draw(); if (r.rent) await this.stage.wait(0.7); if (run !== this.run) return; }
     if (r.rent) {
-      this.card(`<div class="due p${before}"><header>Rent due</header><p><b>${this.name(me)}</b> landed on <b>${this.mine(before as Side)}</b> ${s.level[m.to] ? LEVEL_NAME[s.level[m.to]].toLowerCase() : 'land'}, ${squareName(m.to)}</p><strong class="num">${$(r.rent)}</strong><p class="to">paid to ${this.name(before as Side) === 'You' ? 'you' : this.name(before as Side)}</p></div>`, 2.1);
-      this.say(`${this.name(me)} paid ${$(r.rent)} rent`); this.stage.pay(m.to, before, 4 + r.rent / 30); play('pay'); this.float(m.to, `−${$(r.rent)}`, true); this.draw(); await this.stage.wait(this.human(me) ? 1 : 1.5);
+      this.card(`<div class="due p${before}"><header>Rent due</header><p><b>${this.name(me)}</b> landed on <b>${this.mine(before as Side)}</b> ${s.level[m.to] ? LEVEL_NAME[s.level[m.to]].toLowerCase() : 'land'}, ${squareName(m.to)}</p><strong class="num">${$(r.rent)}</strong><p class="to">${s.debt ? `${$(r.rent - s.debt)} paid, ${$(s.debt)} still owed` : `paid to ${this.name(before as Side) === 'You' ? 'you' : this.name(before as Side)}`}</p></div>`, 2.1);
+      this.say(`${this.name(me)} ${s.debt ? 'can’t cover' : 'paid'} ${$(r.rent)} rent`); const paid = r.rent - s.debt; if (paid) { this.stage.pay(m.to, before, 4 + paid / 30); this.float(m.to, `−${$(paid)}`, true); } play(paid ? 'pay' : 'no'); this.draw(); await this.stage.wait(this.human(me) ? 1 : 1.5);
     }
   }
+  /** The building at a level, as you'd say it. */
+  private a(level: number) { return ['', 'a cottage', 'townhouses', 'a mansion', 'a castle'][level]; }
   private mine(s: Side) { return this.name(s) === 'You' ? 'your' : `${this.name(s)}’s`; }
   /** A card over the board for the moments that matter: a sale, or rent changing hands. */
   private card(html: string, seconds: number) {
     document.querySelector('.moment')?.remove(); const el = document.createElement('div'); el.className = 'moment'; el.innerHTML = html; el.style.setProperty('--life', `${seconds}s`); document.body.append(el); setTimeout(() => el.remove(), seconds * 1000);
   }
+  /** Gives something up to pay a debt. */
+  async doSale(x: Sale) {
+    const s = this.state!, me = s.turn, run = this.run, foe = other(me), what = x.kind === 'building' ? LEVEL_NAME[s.level[x.at]].toLowerCase() : x.kind === 'piece' ? PIECE_NAME[Math.abs(s.board[x.at])].toLowerCase() : 'square', owed = s.debt;
+    this.busy = true; this.focus = -1; this.clearTags(); this.stage.mark([]); makeSale(s, x); const paid = owed - s.debt; this.stats.rent[foe] += paid;
+    const text = x.kind === 'square' ? `gave up ${squareName(x.at)}, ${DISTRICTS[districtOf[x.at]].name}, for ${$(x.gain)}` : `sold the ${what} on ${squareName(x.at)} for ${$(x.gain)}`;
+    this.log.unshift(`<b>${this.name(me)}</b> ${text}`); this.say(`${this.name(me)} ${text}`); this.float(x.at, `+${$(x.gain)}`); play('pay'); this.draw();
+    if (x.kind === 'piece') void this.stage.leave(x.at); else this.stage.syncLots(s);
+    this.stage.pay(x.at, foe, 3 + paid / 40); await this.stage.wait(this.human(me) ? 0.75 : 1.1);
+    if (run !== this.run || !this.human(me)) return;
+    if (s.result) { this.begin(); return; }
+    if (s.phase === 'debt') { this.busy = false; this.save(); this.openSales(); this.draw(); return; }
+    this.toast('Rent paid in full.'); await this.settled();
+  }
   /** One purchase or building. The turn stays open afterwards. */
   async doDeal(d: Deal) {
     const s = this.state!, me = s.turn, run = this.run, lot = DISTRICTS[districtOf[d.at]], before = setOwner(s, lot.id), levelTo = s.level[d.at] + 1;
     this.busy = true; this.focus = -1; this.inspect = -1; this.clearTags(); this.stage.mark([]); makeDeal(s, d);
-    const text = d.kind === 'buy' ? `bought ${squareName(d.at)}, ${lot.name}` : `built ${levelTo === 3 ? lot.landmark : levelTo === 2 ? 'townhouses' : 'a cottage'} on ${squareName(d.at)}`;
+    const text = d.kind === 'buy' ? `bought ${squareName(d.at)}, ${lot.name}` : `built ${this.a(levelTo)} on ${squareName(d.at)}`;
     this.log.unshift(`<b>${this.name(me)}</b> ${text}`); this.say(`${this.name(me)} ${text}`); this.float(d.at, `−${$(d.cost)}`, true);
-    play((d.kind === 'build' ? (levelTo === 3 ? 'landmark' : 'build') : 'buy') as Sound); this.draw(); this.stage.syncLots(s);
+    play((d.kind === 'build' ? (levelTo === TOP ? 'landmark' : 'build') : 'buy') as Sound); this.draw(); this.stage.syncLots(s);
     if (d.kind === 'build') { this.stage.built(d.at); await this.stage.wait(1.3); }
     else {
-      this.card(`<div class="sold p${me}"><header style="background:${lot.color}"><h3>${lot.name}</h3><span>${squareName(d.at)}</span></header><dl><dt>Rent to land here</dt><dd>${$(rentFor(s, d.at, other(me)))}</dd><dt>Squares of this colour</dt><dd>${lotsHeld(s, lot.id, me)} of ${lot.lots.length}</dd></dl><i>Sold</i><footer>${this.name(me) === 'You' ? 'Yours' : `${this.name(me)}’s`} for the rest of the game</footer></div>`, 2);
+      this.card(`<div class="sold p${me}"><header class="${pale(lot.id)}" style="background:${lot.color}"><h3>${lot.name}</h3><span>${squareName(d.at)}</span></header><dl><dt>Rent to land here</dt><dd>${$(rentFor(s, d.at, other(me)))}</dd><dt>Squares of this colour</dt><dd>${lotsHeld(s, lot.id, me)} of ${lot.lots.length}</dd></dl><i>Sold</i><footer>${this.name(me) === 'You' ? 'Yours' : `${this.name(me)}’s`} to keep, unless a debt forces a sale</footer></div>`, 2);
       void this.stage.claimed(d.at, me); await this.stage.wait(this.human(me) ? 1.05 : 1.35);
     }
     if (run !== this.run) return;
-    if (setOwner(s, lot.id) !== before) { this.toast(`${this.name(me)} ${this.name(me) === 'You' ? 'own' : 'owns'} all of ${lot.name}. Rent there doubles, and townhouses and ${lot.landmark} can be built.`, 4); this.stage.mark(lot.lots.map((l) => [l, 'deal'] as [number, Mark])); play('coin'); await this.stage.wait(1); if (run !== this.run) return; this.stage.mark([]); }
+    if (setOwner(s, lot.id) !== before) { this.toast(`${this.name(me)} ${this.name(me) === 'You' ? 'own' : 'owns'} all of ${lot.name}, and can now build it up evenly to castles.`, 4); this.stage.mark(lot.lots.map((l) => [l, 'deal'] as [number, Mark])); play('coin'); await this.stage.wait(1); if (run !== this.run) return; this.stage.mark([]); }
     if (!this.human(me)) return;
-    if (hasMonopoly(s, me) || !legalDeals(s).length) { await this.stage.wait(0.25); if (run === this.run) await this.endTurn(); return; }
+    if (!legalDeals(s).length) { await this.stage.wait(0.25); if (run === this.run) await this.endTurn(); return; }
     this.busy = false; this.save(); this.openDeals(d.at); this.draw();
   }
   async endTurn() {
@@ -153,16 +182,16 @@ export class Game {
     const r = this.state!.result!; this.busy = true; this.save();
     const youWin = this.mode === 'duo' ? r.winner >= 0 : r.winner === 0; const w = store.get<Record<string, number>>('wins', {});
     if (this.mode === 'ai' && youWin) { w[this.persona.id] = (w[this.persona.id] ?? 0) + 1; store.set('wins', w); }
-    this.clearTags(); this.stage.mark(r.by === 'checkmate' ? [[kingSquare(this.state!, other(r.winner as Side)), 'check']] : r.by === 'monopoly' ? SETS.flatMap((d) => (setOwner(this.state!, d.id) === r.winner ? d.lots.map((l) => [l, 'deal'] as [number, Mark]) : [])) : []);
-    this.draw(); play(youWin ? 'win' : 'lose'); if (r.winner >= 0) this.stage.fireworks(r.winner);
+    this.clearTags(); this.stage.mark(r.by === 'checkmate' ? [[kingSquare(this.state!, other(r.winner as Side)), 'check']] : []);
+    this.draw(); play(youWin ? 'win' : r.winner < 0 ? 'check' : 'lose'); if (r.winner >= 0) this.stage.fireworks(r.winner);
     const run = this.run; void this.stage.wait(1.5).then(() => { if (run !== this.run) return; this.screen = 'over'; this.draw(); Object.assign(this.stage.world.goal, { pitch: 0.62, yaw: this.stage.world.goal.yaw + 0.25 }); this.moved = false; if (innerWidth > 900) this.stage.world.goal.x = 2.4; });
   }
   undo() {
     if (!this.state || this.screen === 'title') return; const s = this.state;
     if (this.busy && !s.result) return;
-    if (s.phase === 'move') this.history.pop();
+    if (s.phase === 'move') { if (this.history.length < 2) return; this.history.pop(); }
     const j = this.history.at(-1); if (!j) return;
-    this.run++; document.querySelector('.moment')?.remove(); this.screen = 'play'; this.sheet = null; this.state = fromJSON(j); this.shown = [...this.state.cash]; this.lastMove = null; this.log.unshift('Move taken back'); this.stage.sync(this.state); this.clock(); if (!this.moved) this.resetView(); play('tick'); this.begin();
+    this.run++; document.querySelector('.moment')?.remove(); this.screen = 'play'; this.sheet = null; this.state = fromJSON(j); this.shown = [...this.state.cash]; this.lastMove = null; this.log.unshift('Move taken back'); this.stage.sync(this.state); this.clock(true); if (!this.moved) this.resetView(); play('tick'); this.begin();
   }
 
   // ------------------------------------------------------------ input
@@ -222,26 +251,41 @@ export class Game {
   private canPick(s: number) { const st = this.state; return !!st && this.screen === 'play' && !this.busy && st.phase === 'move' && s >= 0 && st.board[s] !== 0 && sideOf(st.board[s]) === st.turn; }
   private over(s: number) {
     if (s === this.hoverSq) return; this.hoverSq = s; const pickable = this.canPick(s), target = this.sel >= 0 && this.targets().some((t) => t.to === s && !t.blocked);
-    this.stage.setHover(pickable ? s : -1); const deal = this.state?.phase === 'deal' && !this.busy && this.deals().some((d) => d.at === s);
+    this.stage.setHover(pickable ? s : -1); const deal = !this.busy && !!this.state && (this.deals().some((d) => d.at === s) || this.sales().some((d) => d.at === s));
     this.stage.world.canvas.style.cursor = pickable || target || deal ? 'pointer' : '';
     if (this.screen === 'play') this.drawDeed();
   }
   private targets() { return this.sel >= 0 && this.state ? movesFrom(this.state, this.sel) : []; }
   private deals() { const s = this.state!; return s.phase === 'deal' ? possibleDeals(s).filter((d) => d.kind === 'buy' || canAfford(s, d)) : []; }
+  private sales() { const s = this.state!; return s.phase === 'debt' ? possibleSales(s) : []; }
   private choose(s: number) { this.sel = s; this.inspect = -1; this.stage.setLift(s); play('lift'); this.draw(); }
+  private dare = -1;
   private click(s: number, drag = false) {
     const st = this.state; if (!st || this.screen !== 'play' || this.busy) { if (this.screen === 'play' && s >= 0) { this.inspect = this.inspect === s ? -1 : s; this.drawDeed(); } return; }
     if (st.phase === 'move') {
       const t = this.targets().find((q) => q.to === s);
-      if (t && !t.blocked) { void this.playerMove({ from: this.sel, to: s }); return; }
-      if (t) { play('no'); this.toast(t.blocked === 'rent' ? `You can’t land there: the rent is ${$(t.rent)} and you have ${$(st.cash[st.turn])}.` : inCheck(st, st.turn) ? 'That leaves your king in check.' : 'That would expose your king.'); return; }
+      if (t && !t.blocked) {
+        // One slip shouldn't end the game: a move that can't be paid for has to be made twice.
+        if (t.toll === 'ruin' && this.dare !== s) { this.dare = s; play('no'); this.toast(`The rent there is ${$(t.rent)}. Even selling everything you couldn’t pay it, and you’d be bankrupt. Tap again to go anyway.`, 5); return; }
+        this.dare = -1; void this.playerMove({ from: this.sel, to: s }); return;
+      }
+      if (t) { play('no'); this.toast(inCheck(st, st.turn) ? 'That leaves your king in check.' : 'That would expose your king.'); return; }
+      this.dare = -1;
       if (this.canPick(s) && s !== this.sel) { this.choose(s); return; }
       if (drag) { this.stage.setLift(this.sel); return; }
       this.sel = -1; this.stage.setLift(-1); this.inspect = s === this.inspect || s < 0 || !isLot(s) ? -1 : s; this.draw(); return;
     }
+    if (st.phase === 'debt') { if (this.sales().some((d) => d.at === s)) { this.focus = s; play('tick'); this.draw(); } else { const w = this.whyKeep(s); if (w) { play('no'); this.toast(w, 3.4); } } return; }
     if (this.deals().some((d) => d.at === s)) { this.focus = s; play('tick'); this.draw(); return; }
     const why = this.whyNot(s); if (why) { play('no'); this.toast(why, 3.4); }
     this.inspect = s === this.inspect || s < 0 || !isLot(s) ? -1 : s; this.draw();
+  }
+  /** Plain reason something can't be sold right now. */
+  private whyKeep(at: number): string {
+    const s = this.state!, me = s.turn, list = this.sales(), p = at < 0 ? 0 : s.board[at]; if (at < 0) return '';
+    if (s.owner[at] === me) return s.level[at] ? 'Buildings in a full set come down evenly. Sell from the tallest first.' : 'Sell the buildings in this set before its land.';
+    if (p && sideOf(p) === me) return list.some((x) => x.kind !== 'piece') ? 'Pieces can only be sold once you have no squares left.' : Math.abs(p) === KING ? 'The king can’t be sold.' : 'That piece is shielding your king.';
+    return 'That isn’t yours to sell.';
   }
   /** Plain reason a square can't be bought or built on right now, for the side to move. */
   private whyNot(at: number): string {
@@ -253,18 +297,27 @@ export class Game {
     const block = buildBlock(s, at, me);
     if (block === 'max') return `${sqn} is fully built.`;
     if (block === 'set') return `Townhouses need all ${D.lots.length} ${D.name} squares. You own ${lotsHeld(s, D.id, me)}.`;
+    if (block === 'even') { const low = D.lots.filter((l) => s.level[l] < s.level[at]).map(squareName); return `Build evenly: ${low.join(' and ')} ${low.length > 1 ? 'need' : 'needs'} ${this.a(s.level[at])} first.`; }
     const cost = buildCost(at, s.level[at] + 1); return cost > s.cash[me] ? `Building on ${sqn} costs ${$(cost)}. You have ${$(s.cash[me])}.` : '';
   }
   private async playerMove(m: Move) {
     const run = this.run; await this.doMove(m); if (run !== this.run) return;
     const s = this.state!;
+    if (s.result) { this.begin(); return; }
+    if (s.phase === 'debt') { this.busy = false; this.save(); this.openSales(); this.draw(); return; }
+    await this.settled();
+  }
+  /** The move is paid for: offer what can be bought or built. */
+  private async settled() {
+    const s = this.state!, at = s.landed;
     // Nothing affordable to do: say why, then pass the turn.
-    if (!legalDeals(s).length) { if (isLot(m.to) || s.round <= 3) this.toast(this.whyNot(m.to), 3.4); await this.endTurn(); return; }
+    if (!legalDeals(s).length) { if (isLot(at) || s.round <= 3) this.toast(this.whyNot(at), 3.4); await this.endTurn(); return; }
     this.busy = false; this.openDeals(); this.draw();
   }
   /** Offers the square just landed on or just built on. Anything else waits to be picked on the board. */
   private openDeals(just = this.state!.landed) { this.focus = this.deals().find((d) => d.at === just)?.at ?? -1; }
-  private confirm() { const s = this.state!; if (s.phase !== 'deal') return; const d = this.deals().find((q) => q.at === this.focus); if (d && canAfford(s, d)) void this.doDeal(d); }
+  private openSales() { this.focus = this.sales()[0]?.at ?? -1; }
+  private confirm() { const s = this.state!; if (s.phase === 'debt') { const x = this.sales().find((q) => q.at === this.focus); if (x) void this.doSale(x); return; } if (s.phase !== 'deal') return; const d = this.deals().find((q) => q.at === this.focus); if (d && canAfford(s, d)) void this.doDeal(d); }
   private act(a: string, v: string) {
     if (a !== 'confirm') play('tick');
     if (a === 'new') this.start('ai', PERSONAS[+v]); else if (a === 'duo') this.start('duo');
@@ -300,10 +353,11 @@ export class Game {
       // Every square the piece may go to looks the same. Judging which is good, or dangerous, is the player's job.
       for (const t of this.targets()) {
         if (this.opts.hints && !t.blocked) m.set(t.to, 'go');
-        if (t.rent && t.blocked !== 'king') this.tag(t.to, `${$(t.rent)} rent`, t.blocked ? 'no' : 'rent');
+        if (t.rent && !t.blocked) this.tag(t.to, `${$(t.rent)} rent`, 'rent');
       }
     }
     if (!this.busy && s.phase === 'deal') for (const d of this.deals()) { const f = d.at === this.focus; if (f) m.set(d.at, 'deal'); this.tag(d.at, $(d.cost), `${d.kind} deal ${f ? 'focus ' : ''}${canAfford(s, d) ? '' : 'no'}`); }
+    if (!this.busy && s.phase === 'debt') for (const x of this.sales()) { const f = x.at === this.focus; if (f) m.set(x.at, 'deal'); this.tag(x.at, `+${$(x.gain)}`, `deal sale ${f ? 'focus' : ''}`); }
     this.stage.mark(m); this.stage.setLift(this.sel);
   }
 
@@ -318,62 +372,70 @@ export class Game {
   }
   private titleHTML() {
     const w = store.get<Record<string, number>>('wins', {}), save = this.readSave();
-    return `<section class="title"><div><h1>Rook<br>& Rent</h1><p class="lede">Chess, on a town that’s for sale. Land on a coloured square and buy it. It’s yours for the whole game: build on it, and charge your rival rent.</p>
+    return `<section class="title"><div><h1>Rook<br>& Rent</h1><p class="lede">Chess, on a town that’s for sale. Land on a coloured square and buy it. Build it up from a cottage to a castle, and charge your rival rent until they’re broke.</p>
       <div class="rivals">${PERSONAS.map((p, i) => `<button class="rival" data-a="new" data-v="${i}">${PIECE_ICON[[PAWN, ROOK, QUEEN][i]]}<div><b>${p.name}</b><span>${p.blurb}</span></div><em>${w[p.id] ? `${w[p.id]} won` : ['Easy', 'Medium', 'Hard'][i]}</em></button>`).join('')}</div>
       <div class="row">${save ? '<button class="btn go" data-a="continue">Continue game</button>' : ''}<button class="btn" data-a="duo">Two players</button><button class="btn" data-a="sheet" data-v="help">How to play</button><button class="btn" data-a="sheet" data-v="menu">Settings</button></div></div></section>`;
   }
   private playHTML() {
-    const s = this.state!, H = 6 + ((s.round - 1) / (MAX_ROUND - 1)) * 17.99, hh = Math.floor(H), mm = Math.floor(((H - hh) * 60) / 5) * 5, time = `${((hh + 11) % 12) + 1}:${String(mm).padStart(2, '0')} ${hh < 12 ? 'am' : 'pm'}`;
-    const player = (i: Side) => { const held = setsHeld(s, i), deeds = s.owner.filter((o) => o === i).length, bump = this.shown[i] !== s.cash[i]; this.shown[i] = s.cash[i]; return `<section class="panel player p${i} ${s.turn === i && !s.result ? 'on' : ''}"><div class="crest">${PIECE_ICON[i ? (this.mode === 'ai' ? [PAWN, ROOK, QUEEN][PERSONAS.indexOf(this.persona)] : KING) : KING]}</div><div><div class="name"><span>${this.name(i)}</span></div><div class="cash num ${bump ? 'bump' : ''}">${$(s.cash[i])}<span class="deeds">${deeds} ${deeds === 1 ? 'square' : 'squares'}</span></div><div class="sub"><span class="seals" role="img" aria-label="${Math.min(held, SETS_TO_WIN)} of ${SETS_TO_WIN} full sets">${Array.from({ length: SETS_TO_WIN }, (_, k) => `<i class="${k < held ? 'on' : ''}"></i>`).join('')}</span><span>${Math.min(held, SETS_TO_WIN)} of ${SETS_TO_WIN}<span class="w"> full sets</span></span></div></div></section>`; };
-    const a = Math.PI * (1 - (s.round - 1 + s.turn * 0.5) / (MAX_ROUND - 0.5)), sx = 100 + Math.cos(a) * 88, sy = 44 - Math.sin(a) * 38, night = H >= 19.5;
+    const s = this.state!, dr = (s.round - 1) % DAY, H = 6 + (dr / (DAY - 1)) * 17.99, hh = Math.floor(H), mm = Math.floor(((H - hh) * 60) / 5) * 5, time = `${((hh + 11) % 12) + 1}:${String(mm).padStart(2, '0')} ${hh < 12 ? 'am' : 'pm'}`;
+    const player = (i: Side) => { const held = setsHeld(s, i), deeds = s.owner.filter((o) => o === i).length, bump = this.shown[i] !== s.cash[i]; this.shown[i] = s.cash[i]; return `<section class="panel player p${i} ${s.turn === i && !s.result ? 'on' : ''}"><div class="crest">${PIECE_ICON[i ? (this.mode === 'ai' ? [PAWN, ROOK, QUEEN][PERSONAS.indexOf(this.persona)] : KING) : KING]}</div><div><div class="name"><span>${this.name(i)}</span></div><div class="cash num ${bump ? 'bump' : ''}">${$(s.cash[i])}</div><div class="sub"><span>${deeds} ${deeds === 1 ? 'square' : 'squares'}</span><span class="${held ? 'sets' : ''}">${held} ${held === 1 ? 'full set' : 'full sets'}</span></div></div></section>`; };
+    const a = Math.PI * (1 - (dr + s.turn * 0.5) / (DAY - 0.5)), sx = 100 + Math.cos(a) * 88, sy = 44 - Math.sin(a) * 38, night = H >= 19.5;
     const ledger = `<nav class="panel ledger ${this.ledger ? 'open' : ''}" aria-label="Colour sets"><p>Own all 3 to build past a cottage</p>${SETS.map((d) => { const c = setOwner(s, d.id); return `<button data-a="none" data-v="${d.id}" class="${c >= 0 ? 'full f' + c : ''}"><span class="sw" style="background:${d.color}"></span><span>${d.name}</span><span class="pips" aria-label="${this.name(0)} ${lotsHeld(s, d.id, 0)}, ${this.name(1)} ${lotsHeld(s, d.id, 1)}">${d.lots.map((l) => `<i class="${s.owner[l] >= 0 ? 'o' + s.owner[l] : ''}"></i>`).join('')}</span></button>`; }).join('')}</nav>`;
-    return `${player(0)}${player(1)}<section class="panel clock"><svg viewBox="0 0 200 46" aria-hidden="true"><path d="M12 44A88 38 0 0 1 188 44" fill="none" stroke="rgba(255,244,222,.25)" stroke-width="3" stroke-linecap="round" pathLength="1"/><path d="M12 44A88 38 0 0 1 188 44" fill="none" stroke="${night ? '#9fb6ff' : '#ffcf5c'}" stroke-width="3" stroke-linecap="round" pathLength="1" stroke-dasharray="${((s.round - 1 + s.turn * 0.5) / (MAX_ROUND - 0.5)).toFixed(3)} 2"/>${night ? `<circle cx="${sx}" cy="${sy}" r="8" fill="#e6ecff"/><circle cx="${sx + 3.5}" cy="${sy - 2.500}" r="6.500" fill="#1a2b45"/>` : `<circle cx="${sx}" cy="${sy}" r="8" fill="#ffcf5c"/>`}</svg><b class="num">${time}</b><span>Round ${s.round} of ${MAX_ROUND}</span></section>${ledger}
+    return `${player(0)}${player(1)}<section class="panel clock"><svg viewBox="0 0 200 46" aria-hidden="true"><path d="M12 44A88 38 0 0 1 188 44" fill="none" stroke="rgba(255,244,222,.25)" stroke-width="3" stroke-linecap="round" pathLength="1"/><path d="M12 44A88 38 0 0 1 188 44" fill="none" stroke="${night ? '#9fb6ff' : '#ffcf5c'}" stroke-width="3" stroke-linecap="round" pathLength="1" stroke-dasharray="${((dr + s.turn * 0.5) / (DAY - 0.5)).toFixed(3)} 2"/>${night ? `<circle cx="${sx}" cy="${sy}" r="8" fill="#e6ecff"/><circle cx="${sx + 3.5}" cy="${sy - 2.500}" r="6.500" fill="#1a2b45"/>` : `<circle cx="${sx}" cy="${sy}" r="8" fill="#ffcf5c"/>`}</svg><b class="num">${time}</b><span>Round ${s.round}</span></section>${ledger}
       ${this.log.length ? `<aside class="panel feed">${this.log.slice(0, 4).map((l) => `<p>${l}</p>`).join('')}</aside>` : ''}<div id="deed"></div>
       <div class="panel tools"><button class="only-small" data-a="ledger" aria-label="Colour sets" title="Colour sets">${ICON.book}</button><button data-a="undo" aria-label="Take back (U)" title="Take back (U)" ${this.canUndo() ? '' : 'disabled'}>${ICON.undo}</button><button data-a="cam" aria-label="Reset view (C)" title="Reset view (C)">${ICON.cam}</button><button data-a="sheet" data-v="help" aria-label="How to play" title="How to play">${ICON.help}</button><button data-a="sheet" data-v="menu" aria-label="Menu" title="Menu">${ICON.menu}</button></div>${this.screen === 'play' ? this.dockHTML() : ''}`;
   }
-  private canUndo() { const s = this.state!; return !this.busy && (s.phase === 'deal' ? this.history.length > 0 : this.history.length > 1); }
+  private canUndo() { const s = this.state!; return !this.busy && (s.phase !== 'move' ? this.history.length > 0 : this.history.length > 1); }
   private dockHTML() {
     const s = this.state!, me = s.turn, foe = other(me), cash = s.cash[me];
     if (s.result) return '';
     const wrap = (h: string, al = '') => `<section class="panel dock">${al}${h}</section>`;
-    if (!this.human(me)) return wrap(`<p class="hint">${this.persona.name} is ${s.phase === 'move' ? 'thinking' : 'making a deal'}…</p>`);
+    if (!this.human(me)) return wrap(`<p class="hint">${this.persona.name} is ${s.phase === 'move' ? 'thinking' : s.phase === 'debt' ? 'selling up' : 'making a deal'}…</p>`);
     if (this.busy) return wrap(`<p class="hint idle">&nbsp;</p>`);
     if (s.phase === 'move') {
       const al = inCheck(s, me) ? `<div class="alert">${this.mode === 'duo' ? `${this.name(me)} is` : 'You are'} in check.</div>` : '', who = this.mode === 'duo' ? `<b>${this.name(me)} to move.</b> ` : '<b>Your move.</b> ';
       if (this.sel < 0) return wrap(`<p class="hint">${who}${s.round <= 2 ? 'Land on a coloured square and you can buy it.' : 'Choose a piece.'}</p>`, al);
-      const t = this.targets(), ok = t.some((q) => !q.blocked), poor = t.some((q) => q.blocked === 'rent');
-      return wrap(`<p class="hint"><b>${PIECE_NAME[Math.abs(s.board[this.sel])]}.</b> ${ok ? 'Choose where it goes.' : poor ? 'You can’t pay the rent anywhere it could go.' : 'It has no legal move.'}</p>`, al);
+      const t = this.targets(), ok = t.some((q) => !q.blocked);
+      return wrap(`<p class="hint"><b>${PIECE_NAME[Math.abs(s.board[this.sel])]}.</b> ${ok ? 'Choose where it goes.' : 'It has no legal move.'}</p>`, al);
+    }
+    if (s.phase === 'debt') {
+      const list = this.sales(), x = list.find((q) => q.at === this.focus), sqn = x ? squareName(x.at) : '', pieces = list[0]?.kind === 'piece';
+      const name = !x ? '' : x.kind === 'building' ? `the ${LEVEL_NAME[s.level[x.at]].toLowerCase()} on ${sqn}` : x.kind === 'square' ? `${sqn}, ${DISTRICTS[districtOf[x.at]].name}` : `your ${PIECE_NAME[Math.abs(s.board[x.at])].toLowerCase()} on ${sqn}`;
+      const tail = !x ? '' : x.gain >= s.debt ? ` Clears the debt${x.gain > s.debt ? ` and leaves you ${$(x.gain - s.debt)}` : ''}.` : ` You would still owe ${$(s.debt - x.gain)}.`;
+      return wrap(`<div class="row act"><div class="what grow" style="--d:var(--alert)"><b>${x ? `Sell ${name}?` : 'Choose something to sell'}</b><span>${pieces ? 'No property left, so pieces have to go.' : 'Tap any price on the board to sell that instead.'}${tail}</span></div><button class="btn go" data-a="confirm" ${x ? '' : 'disabled'}>Sell ${x ? `+${$(x.gain)}` : ''}<kbd>B</kbd></button></div>`, `<div class="alert">${this.mode === 'duo' ? `${this.name(me)} owes` : 'You owe'} ${$(s.debt)} rent</div>`);
     }
     const all = this.deals(), d = all.find((q) => q.at === this.focus), short = !!d && !canAfford(s, d); let what: string, go = '';
     if (d) {
       const D = DISTRICTS[districtOf[d.at]], sqn = squareName(d.at), t = clone(s), lvl = s.level[d.at]; if (d.kind === 'build') t.level[d.at]++; else t.owner[d.at] = me;
       const have = lotsHeld(t, D.id, me), rent = $(rentFor(t, d.at, foe));
-      const head = d.kind === 'buy' ? `Buy ${sqn}, ${D.name}?` : `Build ${['a cottage', 'townhouses', D.landmark][lvl]} on ${sqn}?`;
-      const sub = short ? `It costs ${$(d.cost)}. You have ${$(cash)}.` : d.kind === 'build' ? `Rent there goes from ${$(rentOf(s, d.at))} to ${rent}.${lvl ? '' : ' Rival rooks, bishops and queens can’t pass it.'}` : `Yours for the whole game. Your rival pays ${rent} to land here. ${have === D.lots.length ? 'Completes the set.' : `${have} of ${D.lots.length} of this colour.`}`;
+      const head = d.kind === 'buy' ? `Buy ${sqn}, ${D.name}?` : `Build ${this.a(lvl + 1)} on ${sqn}?`;
+      const sub = short ? `It costs ${$(d.cost)}. You have ${$(cash)}.` : d.kind === 'build' ? `Rent there goes from ${$(rentOf(s, d.at))} to ${rent}.${lvl ? '' : ' Rival rooks, bishops and queens can’t pass it.'}` : `Your rival pays ${rent} to land here. ${have === D.lots.length ? 'Completes the set.' : `${have} of ${D.lots.length} of this colour.`}`;
       what = `<div class="what grow" style="--d:${D.color}"><b>${head}</b><span>${sub}</span></div>`; go = `<button class="btn go" data-a="confirm" ${short ? 'disabled' : ''}>${d.kind === 'build' ? 'Build' : 'Buy'} ${$(d.cost)}<kbd>B</kbd></button>`;
     } else what = `<div class="what grow"><b>Build, or end your turn</b><span>${this.whyNot(s.landed)} Tap a house price to build there.</span></div>`;
     return wrap(`<div class="row act">${what}${go}<button class="btn ${go && !short ? '' : 'go'}" data-a="end">End turn<kbd>E</kbd></button></div>`);
   }
   private drawDeed() {
     const box = this.ui.querySelector('#deed'); if (!box || !this.state) return; const s = this.state, touch = matchMedia('(hover: none)').matches;
-    const at = this.inspect >= 0 ? this.inspect : !touch && this.hoverSq >= 0 && isLot(this.hoverSq) ? this.hoverSq : this.focus >= 0 && !this.busy ? this.focus : -1;
+    const at = this.inspect >= 0 ? this.inspect : !touch && this.hoverSq >= 0 && isLot(this.hoverSq) ? this.hoverSq : this.focus >= 0 && !this.busy && isLot(this.focus) ? this.focus : -1;
     if (at < 0 || this.screen !== 'play') { box.innerHTML = ''; return; }
-    const D = DISTRICTS[districtOf[at]], o = s.owner[at], full = setOwner(s, D.id) >= 0, mult = full ? 2 : 1;
-    const rows = [0, 1, 2, 3].map((l) => `<tr class="${o >= 0 && s.level[at] === l ? 'at' : ''}"><td>${l === 3 ? D.landmark.replace('The ', '') : LEVEL_NAME[l]}</td><td>${$(l ? buildCost(at, l) : priceOf(at))}</td><td>${$(baseRent(at, l) * mult)}</td></tr>`).join('');
-    const note = `${o < 0 ? 'For sale. Land here to buy it.' : `${this.name(o as Side) === 'You' ? 'Yours' : `${this.name(o as Side)}’s`} for the rest of the game.`} ${full ? 'Full set: rent is doubled.' : `Townhouses and up need all ${D.lots.length} squares of this colour.`}`;
-    box.innerHTML = `<article class="deed ${o >= 0 ? 'o' + o : ''} ${this.inspect < 0 ? 'tuck' : ''}"><header style="background:${D.color}"><h3>${D.name}</h3><p>${squareName(at)}</p></header><table><tr><th></th><th>Cost</th><th>Rent</th></tr>${rows}</table><footer>${note}</footer></article>`;
+    const D = DISTRICTS[districtOf[at]], o = s.owner[at], full = setOwner(s, D.id) >= 0;
+    const rows = [0, 1, 2, 3, 4].map((l) => `<tr class="${o >= 0 && s.level[at] === l ? 'at' : ''}"><td>${LEVEL_NAME[l]}</td><td>${$(l ? buildCost(at, l) : priceOf(at))}</td><td>${$(baseRent(at, l))}</td></tr>`).join('');
+    const note = `${o < 0 ? 'For sale. Land here to buy it.' : `${this.name(o as Side) === 'You' ? 'Yours' : `${this.name(o as Side)}’s`}.`} ${full ? 'Full set: build it up evenly.' : `Townhouses and up need all ${D.lots.length} squares of this colour.`}`;
+    box.innerHTML = `<article class="deed ${o >= 0 ? 'o' + o : ''} ${this.inspect < 0 ? 'tuck' : ''}"><header class="${pale(D.id)}" style="background:${D.color}"><h3>${D.name}</h3><p>${squareName(at)}</p></header><table><tr><th></th><th>Cost</th><th>Rent</th></tr>${rows}</table><footer>${note}</footer></article>`;
   }
   private helpHTML() {
     const art = [
       '<svg viewBox="0 0 62 62"><rect width="62" height="62" fill="#8fb65a"/><rect x="21" y="0" width="20" height="62" fill="#efe5cc"/><path d="M31 52V14m-8 9 8-9 8 9" stroke="#d9553b" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>',
       '<svg viewBox="0 0 62 62"><rect width="62" height="62" fill="#ffd976"/><rect x="12" y="11" width="38" height="40" rx="4" fill="#fffdf8"/><rect x="12" y="11" width="38" height="12" rx="4" fill="#2f8fc4"/><path d="M19 31h24M19 38h24M19 45h14" stroke="#14263c" stroke-width="3" stroke-linecap="round"/></svg>',
       '<svg viewBox="0 0 62 62"><rect width="62" height="62" fill="#bfe0ee"/><path d="M10 30 24 17l14 13v22H10z" fill="#fff4de"/><path d="M7 31 24 14l17 17" fill="none" stroke="#d9553b" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><rect x="20" y="37" width="8" height="15" fill="#3a70b8"/><path d="M59 40H46m5-6-6 6 6 6" stroke="#14263c" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+      '<svg viewBox="0 0 62 62"><rect width="62" height="62" fill="#d9553b"/><circle cx="25" cy="37" r="14" fill="#ffcf5c"/><path d="M25 29v16" stroke="#9a6a10" stroke-width="4" stroke-linecap="round"/><path d="M46 14v26m-7-8 7 8 7-8" stroke="#fff4de" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>',
       '<svg viewBox="0 0 62 62"><rect width="62" height="62" fill="#14263c"/><path d="M16 48h30l-3-8H19zM20 38h22l4-16-8 6-7-13-7 13-8-6z" fill="#ffcf5c"/></svg>'];
     const rows: [string, string][] = [
       ['Move one piece', 'A full chess army with the usual moves, including the pawn’s double first step. There is no castling or en passant.'],
-      ['Land on a colour to buy it', 'If the square you land on is coloured and nobody owns it, you can buy it. It stays yours for the whole game, even if your piece leaves or is taken. Grey squares are never for sale.'],
-      ['Build to raise the rent', 'After moving you can build on any square you own. One cottage is always allowed. Townhouses and landmarks need all 3 squares of that colour. A rival who lands on your square pays you rent, and can’t land there without the money.'],
-      ['Money and winning', `You each start with ${$(START_CASH[0])}. After that, money only comes from rent and from taking pieces: ${[PAWN, KNIGHT, BISHOP, ROOK, QUEEN].map((p) => `${PIECE_NAME[p].toLowerCase()} ${$(PIECE_WORTH[p])}`).join(', ')}. Win by checkmate, by owning ${SETS_TO_WIN} full colour sets, or by being worth more at midnight, after round ${MAX_ROUND}.`]];
+      ['Land on a colour to buy it', 'If the square you land on is coloured and nobody owns it, you can buy it. It stays yours even if your piece leaves or is taken. Grey squares are never for sale.'],
+      ['Build to raise the rent', 'After moving you can build on your squares: cottage, townhouses, mansion, castle. One cottage is always allowed. To go higher you need all 3 squares of that colour, and you build them up evenly. There is no limit on how many colours you own. A rival who lands on your square pays you rent.'],
+      ['Sell up if you can’t pay', `Rent you can’t cover has to be raised by selling: buildings and squares first, for half what they cost, then your pieces: ${[PAWN, KNIGHT, BISHOP, ROOK, QUEEN].map((p) => `${PIECE_NAME[p].toLowerCase()} ${$(PIECE_WORTH[p])}`).join(', ')}. Taking a rival piece pays you the same amount.`],
+      ['Two ways to win', `Checkmate the king, or bankrupt your rival so they have nothing left to sell. You each start with ${$(START_CASH[0])} and get no income between turns. If nothing changes for ${QUIET_LIMIT} rounds, it’s a draw.`]];
     return `<div class="veil"><section class="sheet" role="dialog" aria-label="How to play"><button class="x" data-a="sheet" aria-label="Close">${ICON.close}</button><h2>How to play</h2><ul class="rules">${rows.map(([h, t], i) => `<li>${art[i]}<div><b>${h}</b><span>${t}</span></div></li>`).join('')}</ul><p style="font-size:15px;color:#3d4c61;margin-bottom:20px">Drag the background to turn the board, right-drag or use two fingers to slide it, scroll or pinch to zoom in on the spot you point at.</p><button class="btn go" data-a="sheet">${this.screen === 'title' ? 'Close' : 'Play'}</button></section></div>`;
   }
   private menuHTML() {
@@ -381,8 +443,8 @@ export class Game {
     return `<div class="veil"><section class="sheet" role="dialog" aria-label="Settings"><button class="x" data-a="sheet" aria-label="Close">${ICON.close}</button><h2>${this.screen === 'title' ? 'Settings' : 'Paused'}</h2><div class="opts"><div>Sound effects${seg('sfx', yn, o.sfx)}</div><div>Music${seg('music', yn, o.music)}</div><div>Show where a piece can move${seg('hints', yn, o.hints)}</div><div>Graphics${seg('quality', [['auto', 'Auto'], ['high', 'High'], ['medium', 'Medium'], ['low', 'Low']], o.quality)}</div></div>${this.screen === 'title' ? '' : '<div class="row"><button class="btn go" data-a="sheet">Resume</button><button class="btn" data-a="again">Restart</button><button class="btn" data-a="title">Leave game</button></div>'}</section></div>`;
   }
   private overHTML() {
-    const s = this.state!, r = s.result!, w = r.winner as Side | -1, win = w < 0 ? 'Dead heat' : this.mode === 'duo' ? `${this.name(w === 1 ? 1 : 0)} wins` : w ? `${this.persona.name} wins` : 'You win', side: Side = w === 1 ? 1 : 0, L = this.name(side), l = this.name(other(side));
-    const by = r.by === 'checkmate' ? `Checkmate in round ${s.round}. ${l === 'You' ? 'Your' : l + '’s'} king has nowhere left to go.` : r.by === 'monopoly' ? `Monopoly. ${L} ${L === 'You' ? 'own' : 'owns'} ${SETS_TO_WIN} full colour sets, and with them the town.` : w < 0 ? 'Midnight, and the two estates are worth exactly the same.' : 'Midnight. The richer estate takes the town.';
+    const s = this.state!, r = s.result!, w = r.winner as Side | -1, win = w < 0 ? 'A draw' : this.mode === 'duo' ? `${this.name(w === 1 ? 1 : 0)} wins` : w ? `${this.persona.name} wins` : 'You win', side: Side = w === 1 ? 1 : 0, l = this.name(other(side));
+    const by = r.by === 'checkmate' ? `Checkmate in round ${s.round}. ${l === 'You' ? 'Your' : l + '’s'} king has nowhere left to go.` : r.by === 'bankrupt' ? `Bankrupt in round ${s.round}. ${l} ${l === 'You' ? 'have' : 'has'} nothing left to sell.` : s.quiet >= QUIET_LIMIT * 2 ? `Nothing changed for ${QUIET_LIMIT} rounds.` : 'Only the two kings are left.';
     const part = (i: Side) => { let deeds = 0, army = 0; for (let q = 0; q < SQUARES; q++) { if (s.owner[q] === i) deeds += lotValue(q, s.level[q]); const p = s.board[q]; if (p && sideOf(p) === i) army += PIECE_WORTH[Math.abs(p)]; } return [s.cash[i], deeds, army, netWorth(s, i)]; }, a = part(0), b = part(1), T = ['Cash', 'Squares and buildings', 'Pieces', 'Worth'];
     const line = (n: string, x: string, y: string) => `<tr><td>${n}</td><td>${x}</td><td>${y}</td></tr>`;
     return `<div class="veil end"><section class="sheet over" role="dialog" aria-label="Result"><h2>${win}</h2><p class="by">${by}</p><table><tr><th></th><th>${this.name(0)}</th><th>${this.name(1).split(' ')[0]}</th></tr>${line('Rent collected', $(this.stats.rent[0]), $(this.stats.rent[1]))}${line('Pieces taken', String(this.stats.taken[0]), String(this.stats.taken[1]))}${T.map((n, i) => line(n, $(a[i]), $(b[i]))).join('')}</table><div class="row"><button class="btn go" data-a="again">Play again</button><button class="btn" data-a="undo">Take back</button><button class="btn" data-a="title">Menu</button></div></section></div>`;

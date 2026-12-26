@@ -139,6 +139,13 @@ export class Stage {
       m.scale.setScalar(Math.max(0.001, 1 - gone * gone));
     }).then(() => m.removeFromParent());
   }
+  /** A piece sold to pay a debt: it bows, turns and is lifted off the board. */
+  async leave(at: number) {
+    const m = this.pieces.get(at); if (!m) return; this.pieces.delete(at); const x = m.position.x, z = m.position.z, r = m.rotation.y; m.userData.busy = true;
+    this.life.dust(x, PAD_Y, z, 14); this.ripple(x, z, '#ffd45e', 1.3);
+    await this.tween(0.75, (t) => { const k = t * t; m.position.y = PAD_Y + 1.5 * k; m.rotation.y = r + k * 7; m.scale.setScalar(Math.max(0.001, 1 - k ** 1.6)); });
+    m.removeFromParent();
+  }
   /** A ring that runs out across the ground. */
   ripple(x: number, z: number, color: string, size = 1) {
     const m = new THREE.Mesh(rippleGeo, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uC: { value: new THREE.Color(color) }, uK: { value: 0 } }, vertexShader: 'varying vec2 vU; void main(){ vU=uv*2.-1.; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: 'varying vec2 vU; uniform vec3 uC; uniform float uK; void main(){ float r=length(vU), w=.05+.16*(1.-uK), a=smoothstep(w,0.,abs(r-uK*.84))*(1.-uK)*(1.-uK); gl_FragColor=vec4(uC*1.2,a*.85); }' }));

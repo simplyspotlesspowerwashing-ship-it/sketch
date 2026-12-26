@@ -22,6 +22,7 @@ const TILE = 0.955, TILE_H = 0.035;
 const GROUND: Mat[] = [
   { c: '#86ab4c', kind: GRASS }, { c: '#93a95c', kind: GRASS }, { c: '#c9a552', kind: GRASS }, { c: '#b5b2a8', kind: COBBLE }, { c: '#a99a5c', kind: GRASS },
   { c: '#5f8748', kind: GRASS }, { c: '#97b867', kind: GRASS }, { c: '#cf9c72', kind: COBBLE },
+  { c: '#b08d5e', kind: GRASS }, { c: '#bccbd2', kind: COBBLE }, { c: '#706c6c', kind: COBBLE }, { c: '#9dbb78', kind: GRASS },
 ];
 
 /** Everything that never changes: streets, lot grounds, paved pads, home courts and walls. */
@@ -47,6 +48,7 @@ export function makeGround(): THREE.Mesh {
     k.box(PAD_SIZE + 0.03, 0.01, PAD_SIZE + 0.03, x + PAD_X, TILE_H, z, { c: light ? '#b5a688' : '#655c52', ao: 1 }, 0.004);
     k.box(PAD_SIZE, 0.02, PAD_SIZE, x + PAD_X, TILE_H - 0.002, z, pad, 0.007);
     // The set's colour across the front of the pad, like the band on a title deed.
+    if (d === 11) k.box(PAD_SIZE - 0.016, 0.004, 0.129, x + PAD_X, PAD_Y - 0.0018, z + PAD_SIZE / 2 - 0.073, { c: '#3d4046', ao: 1 }); // white needs an outline on pale stone
     k.box(PAD_SIZE - 0.03, 0.005, 0.115, x + PAD_X, PAD_Y - 0.0016, z + PAD_SIZE / 2 - 0.073, { c: DISTRICTS[d].color, rough: 0.45, ao: 1 });
   }
   // Low castle walls behind each home court.
@@ -123,6 +125,34 @@ function plants(s: number): { fixed: Leaves; wild: Leaves; bits: Kit } {
       bits.ball(0.017, X + 0.07, y + 0.128, z, { c: '#ffb85c', glow: 1.15, rough: 0.5 }, 8);
     }
     for (let i = 0; i < 6; i++) for (const z of [-0.41, 0.41]) { const c = ['#f0a63a', '#e8583a', '#ffd27a'][i % 3]; bits.box(0.003, 0.09, 0.003, PAD_X - 0.25 + i * 0.1, y, z, { c: '#4a3a30' }); bits.ball(0.0135, PAD_X - 0.25 + i * 0.1, y + 0.095, z, { c, glow: 1.1, rough: 0.6 }, 7, 1.2); }
+  } else if (d === 8) { // timber yard: stacked logs, sawn planks, a sawhorse
+    const lie = (x: number, h: number, z: number, r: number, len: number, c: string) => { bits.pushM(new THREE.Matrix4().makeRotationX(Math.PI / 2).setPosition(x, h, z - len / 2)); bits.cyl(r, r, len, 0, 0, 0, { c, kind: PLANKS }, 11); bits.pop(); for (const e of [-1, 1]) { bits.push(x, h, z + (e * len) / 2, e > 0 ? 0 : Math.PI); bits.pushM(new THREE.Matrix4().makeRotationX(Math.PI / 2)); bits.cyl(r * 0.86, r * 0.86, 0.004, 0, 0, 0, { c: '#e6c48e', ao: 1 }, 11); bits.cyl(r * 0.4, r * 0.4, 0.0055, 0, 0, 0, { c: '#c99a5e', ao: 1 }, 9); bits.pop(); bits.pop(); } };
+    for (const [n, h, o] of [[4, 0, 0], [3, 1, 0.5], [2, 2, 1]]) for (let i = 0; i < n; i++) lie(X - 0.1 + (i + o) * 0.062, y + 0.031 + h * 0.054, -0.23, 0.031, 0.34, ['#7b4f2e', '#8a5b36', '#6d4527'][(i + h) % 3]);
+    for (let j = 0; j < 6; j++) for (let i = 0; i < 4; i++) bits.box(0.046, 0.014, 0.27, X - 0.075 + i * 0.05, y + j * 0.0185, 0.19 + 0.012 * (R(i + j * 4) - 0.5), { c: ['#d9ae72', '#e3bd84', '#cc9f62'][(i + j) % 3], kind: PLANKS, ao: 0.9 });
+    for (const a of [-1, 1]) bits.box(0.17, 0.05, 0.012, X, y, 0.385 + a * 0.022, { c: '#8a6238' }); lie(X, y + 0.066, 0.385, 0.016, 0.1, '#8a5b36');
+    border((x, z) => fixed.blade(x + 0.03 * fixed.r(), z + 0.02 * (fixed.r() - 0.5), 0.032, 0.005, '#8c8a48', '#c0b26c', y), 14);
+  } else if (d === 9) { // fountain court: a tiered fountain and clipped box trees
+    const st: Mat = { c: '#f3f1ea', rough: 0.5 }, water: Mat = { c: '#58bfe2', rough: 0.06, ao: 1 };
+    bits.lathe([[0.125, 0], [0.132, 0.012], [0.12, 0.02], [0.12, 0.05], [0.13, 0.058], [0.13, 0.064], [0.13, 0.064], [0.108, 0.064]], X, y, -0.03, st, 28); bits.lathe([[0.11, 0], [0, 0.001]], X, y + 0.052, -0.03, water, 24);
+    bits.lathe([[0.03, 0], [0.016, 0.03], [0.014, 0.1], [0.062, 0.128], [0.068, 0.14], [0.068, 0.14], [0.055, 0.14]], X, y + 0.05, -0.03, st, 20); bits.lathe([[0.057, 0], [0, 0.001]], X, y + 0.183, -0.03, water, 18); bits.lathe([[0.012, 0], [0.008, 0.05], [0.026, 0.066], [0.026, 0.066], [0, 0.066]], X, y + 0.18, -0.03, st, 14); bits.ball(0.013, X, y + 0.258, -0.03, { c: '#e6b95c', metal: 1, rough: 0.3 }, 10);
+    for (let i = 0; i < 8; i++) { const a = (i / 8) * 6.283; bits.cyl(0.0028, 0.0045, 0.075, X + Math.cos(a) * 0.069, y + 0.068, -0.03 + Math.sin(a) * 0.069, { c: '#c9f0fb', rough: 0.08, ao: 1 }, 5); }
+    for (const [z, q] of [[-0.35, 0.055], [0.3, 0.055]]) { bits.box(0.07, 0.04, 0.07, X, y, z, { c: '#c9b99c' }, 0.004); bits.cyl(0.006, 0.006, 0.06, X, y + 0.04, z, { c: '#6b4a30' }, 6); wild.blob(X, y + 0.125, z, q, 240, 0.017, ['#4f8a45', '#5f9a50', '#467c3f'], 0.15, 1); }
+    border((x, z, i) => { if (i % 2) fixed.blob(x, y + 0.018, z, 0.026, 26, 0.017, ['#4f8a45', '#5f9a50'], 0.1, 1); else for (let j = 0; j < 5; j++) bits.ball(0.008, x + 0.03 * (fixed.r() - 0.5), y + 0.018 + 0.012 * fixed.r(), z + 0.03 * (fixed.r() - 0.5), { c: ['#7cc4ea', '#ffffff', '#5a9ad8'][j % 3], rough: 0.6 }, 5); }, 13);
+  } else if (d === 10) { // foundry: brick stack, furnace mouth, anvil, coal and iron bars
+    const brick: Mat = { c: '#8a4b3c', kind: BLOCKS }, iron: Mat = { c: '#3b4048', metal: 0.55, rough: 0.42 };
+    bits.box(0.21, 0.14, 0.2, X, y, -0.28, brick); bits.box(0.225, 0.014, 0.215, X, y + 0.14, -0.28, { c: '#5a5350' }); bits.lathe([[0.05, 0], [0.036, 0.2], [0.043, 0.205], [0.043, 0.225]], X - 0.03, y + 0.15, -0.3, brick, 14);
+    bits.push(X + 0.106, y + 0.012, -0.28, Math.PI / 2); bits.box(0.1, 0.09, 0.006, 0, 0, 0, iron); bits.box(0.075, 0.066, 0.008, 0, 0.006, 0.001, { c: '#ff8a2c', glow: 1.7, ao: 1 }); for (let i = 0; i < 4; i++) bits.box(0.004, 0.066, 0.004, -0.024 + i * 0.016, 0.006, 0.006, iron); bits.pop();
+    bits.cyl(0.036, 0.034, 0.045, X + 0.02, y, -0.05, { c: '#7a5636', kind: PLANKS }, 12); bits.box(0.03, 0.02, 0.05, X + 0.02, y + 0.045, -0.05, iron, 0.003); bits.box(0.04, 0.016, 0.105, X + 0.02, y + 0.064, -0.05, iron, 0.005);
+    for (let i = 0; i < 46; i++) { const a = wild.r() * 6.283, r = 0.085 * Math.sqrt(wild.r()); bits.ball(0.013 + 0.006 * wild.r(), X - 0.02 + Math.cos(a) * r, y + 0.006 + (0.085 - r) * 0.62 * wild.r(), 0.15 + Math.sin(a) * r, { c: i % 5 ? '#26282d' : '#3c3f47', rough: 0.38 }, 5); }
+    for (let i = 0; i < 9; i++) bits.box(0.19, 0.012, 0.012, X, y + ((i / 5) | 0) * 0.013, 0.31 + (i % 5) * 0.016, { c: i % 3 ? '#6f7680' : '#8a919c', metal: 0.7, rough: 0.35 });
+    border((x, z, i) => { bits.cyl(0.006, 0.005, 0.05, x, y, z, iron, 6); bits.ball(0.0085, x, y + 0.054, z, iron, 6); if (i < 7) bits.box(0.075, 0.005, 0.005, x + 0.036, y + 0.036, z, iron); }, 8);
+  } else if (d === 11) { // birch walk: white flecked trunks and pale gold-green leaves
+    for (const [dx, z, q] of [[-0.05, -0.33, 1], [0.05, -0.1, 0.84], [-0.04, 0.12, 1.05], [0.04, 0.34, 0.88]]) {
+      const x = X + dx, h = 0.3 * q; bits.cyl(0.013 * q, 0.008 * q, h, x, y, z, { c: '#f4f1e8', rough: 0.7 }, 9);
+      for (let i = 0; i < 8; i++) { const a = wild.r() * 6.283, r = 0.0118 * q; bits.push(x + Math.sin(a) * r, y + 0.02 + i * 0.028 * q, z + Math.cos(a) * r, a); bits.box(0.011, 0.004, 0.002, 0, 0, 0, { c: '#34302c', ao: 1 }); bits.pop(); }
+      for (const [oy, r, n] of [[0.0, 0.062, 170], [0.075, 0.056, 150], [0.14, 0.036, 80]]) wild.blob(x + 0.02 * (wild.r() - 0.5), y + h * 0.72 + oy * q, z + 0.02 * (wild.r() - 0.5), r * q, n, 0.017, ['#a9c257', '#bdd06a', '#94b04b', '#d3cf63'], 1, 1.12);
+    }
+    border((x, z, i) => { fixed.blade(x + 0.02 * fixed.r(), z, 0.045, 0.005, '#6e9440', '#a9c65e', y); if (i % 3 === 0) bits.ball(0.008, x, y + 0.036, z + 0.01, { c: i % 2 ? '#ffffff' : '#fff0a8', rough: 0.6 }, 5); }, 20);
   }
   return { fixed, wild, bits };
 }
@@ -159,13 +189,16 @@ const easeBack = (t: number) => { const c = 1.9; return 1 + (c + 1) * (t - 1) **
 
 export class LotView {
   group = new THREE.Group(); s: number; owner = -1; level = 0;
+  /** Hedges and rails along the lot line. A castle's walls take their place. */
+  private edge = new THREE.Group();
   private wild = new THREE.Group(); private kerb: THREE.Mesh; private band: THREE.Mesh; private scaffold: THREE.Mesh | null = null; private rest: Float32Array | null = null; private pole = new THREE.Group(); private flag: THREE.Mesh;
-  private body: THREE.Group | null = null; private old: THREE.Group | null = null; private spin: { m: THREE.Mesh; axis: 'x' | 'y'; v: number } | null = null;
-  built: Built | null = null; private rise = 1; private mark = 1; private wildK = 1;
+  private body: THREE.Group | null = null; private old: THREE.Group | null = null;
+  built: Built | null = null; private rise = 1; private base = TILE_H; private mark = 1; private wildK = 1;
   constructor(s: number) {
     this.s = s; this.group.position.set(worldX(s), 0, worldZ(s));
     const { fixed, wild, bits } = plants(s);
-    if (!fixed.empty) this.group.add(leafMesh(fixed));
+    if (!fixed.empty) this.edge.add(leafMesh(fixed));
+    this.group.add(this.edge);
     // Clutter in the building strip goes when something is built; the borders stay.
     const strip = new Kit(), rest = new Kit();
     for (let v = 0; v < bits.p.length / 3; v += 3) {
@@ -179,7 +212,7 @@ export class LotView {
     this.band = new THREE.Mesh(bandGeo, sideMats[0]); this.band.receiveShadow = true; this.band.visible = false; this.band.position.set(PAD_X, PAD_Y - 0.021, 0);
     const p = new THREE.Mesh(poleGeo, poleMat), ball = new THREE.Mesh(new THREE.SphereGeometry(0.014, 10, 8), poleMat); ball.position.y = 0.425; p.castShadow = true;
     this.flag = new THREE.Mesh(FLAG, flagMats[0]); this.flag.position.set(0.006, 0.36, 0); this.flag.rotation.y = 0.35; this.flag.castShadow = true;
-    this.pole.add(p, ball, this.flag); this.pole.position.set(0.435, TILE_H, -0.435); this.pole.visible = false;
+    this.pole.add(p, ball, this.flag); this.pole.position.set(0.42, TILE_H, -0.42); this.pole.visible = false;
     this.group.add(this.wild, this.kerb, this.band, this.pole);
   }
   set(owner: number, level: number, animate: boolean) {
@@ -190,11 +223,10 @@ export class LotView {
     if (owner >= 0) { this.kerb.material = this.band.material = sideMats[owner]; this.flag.material = flagMats[owner]; }
     if (changedOwner) this.mark = animate && owner >= 0 ? 0 : 1;
     if (level !== this.level || changedOwner) {
-      this.old?.removeFromParent(); this.old = this.body; this.body = null; this.spin = null; this.built = null;
+      this.old?.removeFromParent(); this.old = this.body; this.body = null; this.built = null;
       if (level > 0) {
         const b = building(districtOf[this.s], level, owner, this.s), g = new THREE.Group(); this.built = b;
         const m = kitMesh(b.geo); g.add(m); b.geo.computeBoundingSphere(); this.rest = animate ? (b.geo.getAttribute('position').array as Float32Array).slice() : null;
-        if (b.spin) { const r = kitMesh(b.spin.geo); r.position.copy(b.spin.at); g.add(r); this.spin = { m: r, axis: b.spin.axis, v: b.spin.speed }; }
         g.position.y = TILE_H; this.body = g; this.group.add(g);
       }
       this.rise = animate ? 0 : 1;
@@ -202,8 +234,9 @@ export class LotView {
       if (animate && level > 0) { const f = kitMesh(scaffoldGeo); f.position.set(STRIP_X, TILE_H, level === 1 ? -0.1 : 0); f.scale.set(1, 0.001, level === 1 ? 0.6 : 1); this.scaffold = f; this.group.add(f); this.raise(0); }
       if (!animate) { this.old?.removeFromParent(); this.old = null; }
     }
+    this.edge.visible = level < 4; this.pole.position.y = this.base = TILE_H + (this.built?.pole ?? 0);
     this.level = level; this.wildK = level > 0 ? 0 : 1;
-    if (!animate) { this.wild.scale.setScalar(this.wildK || 0.001); this.wild.visible = this.wildK > 0; if (this.body) this.body.scale.setScalar(1); this.kerb.position.y = 0.006; this.kerb.scale.setScalar(1); this.band.scale.setScalar(1); this.pole.scale.setScalar(1); this.pole.position.y = TILE_H; }
+    if (!animate) { this.wild.scale.setScalar(this.wildK || 0.001); this.wild.visible = this.wildK > 0; if (this.body) this.body.scale.setScalar(1); this.kerb.position.y = 0.006; this.kerb.scale.setScalar(1); this.band.scale.setScalar(1); this.pole.scale.setScalar(1); }
   }
   /** Builds upward: everything above the working height is held down at it, so walls rise course by course and the roof goes on last. */
   private raise(k: number) {
@@ -214,19 +247,18 @@ export class LotView {
     if (k >= 1) this.rest = null;
   }
   update(dt: number) {
-    if (this.spin) this.spin.m.rotation[this.spin.axis] += dt * this.spin.v;
     if (this.mark < 1 && this.owner >= 0) {
       // Claimed: colour spreads from the pad to the lot line, then the flag is driven in.
       this.mark = Math.min(1, this.mark + dt * 1.15);
       const m = this.mark, b = Math.max(0.01, easeBack(Math.min(1, m / 0.35))), k = Math.min(1, Math.max(0, (m - 0.15) / 0.4)), f = Math.min(1, Math.max(0, (m - 0.4) / 0.24)), w = Math.max(0, (m - 0.64) / 0.36);
       this.band.scale.set(b, 1, b); this.kerb.visible = k > 0; const s = 0.55 + 0.45 * easeOut(k); this.kerb.scale.set(s, 1, s); this.kerb.position.y = 0.006;
-      this.pole.visible = f > 0; this.pole.position.y = TILE_H + 0.9 * (1 - f * f); this.pole.rotation.z = Math.sin(w * 22) * 0.16 * (1 - w) ** 2 * (w > 0 ? 1 : 0);
+      this.pole.visible = f > 0; this.pole.position.y = this.base + 0.9 * (1 - f * f); this.pole.rotation.z = Math.sin(w * 22) * 0.16 * (1 - w) ** 2 * (w > 0 ? 1 : 0);
     }
     if (this.rise < 1) {
       this.rise = Math.min(1, this.rise + dt * 0.78);
       const r = this.rise, out = Math.max(0, 1 - r * 5), up = Math.min(1, Math.max(0, (r - 0.18) / 0.62));
       if (this.old) { this.old.scale.set(1, Math.max(0.001, out), 1); if (!out) { this.old.removeFromParent(); this.old = null; } }
-      if (this.body) { this.raise(up); if (this.spin) this.spin.m.visible = r > 0.8; const p = Math.max(0, (r - 0.8) / 0.2), q = Math.sin(p * Math.PI) * 0.05; this.body.scale.set(1 + q, 1 - q, 1 + q); }
+      if (this.body) { this.raise(up); const p = Math.max(0, (r - 0.8) / 0.2), q = Math.sin(p * Math.PI) * 0.05; this.body.scale.set(1 + q, 1 - q, 1 + q); }
       if (this.scaffold) { const h = this.built!.top + 0.06, s = r < 0.8 ? easeOut(Math.min(1, r / 0.2)) : 1 - easeOut((r - 0.8) / 0.2); this.scaffold.scale.y = Math.max(0.001, h * s); if (r >= 1) { this.scaffold.removeFromParent(); this.scaffold = null; } }
       const w = this.wildK ? Math.max(0.001, r) : Math.max(0.001, out);
       if (this.wild.visible || this.wildK) { this.wild.visible = w > 0.01; this.wild.scale.set(1, w, 1); }

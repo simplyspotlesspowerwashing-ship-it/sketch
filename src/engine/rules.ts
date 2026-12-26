@@ -1,15 +1,16 @@
 /**
  * Rook & Rent rules. A turn is one chess move. If it lands on an unowned coloured square you may buy that square; then you may build.
- * Money only comes from rent and captures. A deed never changes hands.
+ * Money only comes from rent and captures. Rent you can't cover in cash is a debt: sell buildings, then squares, then pieces.
+ * There are two ways to win: checkmate, or a rival with nothing left to sell.
  * Functions mutate the state they are given; clone first if you need the old one.
  */
 import {
-  N, SQUARES, MAX_ROUND, SETS_TO_WIN, PAWN, KNIGHT, BISHOP, ROOK, QUEEN, KING, PIECE_WORTH, SETS, START_CASH,
+  N, SQUARES, TOP, RESALE, QUIET_LIMIT, PAWN, KNIGHT, BISHOP, ROOK, QUEEN, KING, PIECE_WORTH, SETS, START_CASH,
   districtOf, priceOf, baseRent, buildCost, lotValue, isLot, col, row, sq, inside,
 } from './board.ts';
 import type { Side } from './board.ts';
 
-export type Result = { winner: Side | -1; by: 'checkmate' | 'monopoly' | 'midnight' };
+export type Result = { winner: Side | -1; by: 'checkmate' | 'bankrupt' | 'draw' };
 
 export interface State {
   /** Signed piece per square: positive is side 0, negative is side 1. */
@@ -18,10 +19,14 @@ export interface State {
   level: Int8Array;
   cash: [number, number];
   turn: Side;
-  phase: 'move' | 'deal' | 'over';
+  phase: 'move' | 'debt' | 'deal' | 'over';
+  /** Rent the side to move still owes after handing over all its cash. */
+  debt: number;
   round: number;
   /** Where the side to move landed this turn, or -1. Only this square can be bought. */
   landed: number;
+  /** Turns since anything last changed for good. */
+  quiet: number;
   result: Result | null;
 }
 
@@ -29,6 +34,9 @@ export interface Move { from: number; to: number }
 export type Deal =
   | { kind: 'buy'; at: number; cost: number }
   | { kind: 'build'; at: number; cost: number };
+
+/** Something given up to pay a debt. */
+export type Sale = { kind: 'building' | 'square' | 'piece'; at: number; gain: number };
 
 export const sideOf = (p: number): Side => (p > 0 ? 0 : 1);
 export const other = (s: Side): Side => (s ? 0 : 1);
@@ -49,7 +57,7 @@ const BACK = [ROOK, KNIGHT, BISHOP, QUEEN, KING, BISHOP, KNIGHT, ROOK];
 export function newGame(): State {
   const s: State = {
     board: new Int8Array(SQUARES), owner: new Int8Array(SQUARES).fill(-1), level: new Int8Array(SQUARES),
-    cash: [...START_CASH], turn: 0, phase: 'move', round: 1, landed: -1, result: null,
+    cash: [...START_CASH], turn: 0, phase: 'move', debt: 0, round: 1, landed: -1, quiet: 0, result: null,
   };
   for (let c = 0; c < N; c++) {
     s.board[sq(c, 0)] = BACK[c]; s.board[sq(c, 1)] = PAWN;
@@ -60,12 +68,12 @@ export function newGame(): State {
 
 export const clone = (s: State): State => ({
   board: s.board.slice(), owner: s.owner.slice(), level: s.level.slice(), cash: [s.cash[0], s.cash[1]],
-  turn: s.turn, phase: s.phase, round: s.round, landed: s.landed, result: s.result,
+  turn: s.turn, phase: s.phase, debt: s.debt, round: s.round, landed: s.landed, quiet: s.quiet, result: s.result,
 });
 
-export const toJSON = (s: State) => ({ ...s, board: [...s.board], owner: [...s.owner], level: [...s.level] });
+export const toJSON = (s: State) => ({ ...s, cash: [...s.cash] as State['cash'], board: [...s.board], owner: [...s.owner], level: [...s.level] });
 export const fromJSON = (j: ReturnType<typeof toJSON>): State => ({
-  ...j, board: Int8Array.from(j.board), owner: Int8Array.from(j.owner), level: Int8Array.from(j.level),
+  ...j, cash: [...j.cash] as State['cash'], board: Int8Array.from(j.board), owner: Int8Array.from(j.owner), level: Int8Array.from(j.level),
 });
 
 // ---------------------------------------------------------------- money
@@ -86,17 +94,12 @@ export function setsHeld(s: State, side: Side): number {
   for (let d = 0; d < SETS.length; d++) if (setOwner(s, d) === side) n++;
   return n;
 }
-/** Reach this and the game is won on the spot. */
-export const hasMonopoly = (s: State, side: Side) => setsHeld(s, side) >= SETS_TO_WIN;
-
-/** Rent a square charges its owner's rival: more with buildings, double with the full set. */
-export function rentOf(s: State, at: number, level = s.level[at]): number {
-  return s.owner[at] < 0 ? 0 : baseRent(at, level) * (setOwner(s, districtOf[at]) >= 0 ? 2 : 1);
-}
+/** Rent a square charges its owner's rival. */
+export const rentOf = (s: State, at: number, level = s.level[at]): number => (s.owner[at] < 0 ? 0 : baseRent(at, level));
 /** What `side` pays to land here. */
 export const rentFor = (s: State, at: number, side: Side): number => (s.owner[at] < 0 || s.owner[at] === side ? 0 : rentOf(s, at));
 
-/** Cash, plus every deed, building and piece at cost. Decides the game at midnight. */
+/** Cash, plus every deed, building and piece at cost. */
 export function netWorth(s: State, side: Side): number {
   let t = s.cash[side];
   for (let i = 0; i < SQUARES; i++) {
@@ -162,9 +165,8 @@ export function pseudoTargets(s: State, from: number, out: number[] = []): numbe
   return out;
 }
 
-/** Can `by` capture on this square right now? A piece that can't afford the rent is no threat. */
+/** Can `by` capture on this square right now? */
 export function attacked(s: State, at: number, by: Side): boolean {
-  if (rentFor(s, at, by) > s.cash[by]) return false;
   const sign = by ? -1 : 1, b = s.board;
   for (const t of HOPS[at]) if (b[t] === sign * KNIGHT) return true;
   for (const t of STEPS[at]) if (b[t] === sign * KING) return true;
@@ -190,30 +192,31 @@ export function kingSquare(s: State, side: Side): number {
 }
 export const inCheck = (s: State, side: Side) => attacked(s, kingSquare(s, side), other(side));
 
-/** Pays rent, captures (and collects for it), promotes. No legality checks and no phase change. */
+/** Captures (and collects for it), pays rent as far as the cash goes, promotes. No legality checks and no phase change. */
 export function playMove(s: State, m: Move): { rent: number; captured: number; prize: number; promoted: boolean } {
   const p = s.board[m.from], side = sideOf(p);
-  const rent = rentFor(s, m.to, side);
-  s.cash[side] -= rent; s.cash[other(side)] += rent;
   const captured = s.board[m.to], prize = PIECE_WORTH[Math.abs(captured)];
   s.cash[side] += prize;
+  const rent = rentFor(s, m.to, side), paid = Math.min(rent, s.cash[side]);
+  s.cash[side] -= paid; s.cash[other(side)] += paid; s.debt = rent - paid;
   s.landed = m.to;
+  s.quiet = captured || rent || Math.abs(p) === PAWN ? 0 : s.quiet + 1;
   const promoted = Math.abs(p) === PAWN && row(m.to) === (side ? 0 : N - 1);
   s.board[m.to] = promoted ? (side ? -QUEEN : QUEEN) : p;
   s.board[m.from] = 0;
   return { rent, captured, prize, promoted };
 }
 
-export type Blocked = 'rent' | 'king';
-/** All reachable squares for a piece, with the reason when a move is not allowed. */
-export function movesFrom(s: State, from: number): { to: number; rent: number; blocked: Blocked | null }[] {
+/** What landing somewhere would mean for the purse: paid from cash, something has to be sold, or bankruptcy. */
+export type Toll = 'cash' | 'sell' | 'ruin';
+/** All reachable squares for a piece. `blocked` marks those that would leave its own king in check. */
+export function movesFrom(s: State, from: number): { to: number; rent: number; toll: Toll; blocked: boolean }[] {
   const side = sideOf(s.board[from]);
   return pseudoTargets(s, from).map((to) => {
-    const rent = rentFor(s, to, side);
-    if (rent > s.cash[side]) return { to, rent, blocked: 'rent' as const };
-    const t = clone(s);
+    const rent = rentFor(s, to, side), t = clone(s);
     playMove(t, { from, to });
-    return { to, rent, blocked: inCheck(t, side) ? ('king' as const) : null };
+    const blocked = inCheck(t, side);
+    return { to, rent, blocked, toll: !t.debt ? 'cash' : !blocked && covers(t) ? 'sell' : 'ruin' };
   });
 }
 export function legalMoves(s: State, side: Side = s.turn): Move[] {
@@ -225,13 +228,54 @@ export function legalMoves(s: State, side: Side = s.turn): Move[] {
   return out;
 }
 
+// ---------------------------------------------------------------- debts
+
+/** Everything the side to move could sell right now. Buildings and squares go first; pieces only once no property is left. */
+export function possibleSales(s: State): Sale[] {
+  const side = s.turn, out: Sale[] = [];
+  for (const d of SETS) {
+    let top = 0; for (const l of d.lots) if (s.owner[l] === side) top = Math.max(top, s.level[l]);
+    const full = setOwner(s, d.id) === side;
+    for (const l of d.lots) {
+      if (s.owner[l] !== side) continue;
+      // A full set comes down as evenly as it went up, and keeps its land until the last building is gone.
+      // A building shielding its owner's king has to stay, like a pinned piece.
+      if (s.level[l] > 0) { if ((!full || s.level[l] === top) && !(s.level[l] === 1 && bares(s, l, side))) out.push({ kind: 'building', at: l, gain: Math.round(buildCost(l, s.level[l]) * RESALE) }); }
+      else if (!full || !top) out.push({ kind: 'square', at: l, gain: Math.round(priceOf(l) * RESALE) });
+    }
+  }
+  if (out.length) return out;
+  for (let i = 0; i < SQUARES; i++) {
+    const p = s.board[i], t = Math.abs(p);
+    if (!p || t === KING || sideOf(p) !== side) continue;
+    // A piece that is shielding its king has to stay.
+    s.board[i] = 0; const open = inCheck(s, side); s.board[i] = p;
+    if (!open) out.push({ kind: 'piece', at: i, gain: PIECE_WORTH[t] });
+  }
+  return out;
+}
+/** Would knocking this cottage down open a line onto the king? */
+function bares(s: State, l: number, side: Side) { s.level[l] = 0; const open = inCheck(s, side); s.level[l] = 1; return open; }
+export function playSale(s: State, x: Sale): void {
+  const me = s.turn, paid = Math.min(s.debt, x.gain);
+  if (x.kind === 'building') s.level[x.at]--; else if (x.kind === 'square') s.owner[x.at] = -1; else s.board[x.at] = 0;
+  s.debt -= paid; s.cash[other(me)] += paid; s.cash[me] += x.gain - paid;
+}
+/** Would selling everything clear the debt? */
+function covers(s: State): boolean {
+  const t = clone(s);
+  while (t.debt > 0) { const x = possibleSales(t); if (!x.length) return false; playSale(t, x[0]); }
+  return true;
+}
+
 // ---------------------------------------------------------------- deals
 
-/** Why a square can't be built on, or null if it can (ignoring cash). Anything above a cottage needs the full colour set. */
-export function buildBlock(s: State, at: number, side: Side): 'max' | 'set' | 'owner' | null {
+/** Why a square can't be built on, or null if it can (ignoring cash). Anything above a cottage needs the full colour set, and a set goes up evenly. */
+export function buildBlock(s: State, at: number, side: Side): 'max' | 'set' | 'even' | 'owner' | null {
   if (s.owner[at] !== side) return 'owner';
-  if (s.level[at] >= 3) return 'max';
-  if (s.level[at] >= 1 && setOwner(s, districtOf[at]) !== side) return 'set';
+  if (s.level[at] >= TOP) return 'max';
+  if (setOwner(s, districtOf[at]) !== side) return s.level[at] >= 1 ? 'set' : null;
+  for (const l of SETS[districtOf[at]].lots) if (s.level[l] < s.level[at]) return 'even';
   return null;
 }
 /** The square just landed on, if it is still for sale; otherwise -1. */
@@ -246,22 +290,13 @@ export function possibleDeals(s: State, side: Side = s.turn): Deal[] {
 }
 
 export function playDeal(s: State, d: Deal): void {
+  s.quiet = 0;
   s.cash[s.turn] -= d.cost;
   if (d.kind === 'buy') s.owner[d.at] = s.turn;
   else s.level[d.at]++;
 }
 export const canAfford = (s: State, d: Deal) => d.cost <= s.cash[s.turn];
 export const legalDeals = (s: State) => possibleDeals(s).filter((d) => canAfford(s, d));
-
-/** Squares `side` could land on and buy next turn to win the game. */
-export function winningLots(s: State, side: Side): number[] {
-  if (setsHeld(s, side) !== SETS_TO_WIN - 1) return [];
-  const open = SETS.filter((d) => lotsHeld(s, d.id, side) === d.lots.length - 1).flatMap((d) => d.lots).filter((l) => s.owner[l] < 0 && priceOf(l) <= s.cash[side]);
-  if (!open.length) return [];
-  const reach = new Set<number>();
-  s.board.forEach((p, i) => { if (p && sideOf(p) === side) for (const t of pseudoTargets(s, i)) reach.add(t); });
-  return open.filter((l) => reach.has(l));
-}
 
 // ---------------------------------------------------------------- turn flow
 
@@ -272,8 +307,20 @@ export type GameEvent =
 export function makeMove(s: State, m: Move) {
   if (s.phase !== 'move') throw new Error('not the move phase');
   const r = playMove(s, m);
-  s.phase = 'deal';
+  afterDebt(s);
   return r;
+}
+/** Moves on once the debt is clear, or ends the game if it never can be. */
+function afterDebt(s: State) {
+  if (!s.debt) s.phase = 'deal';
+  else if (possibleSales(s).length) s.phase = 'debt';
+  else { s.phase = 'over'; s.result = { winner: other(s.turn), by: 'bankrupt' }; }
+}
+export function makeSale(s: State, x: Sale): void {
+  if (s.phase !== 'debt') throw new Error('nothing owed');
+  if (!possibleSales(s).some((q) => q.kind === x.kind && q.at === x.at && q.gain === x.gain)) throw new Error('not allowed');
+  playSale(s, x);
+  afterDebt(s);
 }
 /** One deal. The turn stays open so a square can be bought and built on in one go; call endTurn when done. */
 export function makeDeal(s: State, d: Deal): void {
@@ -285,6 +332,8 @@ export function makeDeal(s: State, d: Deal): void {
 /** Hands over the turn and checks every way the game can end. */
 export function endTurn(s: State): GameEvent[] {
   const me = s.turn, foe = other(me), ev: GameEvent[] = [];
+  if (s.result) return ev;
+  if (s.debt) throw new Error('debt not settled');
   s.turn = foe;
   if (me === 1) s.round++;
   s.phase = 'move'; s.landed = -1;
@@ -293,14 +342,9 @@ export function endTurn(s: State): GameEvent[] {
     ev.push({ type: 'over', result: s.result });
     return ev;
   };
-  if (hasMonopoly(s, me)) { s.round = Math.min(s.round, MAX_ROUND); return over(me, 'monopoly'); }
-  if (s.round > MAX_ROUND) {
-    s.round = MAX_ROUND;
-    const a = netWorth(s, 0), b = netWorth(s, 1);
-    return over(a === b ? -1 : a > b ? 0 : 1, 'midnight');
-  }
   const stuck = legalMoves(s).length === 0;
   if (stuck && inCheck(s, foe)) return over(me, 'checkmate');
-  if (stuck) { s.phase = 'deal'; ev.push({ type: 'pass', side: foe }); }
+  if (s.quiet >= QUIET_LIMIT * 2 || s.board.every((p) => !p || Math.abs(p) === KING)) return over(-1, 'draw');
+  if (stuck) { s.quiet++; s.phase = 'deal'; ev.push({ type: 'pass', side: foe }); }
   return ev;
 }

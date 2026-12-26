@@ -3,15 +3,15 @@
  * purchase and building a cheap estimate likes; at the root every promising pair is searched properly.
  */
 import {
-  N, SQUARES, MAX_ROUND, SETS_TO_WIN, PIECE_WORTH, KING, PAWN, SETS,
+  N, SQUARES, TOP, PIECE_WORTH, KING, PAWN, SETS,
   districtOf, lotValue, priceOf, baseRent, buildCost, row, col,
 } from './board.ts';
 import type { Side } from './board.ts';
 import {
   attacked, clone, endTurn, legalMoves, makeMove, other, playDeal, playMove, forSale,
-  possibleDeals, pseudoTargets, rentFor, sideOf, setsHeld, lotsHeld, setOwner, buildBlock, hasMonopoly, kingSquare, winningLots,
+  possibleDeals, possibleSales, playSale, pseudoTargets, rentFor, sideOf, lotsHeld, setOwner, buildBlock, kingSquare,
 } from './rules.ts';
-import type { Deal, Move, State } from './rules.ts';
+import type { Deal, Move, Sale, State } from './rules.ts';
 
 export interface Persona {
   id: string; name: string; title: string; blurb: string;
@@ -20,7 +20,7 @@ export interface Persona {
   /** Random error added to root scores, in money. */
   noise: number;
   army: number; land: number; attack: number;
-  /** Chance of forgetting to buy or build on a turn. A forgetful rival also misses that you are one deed from winning. */
+  /** Chance of forgetting to buy or build on a turn. */
   slack?: number;
 }
 
@@ -30,35 +30,33 @@ export const PERSONAS: Persona[] = [
   { id: 'madame', name: 'Madame Zugzwang', title: 'Undefeated since the war', blurb: 'Reads several turns ahead and will happily trade a street for your king.', time: 1500, depth: 5, noise: 0, army: 1.15, land: 1, attack: 1.6 },
 ];
 
-export interface Turn { move: Move | null; deals: Deal[] }
+export interface Turn { move: Move | null; sales: Sale[]; deals: Deal[] }
 
 const PIECE_VALUE = [0, 110, 310, 320, 460, 860, 0];
 const WIN = 1e6;
-/** What owning 0, 1, 2... full sets is worth on the way to the winning number. */
-const SET_WORTH = Array.from({ length: SETS_TO_WIN + 1 }, (_, n) => n * n * 300);
 /** Share of a square's rent expected to come in over the rest of the game. */
-const rentShare = (s: State) => 0.5 * Math.min(1, (MAX_ROUND - s.round) / 10);
+const RENT_SHARE = 0.45;
 
 /** Score from side 0's point of view, in money. */
 export function evaluate(s: State, w: Pick<Persona, 'army' | 'land' | 'attack'>): number {
-  const share = rentShare(s), score = [0, 0], sets = [0, 0];
+  const share = RENT_SHARE, score = [0, 0], force = [0, 0];
   for (let d = 0; d < SETS.length; d++) {
     const own = [0, 0], rent = [0, 0];
     for (const l of SETS[d].lots) {
       const o = s.owner[l];
       if (o < 0) continue;
-      score[o] += lotValue(l, s.level[l]) * 0.95;
+      score[o] += lotValue(l, s.level[l]) * 0.85;
       own[o]++; rent[o] += baseRent(l, s.level[l]);
     }
     for (let o = 0; o < 2; o++) {
       const full = own[o] === SETS[d].lots.length;
-      score[o] += rent[o] * (full ? 2 : 1) * share;
-      if (full) sets[o]++;
-      else if (!own[1 - o]) score[o] += own[o] * own[o] * 30;
+      score[o] += rent[o] * share;
+      if (full) score[o] += 160;
+      else if (!own[1 - o]) score[o] += own[o] * own[o] * 18;
     }
   }
-  // Cash in hand opens doors: with none, every rival square is closed to you.
-  for (let o = 0; o < 2; o++) score[o] = (score[o] + SET_WORTH[Math.min(sets[o], SETS_TO_WIN)]) * w.land + Math.min(s.cash[o], 250) * 1.35 + Math.max(0, s.cash[o] - 250) * 0.95;
+  // Cash in hand keeps the bailiffs away.
+  for (let o = 0; o < 2; o++) score[o] = score[o] * w.land + Math.min(s.cash[o], 200) * 1.3 + Math.max(0, s.cash[o] - 200) * 0.85;
   for (let i = 0; i < SQUARES; i++) {
     const p = s.board[i];
     if (!p) continue;
@@ -67,7 +65,12 @@ export function evaluate(s: State, w: Pick<Persona, 'army' | 'land' | 'attack'>)
     if (t === PAWN) v += r * r * 5;
     else if (t === KING) v += r === 0 ? 40 : -12 * r;
     else v += centre * 9 + (r > 0 ? 8 : 0);
-    score[o] += v * w.army;
+    score[o] += v * w.army; if (t !== KING && t !== PAWN) force[o] += PIECE_VALUE[t];
+  }
+  // With the heavy pieces well ahead, drive the bare king to the edge and walk the other king up to it.
+  for (let o = 0; o < 2; o++) if (force[o] >= 440 && force[1 - o] <= force[o] - 300) {
+    const a = kingSquare(s, o as Side), b = kingSquare(s, (1 - o) as Side), edge = Math.max(Math.abs(col(b) - 3.5), Math.abs(row(b) - 3.5)), gap = Math.abs(col(a) - col(b)) + Math.abs(row(a) - row(b));
+    score[o] += (edge * 45 + (14 - gap) * 14) * (force[1 - o] ? 0.5 : 1);
   }
   // King safety: enemies that bear on the squares around the king.
   if (w.attack) for (let o = 0; o < 2; o++) {
@@ -85,16 +88,33 @@ export function evaluate(s: State, w: Pick<Persona, 'army' | 'land' | 'attack'>)
 
 /** Rough worth of a deal without playing it. */
 function dealGain(s: State, d: Deal, side: Side, w: Persona): number {
-  const share = rentShare(s), left = s.cash[side] - d.cost, cost = d.cost * 0.95 + Math.max(0, 250 - left) * 0.45;
-  const dist = districtOf[d.at], mult = setOwner(s, dist) === side ? 2 : 1;
-  if (d.kind === 'build') return ((baseRent(d.at, s.level[d.at] + 1) - baseRent(d.at, s.level[d.at])) * mult * share + d.cost * 0.95) * w.land - cost;
+  const left = s.cash[side] - d.cost, cost = d.cost * 0.85 + Math.max(0, 200 - left) * 0.45, dist = districtOf[d.at];
+  // A building is worth its rent, and a little more for being on the way to the next.
+  if (d.kind === 'build') return ((baseRent(d.at, s.level[d.at] + 1) - baseRent(d.at, s.level[d.at])) * RENT_SHARE + d.cost * 0.85) * w.land - cost;
   const mine = lotsHeld(s, dist, side), theirs = lotsHeld(s, dist, other(side));
-  let gain = d.cost * 0.95 + baseRent(d.at, 0) * share;
-  if (mine === 2) gain += 300 * (2 * setsHeld(s, side) + 1);
-  else if (!theirs) gain += (2 * mine + 1) * 30;
-  // Owning one square of a set keeps it from the rival for good.
-  if (!mine) gain += theirs === 2 ? 150 * (2 * setsHeld(s, other(side)) + 1) : theirs * 30;
+  let gain = d.cost * 0.85 + baseRent(d.at, 0) * RENT_SHARE + 8;
+  if (mine === 2) gain += 160;
+  else if (!theirs) gain += (2 * mine + 1) * 18;
+  // Owning one square of a set keeps it from the rival.
+  if (!mine) gain += theirs === 2 ? 110 : theirs * 18;
   return gain * w.land - cost;
+}
+
+/** Sells whatever hurts least until the debt is paid. False if there isn't enough to sell. */
+export function settle(s: State, log?: Sale[]): boolean {
+  while (s.debt > 0) {
+    const all = possibleSales(s); if (!all.length) return false;
+    let best = all[0], bestLoss = Infinity;
+    for (const x of all) {
+      const over = Math.max(0, x.gain - s.debt), d = districtOf[x.at];
+      const loss = x.kind === 'piece' ? PIECE_VALUE[Math.abs(s.board[x.at])] - over * 0.85
+        : x.kind === 'building' ? buildCost(x.at, s.level[x.at]) * 0.85 + (baseRent(x.at, s.level[x.at]) - baseRent(x.at, s.level[x.at] - 1)) * RENT_SHARE - over * 0.85
+          : priceOf(x.at) * 0.85 + (setOwner(s, d) === s.turn ? 160 : lotsHeld(s, d, other(s.turn)) ? 25 : lotsHeld(s, d, s.turn) * 18) - over * 0.85;
+      const rate = loss / Math.min(x.gain, s.debt); if (rate < bestLoss) { bestLoss = rate; best = x; }
+    }
+    playSale(s, best); log?.push(best);
+  }
+  return true;
 }
 
 /** The building worth most right now, or null when none earns its keep. */
@@ -121,7 +141,7 @@ class Search {
     const side = s.turn;
     const at = forSale(s);
     if (at >= 0 && priceOf(at) <= s.cash[side]) { const d: Deal = { kind: 'buy', at, cost: priceOf(at) }; if (dealGain(s, d, side, this.w) > 0) playDeal(s, d); }
-    for (let n = 0; n < 2; n++) { const b = bestBuild(s, side, this.w, 2); if (!b) break; playDeal(s, b); }
+    for (let n = 0; n < 2; n++) { const b = bestBuild(s, side, this.w, TOP); if (!b) break; playDeal(s, b); }
   }
 
   negamax(s: State, depth: number, alpha: number, beta: number, ply: number): number {
@@ -129,8 +149,8 @@ class Search {
     const side = s.turn, sign = side ? -1 : 1;
     const foe = other(side);
     if (attacked(s, kingSquare(s, foe), side)) return WIN - ply;
-    if (hasMonopoly(s, foe)) return -WIN + ply;
-    const quiet = depth <= 0;
+    // Never stop on a check: look at every way out, so a coming mate is seen.
+    const checked = depth <= 0 && depth > -3 && attacked(s, kingSquare(s, side), foe), quiet = depth <= 0 && !checked;
     let best = -Infinity;
     if (quiet) {
       best = sign * evaluate(s, this.w);
@@ -148,7 +168,6 @@ class Search {
         const cap = Math.abs(s.board[to]);
         if (quiet && !cap) continue;
         const rent = rentFor(s, to, side);
-        if (rent > s.cash[side]) continue;
         let k = cap ? 1000 + (PIECE_VALUE[cap] + PIECE_WORTH[cap]) * 4 - PIECE_VALUE[Math.abs(p)] : 0;
         if (s.owner[to] < 0 && districtOf[to] >= 0) k += priceOf(to);
         moves.push({ from: i, to, k: k - rent });
@@ -160,7 +179,8 @@ class Search {
       const t = clone(s);
       playMove(t, m);
       if (attacked(t, kingSquare(t, side), foe)) continue;
-      if (!quiet) this.quickDeals(t);
+      if (t.debt && !settle(t)) { best = Math.max(best, -WIN + ply); continue; }
+      if (depth > 0) this.quickDeals(t);
       this.pass(t);
       const v = -this.negamax(t, depth - 1, -beta, -alpha, ply + 1);
       if (v > best) best = v;
@@ -173,7 +193,7 @@ class Search {
 
   /** Cheap stand-in for endTurn. */
   pass(s: State) {
-    if (s.turn === 1 && s.round < MAX_ROUND) s.round++;
+    if (s.turn === 1) s.round++;
     s.turn = other(s.turn); s.landed = -1;
   }
 }
@@ -186,8 +206,10 @@ export function chooseTurn(state: State, persona: Persona, rand: () => number = 
   const moves: (Move | null)[] = state.phase === 'move' ? legalMoves(state) : [null];
   const sign = side ? -1 : 1, idle = !!persona.slack && rand() < persona.slack;
   for (const m of moves) {
-    const t = clone(state);
+    const t = clone(state), sales: Sale[] = [];
     if (m) makeMove(t, m);
+    if (t.debt && !settle(t, sales)) { options.push({ turn: { move: m, sales, deals: [] }, next: t, score: -WIN, bias: 0 }); t.result ??= { winner: other(side), by: 'bankrupt' }; continue; }
+    if (!t.result) t.phase = 'deal';
     const top = (u: State, buying: boolean, n: number): (Deal | null)[] => {
       if (idle) return [null];
       const ranked = possibleDeals(u).filter((d) => (d.kind === 'buy') === buying && d.cost <= u.cash[side])
@@ -201,23 +223,25 @@ export function chooseTurn(state: State, persona: Persona, rand: () => number = 
         const v = clone(u), deals = [buy, build].filter((d) => d !== null);
         if (build) playDeal(v, build);
         // With money to spare, keep building.
-        if (build) for (let n = 0; n < 5; n++) { const more = bestBuild(v, side, persona, 3); if (!more) break; playDeal(v, more); deals.push(more); }
+        if (build) for (let n = 0; n < 8; n++) { const more = bestBuild(v, side, persona, TOP); if (!more) break; playDeal(v, more); deals.push(more); }
         endTurn(v);
         let score: number;
-        if (v.result) score = v.result.winner === side ? WIN : v.result.winner === -1 ? 0 : -WIN;
+        if (v.result) score = v.result.winner === side ? WIN : v.result.winner < 0 ? 0 : -WIN;
         else score = sign * evaluate(v, persona);
-        const bias = persona.noise * (rand() - 0.5) * 2 + rand() * 4 - (!persona.slack && !v.result && winningLots(v, other(side)).length ? 5e4 : 0);
-        options.push({ turn: { move: m, deals }, next: v, score: score + bias, bias });
+        const bias = persona.noise * (rand() - 0.5) * 2 + rand() * 4;
+        options.push({ turn: { move: m, sales, deals }, next: v, score: score + bias, bias });
       }
     }
   }
   options.sort((a, b) => b.score - a.score);
   let best = options[0];
-  if (!best) return { move: null, deals: [] };
+  if (!best) return { move: null, sales: [], deals: [] };
   if (best.next.result && best.score >= WIN / 2) return best.turn;
   let pool = options.slice(0, 160);
   try {
-    for (let depth = 1; depth <= persona.depth; depth++) {
+    // Fewer pieces, fewer moves: look further ahead so endings get finished.
+    const men = state.board.reduce((n, p) => n + (p ? 1 : 0), 0), deepest = persona.depth + (persona.depth > 1 ? (men < 9 ? 3 : men < 14 ? 2 : men < 20 ? 1 : 0) : men < 9 ? 1 : 0);
+    for (let depth = 1; depth <= deepest; depth++) {
       let alpha = -Infinity;
       const scored: Option[] = [];
       let top = pool[0];

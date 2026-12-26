@@ -2,16 +2,15 @@
 
 export const N = 8;
 export const SQUARES = N * N;
-export const MAX_ROUND = 30;
-/** Own this many full colour sets and the town is yours. */
-export const SETS_TO_WIN = 3;
+/** Rounds from one dawn to the next. Only the light changes: the game itself has no time limit. */
+export const DAY = 24;
 
 export type Side = 0 | 1;
 export const PAWN = 1, KNIGHT = 2, BISHOP = 3, ROOK = 4, QUEEN = 5, KING = 6;
 export type PieceType = 1 | 2 | 3 | 4 | 5 | 6;
 
 export const PIECE_NAME = ['', 'Pawn', 'Knight', 'Bishop', 'Rook', 'Queen', 'King'];
-/** What a piece is worth. Capture it and the bank pays you this; at midnight every survivor counts for it. */
+/** What a piece is worth: the bank pays this to whoever captures it, or to its owner when it is sold to cover a debt. */
 export const PIECE_WORTH = [0, 50, 150, 150, 250, 450, 0];
 
 export const sq = (c: number, r: number) => r * N + c;
@@ -26,41 +25,44 @@ export interface District {
   color: string;
   price: number;
   lots: number[];
-  landmark: string;
 }
 
-// Rank 8 is at the top, rank 1 at the bottom. Dots are plain squares: nobody can own them. The layout has 180 degree
-// symmetry, so neither side is favoured, and the two dear pairs cross the middle of the board.
+// Rank 8 is at the top, rank 1 at the bottom. Dots are plain squares: nobody can own them. Each other character is a
+// colour set. The layout has 180 degree symmetry, so neither side is favoured.
 const MAP = [
   '........',
-  '........',
-  '2557.44.',
-  '25.734.6',
-  '2.073.16',
-  '.00.3116',
-  '........',
+  '..5...4.',
+  '25579944',
+  '2aa739b6',
+  '2a873bb6',
+  '00883116',
+  '.0...1..',
   '........',
 ];
 
-const INFO: [string, string, number, string][] = [
-  ['Orchard Row', '#8fb32c', 100, 'The Cider House'],
-  ['Lavender Hill', '#8f6bd1', 100, 'The Observatory'],
-  ['Mill Lane', '#e2ab2f', 140, 'The Windmill'],
-  ['The Old Quay', '#21a79b', 180, 'The Lighthouse'],
-  ['Vineyard Steps', '#a83a6e', 100, 'The Château'],
-  ['Pinewood', '#3f8a5a', 100, 'The Hunting Lodge'],
-  ['Rose Gardens', '#ee86a4', 140, 'The Glasshouse'],
-  ['Lantern Market', '#ee7a35', 180, 'The Clock Tower'],
+const INFO: [string, string, number][] = [
+  ['Orchard Row', '#8fb32c', 60],
+  ['Lavender Hill', '#8f6bd1', 60],
+  ['Mill Lane', '#e8b92f', 80],
+  ['The Old Quay', '#17a596', 120],
+  ['Vineyard Steps', '#a3245f', 60],
+  ['Pinewood', '#2f7a48', 60],
+  ['Rose Gardens', '#f190b0', 80],
+  ['Lantern Market', '#f07a2c', 120],
+  ['Timber Yard', '#7b4a28', 80],
+  ['Fountain Court', '#8fd6f2', 80],
+  ['Foundry Lane', '#26262a', 100],
+  ['Birch Walk', '#f7f4ea', 100],
 ];
 
 export const districtOf: number[] = [];
 for (let s = 0; s < SQUARES; s++) {
   const d = MAP[N - 1 - row(s)][col(s)];
-  districtOf.push(d === '.' ? -1 : +d);
+  districtOf.push(d === '.' ? -1 : parseInt(d, 16));
 }
 
-export const DISTRICTS: District[] = INFO.map(([name, color, price, landmark], id) => ({
-  id, name, color, price, landmark,
+export const DISTRICTS: District[] = INFO.map(([name, color, price], id) => ({
+  id, name, color, price,
   lots: districtOf.flatMap((d, s) => (d === id ? [s] : [])),
 }));
 export const SETS = DISTRICTS;
@@ -69,13 +71,18 @@ export const isLot = (s: number) => districtOf[s] >= 0;
 export const priceOf = (s: number) => (isLot(s) ? DISTRICTS[districtOf[s]].price : 0);
 
 const r5 = (n: number) => Math.round(n / 5) * 5;
+export const TOP = 4;
+export const LEVEL_NAME = ['Land', 'Cottage', 'Townhouses', 'Mansion', 'Castle'];
 /** Cost of going from level n-1 to n, as a share of the land price. */
-const BUILD_FACTOR = [0, 0.5, 1, 1.5];
-/** Rent per level (land, cottage, townhouses, landmark), as a share of the land price. A full set doubles it. */
-const RENT_FACTOR = [0.2, 0.5, 0.9, 1.6];
-export const LEVEL_NAME = ['Land', 'Cottage', 'Townhouses', 'Landmark'];
+const BUILD_FACTOR = [0, 0.5, 0.75, 1, 1.5];
+/** Rent per level, as a share of the land price. Bare land is nearly free to cross; a castle is ruinous. */
+const RENT_FACTOR = [0.15, 0.5, 1.3, 2.8, 5];
+/** What the bank gives back for a building or a square sold to pay a debt. */
+export const RESALE = 0.5;
 /** Nothing is paid out each round: this, rent and captures are all the money there is. */
 export const START_CASH: [number, number] = [1500, 1500];
+/** Rounds with no capture, pawn move, rent, purchase or building before the game is called a draw. */
+export const QUIET_LIMIT = 40;
 
 export const buildCost = (s: number, toLevel: number) => r5(priceOf(s) * BUILD_FACTOR[toLevel]);
 export const baseRent = (s: number, level: number) => r5(priceOf(s) * RENT_FACTOR[level]);
