@@ -22,10 +22,12 @@ const [out, turns = 6, W = 1440, H = 860, persona = 0, q = 'low', every = 1, url
     const snap = t % +every === 0 || t === 1, id = String(t).padStart(2, '0');
     if (snap) { await p.waitForTimeout(300); await shot(`t${id}-a-move`); }
     // Use the strongest engine as the stand-in player, but act only through clicks.
-    const plan = await p.evaluate(async () => { const keep = game.persona; const ps = (await import('/src/engine/ai.ts')).PERSONAS; const r = (await import('/src/engine/ai.ts')).chooseTurn(game.state, { ...ps[1], time: 200 }); game.persona = keep; return r; }).catch(() => null);
+    const think = () => p.evaluate(async () => { const keep = game.persona; const ps = (await import('/src/engine/ai.ts')).PERSONAS; const r = (await import('/src/engine/ai.ts')).chooseTurn(game.state, { ...ps[1], time: 200 }); game.persona = keep; return r; }).catch(() => null);
+    let plan = await think();
     if (!plan) { console.log('no plan (built bundle?)'); break; }
     const lines = await p.evaluate(() => game.log.length);
     if (plan.move) { await click(plan.move.from); await p.waitForTimeout(60); if (snap) { await p.waitForTimeout(150); await shot(`t${id}-b-picked`); } const sel = await p.evaluate(() => game.sel); if (sel !== plan.move.from) console.log(`turn ${t}: click picked ${sel}, wanted ${plan.move.from}`); await click(plan.move.to); await p.waitForTimeout(120); const moved = (await p.evaluate(() => game.log.length)) > lines; if (!moved) { console.log(`turn ${t}: click missed target ${plan.move.to}`); await p.evaluate((m) => game.playerMove(m), plan.move); } }
+    await idle(); if (await p.evaluate(() => game.state.phase === 'card' && game.state.turn === 0)) { await p.waitForTimeout(900); console.log(`turn ${t}: card ${(await p.textContent('.chance h3'))} ${await p.textContent('.chance strong')}`); await shot(`t${id}-x-card`); await p.click('[data-a=confirm]'); await p.waitForTimeout(100); await idle(); if (await p.evaluate(() => !!game.state.result || game.state.turn !== 0)) continue; plan = await think(); if (!plan) break; }
     for (const x of plan.sales) { await idle(); if (await p.evaluate(() => game.state.phase !== 'debt')) break; if (process.env.DEBT) await shot(`t${id}-d-debt`); await click(x.at); await p.waitForTimeout(100); if (await p.evaluate((a) => game.focus !== a, x.at)) { console.log(`turn ${t}: sale click missed ${x.at}`); await p.evaluate((a) => { game.focus = a; game.draw(); }, x.at); } console.log(`turn ${t}: sold ${x.kind} ${x.at}`); await p.click('[data-a=confirm]'); await p.waitForTimeout(80); }
     await idle(); if (await p.evaluate(() => game.state.turn === 0 && game.state.phase === 'deal' && !game.busy)) {
       if (snap) { await p.waitForTimeout(250); await shot(`t${id}-c-deal`); }

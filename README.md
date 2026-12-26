@@ -2,12 +2,13 @@
 
 Chess, on a town that's for sale. A browser game for one player against three rivals, or two players on one screen.
 
-- The board is 8x8 with a full chess army each. 36 squares are coloured, in twelve sets of three. Grey squares and the back rows are never for sale.
+- The board is 8x8 with a full chess army each. 36 squares are coloured, in twelve sets of three. Three are Chance (c4, f5, b6). Grey squares and the back rows are never for sale.
 - A turn is one chess move. If it lands on a coloured square nobody owns, you may buy that square. Then you may build on squares you own.
 - Four buildings: cottage, townhouses, mansion, castle. One cottage is always allowed. Going higher needs all three squares of the colour, and a set is built up evenly. There is no limit on how many sets you own.
 - Landing on a rival's square costs rent, including when you capture there. Rent runs from about a seventh of the land price (bare) to five times it (castle). Buildings block rival rooks, bishops and queens.
-- Rent you can't cover in cash has to be raised by selling: buildings and squares first at half price, then pieces at their listed worth.
-- Both sides start with $1,500 and there is no income per round. Capturing a piece pays what it is worth.
+- Landing on Chance draws one of 16 cards (`src/engine/cards.ts`): windfalls, taxes, repairs per building, bills for the rival, a free building, a storm. Amounts double on day 2, triple on day 3, and so on; a day is 24 rounds. The order is fixed when the game starts, the rivals plan on the average card, and a drawn card can't be taken back.
+- A bill you can't cover in cash has to be raised by selling at half price: buildings and squares first, then pieces.
+- Both sides start with $1,500 and there is no income per round. Capturing a piece pays what it is worth in full.
 - Win by checkmate, or by bankrupting your rival. Forty rounds in which nothing changes is a draw. There is no castling or en passant.
 
 ## Run

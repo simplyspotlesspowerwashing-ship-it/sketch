@@ -3,12 +3,14 @@
  * purchase and building a cheap estimate likes; at the root every promising pair is searched properly.
  */
 import {
-  N, SQUARES, TOP, PIECE_WORTH, KING, PAWN, SETS,
+  N, SQUARES, TOP, PIECE_WORTH, RESALE, KING, PAWN, SETS,
   districtOf, lotValue, priceOf, baseRent, buildCost, row, col,
+  isChance,
 } from './board.ts';
 import type { Side } from './board.ts';
+import { DECK, cardMoney, estate, stakes } from './cards.ts';
 import {
-  attacked, clone, endTurn, legalMoves, makeMove, other, playDeal, playMove, forSale,
+  attacked, clone, endTurn, legalMoves, makeMove, makeSale, makeDeal, drawCard, other, playDeal, playMove, forSale,
   possibleDeals, possibleSales, playSale, pseudoTargets, rentFor, sideOf, lotsHeld, setOwner, buildBlock, kingSquare,
 } from './rules.ts';
 import type { Deal, Move, Sale, State } from './rules.ts';
@@ -39,13 +41,13 @@ const RENT_SHARE = 0.45;
 
 /** Score from side 0's point of view, in money. */
 export function evaluate(s: State, w: Pick<Persona, 'army' | 'land' | 'attack'>): number {
-  const share = RENT_SHARE, score = [0, 0], force = [0, 0];
+  const share = RENT_SHARE, score = [0, 0], force = [0, 0], assets = [s.cash[0], s.cash[1]];
   for (let d = 0; d < SETS.length; d++) {
     const own = [0, 0], rent = [0, 0];
     for (const l of SETS[d].lots) {
       const o = s.owner[l];
       if (o < 0) continue;
-      score[o] += lotValue(l, s.level[l]) * 0.85;
+      const v = lotValue(l, s.level[l]); score[o] += v * 0.85; assets[o] += v * RESALE;
       own[o]++; rent[o] += baseRent(l, s.level[l]);
     }
     for (let o = 0; o < 2; o++) {
@@ -66,12 +68,15 @@ export function evaluate(s: State, w: Pick<Persona, 'army' | 'land' | 'attack'>)
     else if (t === KING) v += r === 0 ? 40 : -12 * r;
     else v += centre * 9 + (r > 0 ? 8 : 0);
     score[o] += v * w.army; if (t !== KING && t !== PAWN) force[o] += PIECE_VALUE[t];
+    assets[o] += PIECE_WORTH[t] * RESALE;
   }
   // With the heavy pieces well ahead, drive the bare king to the edge and walk the other king up to it.
   for (let o = 0; o < 2; o++) if (force[o] >= 440 && force[1 - o] <= force[o] - 300) {
     const a = kingSquare(s, o as Side), b = kingSquare(s, (1 - o) as Side), edge = Math.max(Math.abs(col(b) - 3.5), Math.abs(row(b) - 3.5)), gap = Math.abs(col(a) - col(b)) + Math.abs(row(a) - row(b));
     score[o] += (edge * 45 + (14 - gap) * 14) * (force[1 - o] ? 0.5 : 1);
   }
+  // Bankruptcy loses the game too: the less a side has left to sell, the closer it is.
+  for (let o = 0; o < 2; o++) score[o] -= 1100 * Math.exp(-assets[o] / 450);
   // King safety: enemies that bear on the squares around the king.
   if (w.attack) for (let o = 0; o < 2; o++) {
     const k = kingSquare(s, o as Side);
@@ -130,6 +135,15 @@ function bestBuild(s: State, side: Side, w: Persona, maxLevel: number): Deal | n
   return best;
 }
 
+/** Landing on Chance, for planning: the average of the whole deck. The rival never looks at the card on top. False if that ruins them. */
+function average(s: State, side: Side): boolean {
+  const me = estate(s.owner, s.level, side), foe = estate(s.owner, s.level, other(side)); let a = 0, b = 0; const times = stakes(s.round);
+  for (const c of DECK) { const [x, y] = cardMoney(c.do, me, foe, times); a += x; b += y; }
+  const left = s.cash[other(side)] + Math.round(b / DECK.length); s.cash[side] += Math.round(a / DECK.length); s.cash[other(side)] = Math.max(0, left); s.due = Math.max(0, -left);
+  if (s.cash[side] >= 0) return true;
+  s.debt = -s.cash[side]; s.debtTo = -1; s.cash[side] = 0; return settle(s);
+}
+
 class Timeout extends Error {}
 
 class Search {
@@ -147,6 +161,7 @@ class Search {
   negamax(s: State, depth: number, alpha: number, beta: number, ply: number): number {
     if ((++this.nodes & 255) === 0 && performance.now() > this.deadline) throw new Timeout();
     const side = s.turn, sign = side ? -1 : 1;
+    if (s.debt) return -WIN + ply;
     const foe = other(side);
     if (attacked(s, kingSquare(s, foe), side)) return WIN - ply;
     // Never stop on a check: look at every way out, so a coming mate is seen.
@@ -169,7 +184,7 @@ class Search {
         if (quiet && !cap) continue;
         const rent = rentFor(s, to, side);
         let k = cap ? 1000 + (PIECE_VALUE[cap] + PIECE_WORTH[cap]) * 4 - PIECE_VALUE[Math.abs(p)] : 0;
-        if (s.owner[to] < 0 && districtOf[to] >= 0) k += priceOf(to);
+        if (s.owner[to] < 0 && districtOf[to] >= 0) k += priceOf(to); else if (isChance(to)) k += 40;
         moves.push({ from: i, to, k: k - rent });
       }
     }
@@ -180,6 +195,7 @@ class Search {
       playMove(t, m);
       if (attacked(t, kingSquare(t, side), foe)) continue;
       if (t.debt && !settle(t)) { best = Math.max(best, -WIN + ply); continue; }
+      if (isChance(m.to) && !average(t, side)) { best = Math.max(best, -WIN / 4); continue; }
       if (depth > 0) this.quickDeals(t);
       this.pass(t);
       const v = -this.negamax(t, depth - 1, -beta, -alpha, ply + 1);
@@ -194,12 +210,16 @@ class Search {
   /** Cheap stand-in for endTurn. */
   pass(s: State) {
     if (s.turn === 1) s.round++;
-    s.turn = other(s.turn); s.landed = -1;
+    s.turn = other(s.turn); s.landed = -1; s.debt = s.due; s.debtTo = -1; s.due = 0;
+    // Still owing afterwards means they are finished.
+    if (s.debt) settle(s);
   }
 }
 
 export function chooseTurn(state: State, persona: Persona, rand: () => number = Math.random): Turn {
   const side = state.turn;
+  // A bill comes first. What to do next is a fresh decision once it is paid.
+  if (state.phase === 'debt') { const sales: Sale[] = []; settle(clone(state), sales); return { move: null, sales, deals: [] }; }
   const search = new Search(persona, performance.now() + persona.time);
   type Option = { turn: Turn; next: State; score: number; bias: number };
   const options: Option[] = [];
@@ -209,9 +229,10 @@ export function chooseTurn(state: State, persona: Persona, rand: () => number = 
     const t = clone(state), sales: Sale[] = [];
     if (m) makeMove(t, m);
     if (t.debt && !settle(t, sales)) { options.push({ turn: { move: m, sales, deals: [] }, next: t, score: -WIN, bias: 0 }); t.result ??= { winner: other(side), by: 'bankrupt' }; continue; }
+    const card = t.phase === 'card', ruined = card && !average(t, side);
     if (!t.result) t.phase = 'deal';
     const top = (u: State, buying: boolean, n: number): (Deal | null)[] => {
-      if (idle) return [null];
+      if (idle || card) return [null];
       const ranked = possibleDeals(u).filter((d) => (d.kind === 'buy') === buying && d.cost <= u.cash[side])
         .map((d) => ({ d, g: dealGain(u, d, side, persona) })).sort((a, b) => b.g - a.g);
       return [null, ...ranked.slice(0, n).map((r) => r.d)];
@@ -225,10 +246,12 @@ export function chooseTurn(state: State, persona: Persona, rand: () => number = 
         // With money to spare, keep building.
         if (build) for (let n = 0; n < 8; n++) { const more = bestBuild(v, side, persona, TOP); if (!more) break; playDeal(v, more); deals.push(more); }
         endTurn(v);
+        // The rival may start by settling a bill.
+        if (v.debt && !v.result) { if (settle(v)) v.phase = 'move'; else v.result = { winner: side, by: 'bankrupt' }; }
         let score: number;
         if (v.result) score = v.result.winner === side ? WIN : v.result.winner < 0 ? 0 : -WIN;
         else score = sign * evaluate(v, persona);
-        const bias = persona.noise * (rand() - 0.5) * 2 + rand() * 4;
+        const bias = persona.noise * (rand() - 0.5) * 2 + rand() * 4 - (ruined ? 3000 : 0);
         options.push({ turn: { move: m, sales, deals }, next: v, score: score + bias, bias });
       }
     }
@@ -256,4 +279,18 @@ export function chooseTurn(state: State, persona: Persona, rand: () => number = 
     }
   } catch (e) { if (!(e instanceof Timeout)) throw e; }
   return best.turn;
+}
+
+/** Plays one whole turn for the side to move, cards and debts included. `seen` hears about each step. */
+export function takeTurn(s: State, persona: Persona, rand?: () => number, seen: (what: 'move' | 'card' | 'sale' | 'deal', x: any) => void = () => {}): void {
+  const side = s.turn;
+  while (!s.result && s.turn === side) {
+    if (s.phase === 'card') { seen('card', drawCard(s)); continue; }
+    const debt = s.phase === 'debt', t = chooseTurn(s, persona, rand);
+    if (t.move) seen('move', makeMove(s, t.move));
+    for (const x of t.sales) if (!s.result) { makeSale(s, x); seen('sale', x); }
+    if (debt || (s.phase as string) === 'card' || s.result) continue;
+    for (const d of t.deals) { makeDeal(s, d); seen('deal', d); }
+    endTurn(s);
+  }
 }

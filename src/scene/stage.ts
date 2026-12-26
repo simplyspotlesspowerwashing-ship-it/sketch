@@ -3,7 +3,7 @@ import { SQUARES, N, KNIGHT, ROOK, QUEEN, KING, sq, inside } from '../engine/boa
 import type { State } from '../engine/rules.ts';
 import { World } from './world.ts';
 import type { Quality } from './world.ts';
-import { makeGround, makeLots, worldX, worldZ, offset, PAD_Y, PAD_SIZE, BOARD_SCALE } from './lots.ts';
+import { makeGround, makeLots, ChanceMarks, worldX, worldZ, offset, PAD_Y, PAD_SIZE, BOARD_SCALE } from './lots.ts';
 import { makePiece, SIDE_COLOR } from './pieces.ts';
 import { makeWilds } from './nature.ts';
 import { Life } from './life.ts';
@@ -20,7 +20,7 @@ export { worldX, worldZ };
 
 /** The living board: owns every mesh, plays animations and turns pointer positions into squares. */
 export class Stage {
-  world: World; lots = makeLots(); life = new Life();
+  world: World; lots = makeLots(); chance = new ChanceMarks(); life = new Life();
   /** Holds everything measured in squares. */
   private board = new THREE.Group();
   private pieces = new Map<number, THREE.Mesh>(); private marks: THREE.Mesh[] = []; private tweens: { t: number; d: number; fn: (k: number) => void; done: () => void }[] = [];
@@ -30,7 +30,7 @@ export class Stage {
   constructor(canvas: HTMLCanvasElement, quality: Quality) {
     this.world = new World(canvas, quality);
     const s = this.world.scene;
-    this.board.scale.setScalar(BOARD_SCALE); s.add(this.board, makeWilds(), this.life.group); this.board.add(makeGround(), this.life.local);
+    this.board.scale.setScalar(BOARD_SCALE); s.add(this.board, makeWilds(), this.life.group); this.board.add(makeGround(), this.life.local, this.chance.group);
     for (const l of this.lots) if (l) this.board.add(l.group);
     const g = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
     for (let i = 0; i < SQUARES; i++) {
@@ -73,6 +73,7 @@ export class Stage {
       this.lift.set(m, n); if (!m.userData.busy) m.position.y = PAD_Y + n;
     }
     for (const l of this.lots) l?.update(dt);
+    this.chance.update(dt);
     this.life.update(dt, this.lots, w.canvas.height, w.camera.fov);
     w.update(dt); this.onFrame(dt); w.render(dt);
   }
@@ -157,6 +158,8 @@ export class Stage {
     const x = worldX(at), z = worldZ(at), c = side ? '#5b9bff' : '#ff7a55';
     this.ripple(padX(at), z, c, 1.7); await this.wait(0.5); this.life.dust(x + 0.435, 0.05, z - 0.435, 9, 0.14); this.life.spark(x + 0.435, 0.12, z - 0.435, c, 12); this.world.jolt(0.012); this.life.spark(padX(at), 0.5, z, '#ffd45e', 22);
   }
+  /** A Chance card is turned over. */
+  chanceAt(at: number) { if (at < 0) return; this.chance.draw(at); const x = worldX(at) - 0.315, z = worldZ(at); this.life.spark(x, 0.4, z, '#ffd45e', 34); this.ripple(padX(at), z, '#c9a2ff', 1.7); }
   built(at: number) {
     const x = worldX(at) - 0.3, z = worldZ(at);
     for (const [t, dz] of [[0.02, 0.2], [0.3, -0.25], [0.6, 0.1], [0.9, -0.05]]) void this.wait(t + 0.001).then(() => this.life.dust(x, 0.06, z + dz, 9, 0.3));

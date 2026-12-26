@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { N, SQUARES, DISTRICTS, districtOf, col, row, isLot } from '../engine/board.ts';
+import { N, SQUARES, CHANCE, isChance, DISTRICTS, districtOf, col, row, isLot } from '../engine/board.ts';
 import { Kit, kitMesh, shared, COBBLE, GRASS, SLAB, PLAIN, BLOCKS, PLANKS } from './kit.ts';
 import type { Mat } from './kit.ts';
 import { Leaves, leafMesh, GREENS } from './nature.ts';
@@ -25,12 +25,38 @@ const GROUND: Mat[] = [
   { c: '#b08d5e', kind: GRASS }, { c: '#bccbd2', kind: COBBLE }, { c: '#706c6c', kind: COBBLE }, { c: '#9dbb78', kind: GRASS },
 ];
 
+const GILT: Mat = { c: '#f0bf55', metal: 0.85, rough: 0.3, ao: 1 };
+/** An upright question mark, 0.4 high, standing on its dot. */
+function question(k: Kit, m: Mat) {
+  const c = new THREE.CatmullRomCurve3([[-0.1, 0.27], [-0.1, 0.33], [-0.052, 0.388], [0.02, 0.395], [0.09, 0.35], [0.095, 0.275], [0.045, 0.215], [0.004, 0.17], [0, 0.11]].map(([x, y]) => new THREE.Vector3(x, y, 0)));
+  k.add(new THREE.TubeGeometry(c, 40, 0.029, 12), m); k.ball(0.029, -0.1, 0.27, 0, m, 12); k.ball(0.029, 0, 0.11, 0, m, 12); k.ball(0.036, 0, 0.036, 0, m, 14);
+}
+/** The gold question mark that turns above each Chance square. */
+export class ChanceMarks {
+  group = new THREE.Group(); private m: THREE.Mesh[]; private t = 0; private kick = CHANCE.map(() => 0);
+  constructor() { const k = new Kit(); question(k, { ...GILT, glow: 0.045 }); const g = k.geo(); this.m = CHANCE.map((s) => { const m = kitMesh(g); m.position.set(worldX(s) + STRIP_X, 0, worldZ(s)); this.group.add(m); return m; }); }
+  /** A card is being drawn here: spin up. */
+  draw(s: number) { this.kick[CHANCE.indexOf(s)] = 1; }
+  update(dt: number) { this.t += dt; this.m.forEach((m, i) => { this.kick[i] = Math.max(0, this.kick[i] - dt * 0.7); const k = this.kick[i]; m.rotation.y += dt * (0.9 + 14 * k * k); m.position.y = TILE_H + 0.105 + 0.014 * Math.sin(this.t * 1.7 + i * 2) + 0.16 * Math.sin(Math.min(1, k * 1.2) * Math.PI); }); }
+}
+
 /** Everything that never changes: streets, lot grounds, paved pads, home courts and walls. */
 export function makeGround(): THREE.Mesh {
   const k = new Kit();
   k.box(N + 0.02, 0.02, N + 0.02, 0, -0.02, 0, { c: '#8f8674', kind: COBBLE, ao: 1 });
   for (let s = 0; s < SQUARES; s++) {
     const x = worldX(s), z = worldZ(s), light = (col(s) + row(s)) % 2 === 1, d = districtOf[s];
+    if (isChance(s)) { // Chance: plum paving with a gold frame and a question mark set into the pad
+      k.box(TILE + 0.02, TILE_H, TILE + 0.02, x, 0, z, { c: '#6a4f9c', kind: COBBLE, ao: 0.65 }, 0.01);
+      k.box(PAD_SIZE + 0.05, 0.012, PAD_SIZE + 0.05, x + PAD_X, TILE_H, z, GILT); k.box(PAD_SIZE, 0.02, PAD_SIZE, x + PAD_X, TILE_H - 0.002, z, { c: '#33225c', rough: 0.5, ao: 1, kind: SLAB }, 0.007);
+      k.push(x + PAD_X, PAD_Y - 0.004, z + 0.2); k.pushM(new THREE.Matrix4().makeRotationX(-Math.PI / 2).scale(new THREE.Vector3(1, 0.95, 0.12))); question(k, GILT); k.pop(); k.pop();
+      k.cyl(0.13, 0.12, 0.03, x + STRIP_X, TILE_H, z, { c: '#d9cdb6', kind: BLOCKS }, 24); k.cyl(0.1, 0.09, 0.05, x + STRIP_X, TILE_H + 0.03, z, { c: '#efe4cc', rough: 0.5 }, 24); k.lathe([[0.1, 0], [0.108, 0.008], [0.1, 0.016]], x + STRIP_X, TILE_H + 0.072, z, GILT, 24);
+      for (const e of [-1, 1]) { // a deck of cards on a little stand either side
+        k.box(0.13, 0.07, 0.16, x + STRIP_X, TILE_H, z + e * 0.32, { c: '#4a3576', rough: 0.5 }, 0.006); k.box(0.14, 0.01, 0.17, x + STRIP_X, TILE_H + 0.068, z + e * 0.32, GILT, 0.003);
+        for (let i = 0; i < 6; i++) { k.push(x + STRIP_X, TILE_H + 0.078 + i * 0.006, z + e * 0.32, (hash2(i, s + e) - 0.5) * 0.22); k.box(0.082, 0.005, 0.12, 0, 0, 0, { c: i % 2 ? '#fff8e8' : '#ff9d3c', ao: 1 }); k.pop(); }
+      }
+      continue;
+    }
     if (d < 0 && offset(s)) { // plain square: grey street paving, plainly not for sale
       k.box(TILE + 0.02, TILE_H, TILE + 0.02, x, 0, z, { c: '#a9a498', kind: COBBLE, ao: 0.7 }, 0.01);
       k.box(PAD_SIZE, 0.016, PAD_SIZE, x + PAD_X, TILE_H - 0.002, z, { c: light ? '#cfc9bb' : '#7d7a76', rough: 0.66, ao: 1, kind: SLAB }, 0.007);

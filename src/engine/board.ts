@@ -27,16 +27,16 @@ export interface District {
   lots: number[];
 }
 
-// Rank 8 is at the top, rank 1 at the bottom. Dots are plain squares: nobody can own them. Each other character is a
-// colour set. The layout has 180 degree symmetry, so neither side is favoured.
+// Rank 8 is at the top, rank 1 at the bottom. Dots are plain squares, question marks are Chance: nobody can own either.
+// Each other character is a colour set. Two Chance squares mirror each other; the third is on the side that moves second.
 const MAP = [
   '........',
-  '..5...4.',
-  '25579944',
-  '2aa739b6',
-  '2a873bb6',
+  '.55..94.',
+  '2?579944',
+  '2aa73?b6',
+  '2a?73bb6',
   '00883116',
-  '.0...1..',
+  '.08..1..',
   '........',
 ];
 
@@ -56,9 +56,11 @@ const INFO: [string, string, number][] = [
 ];
 
 export const districtOf: number[] = [];
+export const CHANCE: number[] = [];
 for (let s = 0; s < SQUARES; s++) {
   const d = MAP[N - 1 - row(s)][col(s)];
-  districtOf.push(d === '.' ? -1 : parseInt(d, 16));
+  districtOf.push(d === '.' || d === '?' ? -1 : parseInt(d, 16));
+  if (d === '?') CHANCE.push(s);
 }
 
 export const DISTRICTS: District[] = INFO.map(([name, color, price], id) => ({
@@ -68,6 +70,7 @@ export const DISTRICTS: District[] = INFO.map(([name, color, price], id) => ({
 export const SETS = DISTRICTS;
 
 export const isLot = (s: number) => districtOf[s] >= 0;
+export const isChance = (s: number) => CHANCE.includes(s);
 export const priceOf = (s: number) => (isLot(s) ? DISTRICTS[districtOf[s]].price : 0);
 
 const r5 = (n: number) => Math.round(n / 5) * 5;
