@@ -2,7 +2,7 @@
 
 Chess, on a town that's for sale. A browser game for one player against three rivals, or two players on one screen.
 
-- The board is 8x8 with a full chess army each. 36 squares are coloured, in twelve sets of three. Three are Chance (c4, f5, b6). Grey squares and the back rows are never for sale.
+- The board is 8x8 with a full chess army each. The four middle ranks are the town: 30 coloured squares in ten sets of three, and two Chance squares (c4, f5). The ranks where the pieces start are never for sale.
 - A turn is one chess move. If it lands on a coloured square nobody owns, you may buy that square. Then you may build on squares you own.
 - Four buildings: cottage, townhouses, mansion, castle. One cottage is always allowed. Going higher needs all three squares of the colour, and a set is built up evenly. There is no limit on how many sets you own.
 - Landing on a rival's square costs rent, including when you capture there. Rent runs from about a seventh of the land price (bare) to five times it (castle). Buildings block rival rooks, bishops and queens.

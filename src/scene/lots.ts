@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { N, SQUARES, CHANCE, isChance, DISTRICTS, districtOf, col, row, isLot } from '../engine/board.ts';
-import { Kit, kitMesh, shared, COBBLE, GRASS, SLAB, PLAIN, BLOCKS, PLANKS } from './kit.ts';
+import { N, SQUARES, CHANCE, isChance, DISTRICTS, districtOf, col, row, isLot, priceOf, baseRent } from '../engine/board.ts';
+import { Kit, kitMesh, shared, COBBLE, WOOD, SLAB, PLAIN, BLOCKS, PLANKS } from './kit.ts';
 import type { Mat } from './kit.ts';
 import { Leaves, leafMesh, GREENS } from './nature.ts';
 import { building, STRIP_X } from './buildings.ts';
@@ -14,16 +14,10 @@ export const worldZ = (s: number) => (N - 1) / 2 - row(s);
 export const BOARD_SCALE = 7 / N;
 const EDGE = N / 2 + 0.13;
 /** The paved square a piece stands on: offset east of the building strip. */
-export const PAD_X = 0.165, PAD_SIZE = 0.6, PAD_Y = 0.052;
-/** Every square between the home rows has its pad off centre, for sale or not, so pieces line up down a file. */
-export const offset = (s: number) => (row(s) > 0 && row(s) < N - 1 ? PAD_X : 0);
+export const PAD_X = 0.15, PAD_SIZE = 0.66, PAD_Y = 0.052;
+/** Every square between the two armies has its pad off centre, Chance or lot, so pieces line up down a file. */
+export const offset = (s: number) => (row(s) > 1 && row(s) < N - 2 ? PAD_X : 0);
 const TILE = 0.955, TILE_H = 0.035;
-
-const GROUND: Mat[] = [
-  { c: '#86ab4c', kind: GRASS }, { c: '#93a95c', kind: GRASS }, { c: '#c9a552', kind: GRASS }, { c: '#b5b2a8', kind: COBBLE }, { c: '#a99a5c', kind: GRASS },
-  { c: '#5f8748', kind: GRASS }, { c: '#97b867', kind: GRASS }, { c: '#cf9c72', kind: COBBLE },
-  { c: '#b08d5e', kind: GRASS }, { c: '#bccbd2', kind: COBBLE }, { c: '#706c6c', kind: COBBLE }, { c: '#9dbb78', kind: GRASS },
-];
 
 const GILT: Mat = { c: '#f0bf55', metal: 0.85, rough: 0.3, ao: 1 };
 /** An upright question mark, 0.4 high, standing on its dot. */
@@ -33,7 +27,7 @@ function question(k: Kit, m: Mat) {
 }
 /** The gold question mark that turns above each Chance square. */
 export class ChanceMarks {
-  group = new THREE.Group(); private m: THREE.Mesh[]; private t = 0; private kick = CHANCE.map(() => 0);
+  group = new THREE.Group(); private m: THREE.Mesh[]; private t = 0; private kick = CHANCE.map(() => 0); figures = CHANCE.map((s) => { const f = new Figure(); f.write('', '?', '#ffc93c'); f.mesh.position.x += worldX(s); f.mesh.position.z = worldZ(s); this.group.add(f.mesh); return f; });
   constructor() { const k = new Kit(); question(k, { ...GILT, glow: 0.045 }); const g = k.geo(); this.m = CHANCE.map((s) => { const m = kitMesh(g); m.position.set(worldX(s) + STRIP_X, 0, worldZ(s)); this.group.add(m); return m; }); }
   /** A card is being drawn here: spin up. */
   draw(s: number) { this.kick[CHANCE.indexOf(s)] = 1; }
@@ -46,10 +40,9 @@ export function makeGround(): THREE.Mesh {
   k.box(N + 0.02, 0.02, N + 0.02, 0, -0.02, 0, { c: '#8f8674', kind: COBBLE, ao: 1 });
   for (let s = 0; s < SQUARES; s++) {
     const x = worldX(s), z = worldZ(s), light = (col(s) + row(s)) % 2 === 1, d = districtOf[s];
-    if (isChance(s)) { // Chance: plum paving with a gold frame and a question mark set into the pad
+    if (isChance(s)) { // Chance: plum paving with a gold frame
       k.box(TILE + 0.02, TILE_H, TILE + 0.02, x, 0, z, { c: '#6a4f9c', kind: COBBLE, ao: 0.65 }, 0.01);
       k.box(PAD_SIZE + 0.05, 0.012, PAD_SIZE + 0.05, x + PAD_X, TILE_H, z, GILT); k.box(PAD_SIZE, 0.02, PAD_SIZE, x + PAD_X, TILE_H - 0.002, z, { c: '#33225c', rough: 0.5, ao: 1, kind: SLAB }, 0.007);
-      k.push(x + PAD_X, PAD_Y - 0.004, z + 0.2); k.pushM(new THREE.Matrix4().makeRotationX(-Math.PI / 2).scale(new THREE.Vector3(1, 0.95, 0.12))); question(k, GILT); k.pop(); k.pop();
       k.cyl(0.13, 0.12, 0.03, x + STRIP_X, TILE_H, z, { c: '#d9cdb6', kind: BLOCKS }, 24); k.cyl(0.1, 0.09, 0.05, x + STRIP_X, TILE_H + 0.03, z, { c: '#efe4cc', rough: 0.5 }, 24); k.lathe([[0.1, 0], [0.108, 0.008], [0.1, 0.016]], x + STRIP_X, TILE_H + 0.072, z, GILT, 24);
       for (const e of [-1, 1]) { // a deck of cards on a little stand either side
         k.box(0.13, 0.07, 0.16, x + STRIP_X, TILE_H, z + e * 0.32, { c: '#4a3576', rough: 0.5 }, 0.006); k.box(0.14, 0.01, 0.17, x + STRIP_X, TILE_H + 0.068, z + e * 0.32, GILT, 0.003);
@@ -57,25 +50,14 @@ export function makeGround(): THREE.Mesh {
       }
       continue;
     }
-    if (d < 0 && offset(s)) { // plain square: grey street paving, plainly not for sale
-      k.box(TILE + 0.02, TILE_H, TILE + 0.02, x, 0, z, { c: '#a9a498', kind: COBBLE, ao: 0.7 }, 0.01);
-      k.box(PAD_SIZE, 0.016, PAD_SIZE, x + PAD_X, TILE_H - 0.002, z, { c: light ? '#cfc9bb' : '#7d7a76', rough: 0.66, ao: 1, kind: SLAB }, 0.007);
+    if (d < 0) { // where the armies start: a plain wooden chequer, dark enough for ivory and light enough for ebony
+      k.box(TILE + 0.045, TILE_H + 0.013, TILE + 0.045, x, 0, z, { c: light ? '#c0915a' : '#845637', rough: 0.55, ao: 0.8, kind: WOOD }, 0.008);
       continue;
     }
-    if (d < 0) { // home court: one big flagstone per square
-      const side = row(s) === 0 ? 0 : 1;
-      const c = side ? (light ? '#8f97a6' : '#5b6373') : light ? '#d9c59c' : '#a98a66';
-      k.box(TILE + 0.02, TILE_H + 0.005, TILE + 0.02, x, 0, z, { c, rough: 0.6, ao: 0.7, kind: SLAB }, 0.012);
-      k.box(PAD_SIZE + 0.12, 0.012, PAD_SIZE + 0.12, x, TILE_H + 0.001, z, { c: side ? (light ? '#a5adbb' : '#6b7486') : light ? '#e6d5ae' : '#b89a76', rough: 0.55, ao: 1, kind: SLAB }, 0.006);
-      continue;
-    }
-    k.box(TILE, TILE_H, TILE, x, 0, z, { ...GROUND[d], ao: 0.6 }, 0.01);
-    const pad: Mat = { c: light ? '#dccdac' : '#85796c', rough: 0.62, ao: 1, kind: SLAB };
-    k.box(PAD_SIZE + 0.03, 0.01, PAD_SIZE + 0.03, x + PAD_X, TILE_H, z, { c: light ? '#b5a688' : '#655c52', ao: 1 }, 0.004);
-    k.box(PAD_SIZE, 0.02, PAD_SIZE, x + PAD_X, TILE_H - 0.002, z, pad, 0.007);
-    // The set's colour across the front of the pad, like the band on a title deed.
-    if (d === 11) k.box(PAD_SIZE - 0.016, 0.004, 0.129, x + PAD_X, PAD_Y - 0.0018, z + PAD_SIZE / 2 - 0.073, { c: '#3d4046', ao: 1 }); // white needs an outline on pale stone
-    k.box(PAD_SIZE - 0.03, 0.005, 0.115, x + PAD_X, PAD_Y - 0.0016, z + PAD_SIZE / 2 - 0.073, { c: DISTRICTS[d].color, rough: 0.45, ao: 1 });
+    // The whole square is laid in its set's colour, so the three squares of a set read as one block. The pad says whose it is.
+    k.box(TILE + 0.02, TILE_H, TILE + 0.02, x, 0, z, { c: DISTRICTS[d].color, kind: COBBLE, rough: 0.8, ao: 0.75 }, 0.01);
+    k.box(PAD_SIZE + 0.035, 0.012, PAD_SIZE + 0.035, x + PAD_X, TILE_H, z, { c: '#3c3027', ao: 1 }, 0.004);
+    k.box(PAD_SIZE, 0.02, PAD_SIZE, x + PAD_X, TILE_H - 0.002, z, { c: light ? '#a8957a' : '#85735d', rough: 0.62, ao: 1, kind: SLAB }, 0.007);
   }
   // Low castle walls behind each home court.
   for (const side of [0, 1]) {
@@ -105,22 +87,17 @@ function lamp(k: Kit, x: number, z: number) {
   LAMPS.push([x, z]);
 }
 
-/** Hedges, crops and clutter that stay on a lot whatever is built, and what grows on the strip until something is. */
-function plants(s: number): { fixed: Leaves; wild: Leaves; bits: Kit } {
-  const d = districtOf[s], fixed = new Leaves(s + 1), wild = new Leaves(s + 101), bits = new Kit(), X = STRIP_X, y = TILE_H;
+/** What stands on the strip beside the pad until something is built there. */
+function plants(s: number): { wild: Leaves; bits: Kit } {
+  const d = districtOf[s], wild = new Leaves(s + 101), bits = new Kit(), X = STRIP_X, y = TILE_H;
   const R = (n: number) => hash2(s, n);
-  // Narrow borders north and south of the pad.
-  const border = (fn: (x: number, z: number, i: number) => void, n: number) => { for (let i = 0; i < n; i++) for (const z of [-0.405, 0.405]) fn(PAD_X - 0.28 + ((i + 0.5) / n) * 0.58, z, i); };
   if (d === 0) {
     const t = (x: number, z: number, q: number) => { wild.tree(x, z, q, GREENS, y); for (let i = 0; i < 9; i++) { const a = wild.r() * 6.283, r = 0.15 * q * (0.8 + 0.3 * wild.r()); bits.ball(0.0125 * q + 0.003, x + Math.cos(a) * r, y + (0.2 + 0.15 * wild.r()) * q, z + Math.sin(a) * r, { c: i % 3 ? '#d8392c' : '#e8a13a', rough: 0.35 }, 7); } };
     t(X - 0.01, -0.25, 1.05 + 0.2 * R(1)); t(X + 0.02, 0.16, 0.92 + 0.2 * R(2));
-    border((x, z) => fixed.blade(x + 0.03 * fixed.r(), z, 0.045, 0.005, '#6e9440', '#a9c65e', y), 22);
   } else if (d === 1) {
     for (let r = 0; r < 4; r++) for (let i = 0; i < 24; i++) lavender(wild, X - 0.12 + r * 0.08 + (wild.r() - 0.5) * 0.012, -0.445 + (i / 23) * 0.89, y, 1);
-    border((x, z) => lavender(fixed, x, z + 0.02 * (fixed.r() - 0.5), y, 0.72), 11);
   } else if (d === 2) {
     for (let i = 0; i < 620; i++) wild.blade(X - 0.14 + 0.28 * wild.r(), -0.455 + 0.91 * wild.r(), 0.08 + 0.035 * wild.r(), 0.0032, '#a98436', wild.r() < 0.3 ? '#f0cc6a' : '#dfb24c', y);
-    border((x, z) => fixed.blade(x + 0.02 * fixed.r(), z + 0.04 * (fixed.r() - 0.5), 0.055, 0.0032, '#a98436', '#e6bd58', y), 38);
   } else if (d === 3) {
     const crate: Mat = { c: '#a5784a', kind: PLANKS };
     for (let i = 0; i < 5; i++) { const q = 0.055 + 0.03 * R(i + 3); bits.push(X - 0.07 + 0.15 * R(i + 9), 0, -0.4 + i * 0.13, R(i) * 1.5); bits.box(q, q, q, 0, y, 0, crate, 0.004); bits.pop(); }
@@ -128,18 +105,14 @@ function plants(s: number): { fixed: Leaves; wild: Leaves; bits: Kit } {
     // Coiled rope and a little hoist.
     for (let i = 0; i < 3; i++) bits.lathe([[0.03 - i * 0.004, 0], [0.036 - i * 0.004, 0.006], [0.03 - i * 0.004, 0.012]], X - 0.08, y + i * 0.011, 0.36, { c: '#d8c08c' }, 14);
     bits.box(0.02, 0.28, 0.02, X - 0.1, y, -0.12, { c: '#6f5539' }); bits.box(0.2, 0.016, 0.016, X - 0.02, y + 0.27, -0.12, { c: '#6f5539' }); bits.box(0.004, 0.11, 0.004, X + 0.07, y + 0.16, -0.12, { c: '#e0cfa0' }); bits.box(0.045, 0.045, 0.045, X + 0.07, y + 0.115, -0.12, crate, 0.003);
-    for (let i = 0; i < 4; i++) for (const z of [-0.42, 0.42]) bits.cyl(0.013, 0.016, 0.045, PAD_X - 0.24 + i * 0.16, y, z, { c: '#3a4048', rough: 0.5 }, 9);
   } else if (d === 4) {
     for (let r = 0; r < 3; r++) { const x = X - 0.1 + r * 0.1; for (let i = 0; i < 7; i++) { const z = -0.42 + i * 0.14; bits.box(0.008, 0.13, 0.008, x, y, z, { c: '#8a6a48' }); if (i < 6) for (let j = 0; j < 15; j++) wild.leaf(x + (wild.r() - 0.5) * 0.035, y + 0.055 + 0.085 * wild.r(), z + 0.14 * wild.r(), wild.r() - 0.5, 0.8, wild.r() - 0.5, 0.034, wild.r() < 0.18 ? '#a8563a' : ['#6f933e', '#85a648', '#5c7f38'][j % 3], 0.75 + 0.35 * wild.r(), 0.3); if (i < 6 && (i + r) % 2) for (let j = 0; j < 5; j++) bits.ball(0.0075, x + 0.013 * (hash2(i, j) - 0.5) * 2, y + 0.05 + 0.007 * j, z + 0.07, { c: '#5b2a5c', rough: 0.4 }, 6); } bits.box(0.003, 0.003, 0.84, x, y + 0.115, 0, { c: '#b8b0a0' }); }
-    border((x, z) => fixed.blade(x + 0.02 * fixed.r(), z, 0.04, 0.005, '#7f8a40', '#b5b45c', y), 18);
   } else if (d === 5) {
-    wild.pine(X - 0.04, -0.3, 1.05 + 0.25 * R(1), y); wild.pine(X + 0.05, -0.02, 0.8 + 0.25 * R(2), y); wild.pine(X - 0.05, 0.27, 0.95 + 0.25 * R(3), y);
+    wild.pine(X - 0.05, -0.3, 0.66 + 0.12 * R(1), y); wild.pine(X + 0.03, -0.02, 0.52 + 0.12 * R(2), y); wild.pine(X - 0.05, 0.25, 0.6 + 0.12 * R(3), y);
     for (let i = 0; i < 3; i++) bits.pushM(new THREE.Matrix4().makeRotationX(Math.PI / 2).setPosition(X + 0.08 - (i === 2 ? 0.016 : i * 0.032), y + (i === 2 ? 0.04 : 0.015), 0.33)), bits.cyl(0.015, 0.015, 0.13, 0, 0, 0, { c: '#7d5a3a', ao: 1 }, 8), bits.pop();
-    border((x, z, i) => { if (i % 3 === 0) fixed.blob(x, y + 0.012, z, 0.026, 13, 0.022, ['#4d7a45', '#5b8a4c'], 0.2); else fixed.blade(x, z, 0.05, 0.006, '#4b7440', '#7ba055', y); }, 14);
   } else if (d === 6) {
     const hedge = (l: Leaves, x: number, z: number, r: number) => { l.blob(x, y + r * 0.7, z, r, Math.round(900 * r), 0.02, ['#5f9148', '#70a353', '#548441'], 0.15, 0.95); for (let i = 0; i < 420 * r; i++) { const a = l.r() * 6.283, u = 0.15 + 0.8 * l.r(), q = Math.sqrt(1 - u * u) * r * 1.08; bits.ball(0.0085 + 0.004 * l.r(), x + Math.cos(a) * q, y + r * 0.7 + u * r * 1.0, z + Math.sin(a) * q, { c: ['#f07a9c', '#ffd0dc', '#e2476f', '#fff1ee'][(l.r() * 4) | 0], rough: 0.6 }, 5); } };
     for (let i = 0; i < 5; i++) hedge(wild, X + (i % 2 ? 0.06 : -0.06), -0.38 + i * 0.19, 0.062 + 0.016 * R(i + 2));
-    border((x, z) => hedge(fixed, x, z, 0.026), 9);
   } else if (d === 7) {
     const cloth = [['#d8483f', '#fff3dc'], ['#2f8f8a', '#fff3dc'], ['#e0a02c', '#fff3dc']];
     for (let i = 0; i < 2; i++) { // market stalls
@@ -150,37 +123,19 @@ function plants(s: number): { fixed: Leaves; wild: Leaves; bits: Kit } {
       for (let j = 0; j < 22; j++) bits.ball(0.0115, X - 0.05 + 0.1 * hash2(j, s + i), y + 0.067, z - 0.11 + (j / 22) * 0.22, { c: ['#e8762c', '#cf3a30', '#8fb03c', '#f0c33c'][(j / 6) | 0], rough: 0.45 }, 6);
       bits.ball(0.017, X + 0.07, y + 0.128, z, { c: '#ffb85c', glow: 1.15, rough: 0.5 }, 8);
     }
-    for (let i = 0; i < 6; i++) for (const z of [-0.41, 0.41]) { const c = ['#f0a63a', '#e8583a', '#ffd27a'][i % 3]; bits.box(0.003, 0.09, 0.003, PAD_X - 0.25 + i * 0.1, y, z, { c: '#4a3a30' }); bits.ball(0.0135, PAD_X - 0.25 + i * 0.1, y + 0.095, z, { c, glow: 1.1, rough: 0.6 }, 7, 1.2); }
   } else if (d === 8) { // timber yard: stacked logs, sawn planks, a sawhorse
     const lie = (x: number, h: number, z: number, r: number, len: number, c: string) => { bits.pushM(new THREE.Matrix4().makeRotationX(Math.PI / 2).setPosition(x, h, z - len / 2)); bits.cyl(r, r, len, 0, 0, 0, { c, kind: PLANKS }, 11); bits.pop(); for (const e of [-1, 1]) { bits.push(x, h, z + (e * len) / 2, e > 0 ? 0 : Math.PI); bits.pushM(new THREE.Matrix4().makeRotationX(Math.PI / 2)); bits.cyl(r * 0.86, r * 0.86, 0.004, 0, 0, 0, { c: '#e6c48e', ao: 1 }, 11); bits.cyl(r * 0.4, r * 0.4, 0.0055, 0, 0, 0, { c: '#c99a5e', ao: 1 }, 9); bits.pop(); bits.pop(); } };
     for (const [n, h, o] of [[4, 0, 0], [3, 1, 0.5], [2, 2, 1]]) for (let i = 0; i < n; i++) lie(X - 0.1 + (i + o) * 0.062, y + 0.031 + h * 0.054, -0.23, 0.031, 0.34, ['#7b4f2e', '#8a5b36', '#6d4527'][(i + h) % 3]);
     for (let j = 0; j < 6; j++) for (let i = 0; i < 4; i++) bits.box(0.046, 0.014, 0.27, X - 0.075 + i * 0.05, y + j * 0.0185, 0.19 + 0.012 * (R(i + j * 4) - 0.5), { c: ['#d9ae72', '#e3bd84', '#cc9f62'][(i + j) % 3], kind: PLANKS, ao: 0.9 });
     for (const a of [-1, 1]) bits.box(0.17, 0.05, 0.012, X, y, 0.385 + a * 0.022, { c: '#8a6238' }); lie(X, y + 0.066, 0.385, 0.016, 0.1, '#8a5b36');
-    border((x, z) => fixed.blade(x + 0.03 * fixed.r(), z + 0.02 * (fixed.r() - 0.5), 0.032, 0.005, '#8c8a48', '#c0b26c', y), 14);
   } else if (d === 9) { // fountain court: a tiered fountain and clipped box trees
     const st: Mat = { c: '#f3f1ea', rough: 0.5 }, water: Mat = { c: '#58bfe2', rough: 0.06, ao: 1 };
     bits.lathe([[0.125, 0], [0.132, 0.012], [0.12, 0.02], [0.12, 0.05], [0.13, 0.058], [0.13, 0.064], [0.13, 0.064], [0.108, 0.064]], X, y, -0.03, st, 28); bits.lathe([[0.11, 0], [0, 0.001]], X, y + 0.052, -0.03, water, 24);
     bits.lathe([[0.03, 0], [0.016, 0.03], [0.014, 0.1], [0.062, 0.128], [0.068, 0.14], [0.068, 0.14], [0.055, 0.14]], X, y + 0.05, -0.03, st, 20); bits.lathe([[0.057, 0], [0, 0.001]], X, y + 0.183, -0.03, water, 18); bits.lathe([[0.012, 0], [0.008, 0.05], [0.026, 0.066], [0.026, 0.066], [0, 0.066]], X, y + 0.18, -0.03, st, 14); bits.ball(0.013, X, y + 0.258, -0.03, { c: '#e6b95c', metal: 1, rough: 0.3 }, 10);
     for (let i = 0; i < 8; i++) { const a = (i / 8) * 6.283; bits.cyl(0.0028, 0.0045, 0.075, X + Math.cos(a) * 0.069, y + 0.068, -0.03 + Math.sin(a) * 0.069, { c: '#c9f0fb', rough: 0.08, ao: 1 }, 5); }
     for (const [z, q] of [[-0.35, 0.055], [0.3, 0.055]]) { bits.box(0.07, 0.04, 0.07, X, y, z, { c: '#c9b99c' }, 0.004); bits.cyl(0.006, 0.006, 0.06, X, y + 0.04, z, { c: '#6b4a30' }, 6); wild.blob(X, y + 0.125, z, q, 240, 0.017, ['#4f8a45', '#5f9a50', '#467c3f'], 0.15, 1); }
-    border((x, z, i) => { if (i % 2) fixed.blob(x, y + 0.018, z, 0.026, 26, 0.017, ['#4f8a45', '#5f9a50'], 0.1, 1); else for (let j = 0; j < 5; j++) bits.ball(0.008, x + 0.03 * (fixed.r() - 0.5), y + 0.018 + 0.012 * fixed.r(), z + 0.03 * (fixed.r() - 0.5), { c: ['#7cc4ea', '#ffffff', '#5a9ad8'][j % 3], rough: 0.6 }, 5); }, 13);
-  } else if (d === 10) { // foundry: brick stack, furnace mouth, anvil, coal and iron bars
-    const brick: Mat = { c: '#8a4b3c', kind: BLOCKS }, iron: Mat = { c: '#3b4048', metal: 0.55, rough: 0.42 };
-    bits.box(0.21, 0.14, 0.2, X, y, -0.28, brick); bits.box(0.225, 0.014, 0.215, X, y + 0.14, -0.28, { c: '#5a5350' }); bits.lathe([[0.05, 0], [0.036, 0.2], [0.043, 0.205], [0.043, 0.225]], X - 0.03, y + 0.15, -0.3, brick, 14);
-    bits.push(X + 0.106, y + 0.012, -0.28, Math.PI / 2); bits.box(0.1, 0.09, 0.006, 0, 0, 0, iron); bits.box(0.075, 0.066, 0.008, 0, 0.006, 0.001, { c: '#ff8a2c', glow: 1.7, ao: 1 }); for (let i = 0; i < 4; i++) bits.box(0.004, 0.066, 0.004, -0.024 + i * 0.016, 0.006, 0.006, iron); bits.pop();
-    bits.cyl(0.036, 0.034, 0.045, X + 0.02, y, -0.05, { c: '#7a5636', kind: PLANKS }, 12); bits.box(0.03, 0.02, 0.05, X + 0.02, y + 0.045, -0.05, iron, 0.003); bits.box(0.04, 0.016, 0.105, X + 0.02, y + 0.064, -0.05, iron, 0.005);
-    for (let i = 0; i < 46; i++) { const a = wild.r() * 6.283, r = 0.085 * Math.sqrt(wild.r()); bits.ball(0.013 + 0.006 * wild.r(), X - 0.02 + Math.cos(a) * r, y + 0.006 + (0.085 - r) * 0.62 * wild.r(), 0.15 + Math.sin(a) * r, { c: i % 5 ? '#26282d' : '#3c3f47', rough: 0.38 }, 5); }
-    for (let i = 0; i < 9; i++) bits.box(0.19, 0.012, 0.012, X, y + ((i / 5) | 0) * 0.013, 0.31 + (i % 5) * 0.016, { c: i % 3 ? '#6f7680' : '#8a919c', metal: 0.7, rough: 0.35 });
-    border((x, z, i) => { bits.cyl(0.006, 0.005, 0.05, x, y, z, iron, 6); bits.ball(0.0085, x, y + 0.054, z, iron, 6); if (i < 7) bits.box(0.075, 0.005, 0.005, x + 0.036, y + 0.036, z, iron); }, 8);
-  } else if (d === 11) { // birch walk: white flecked trunks and pale gold-green leaves
-    for (const [dx, z, q] of [[-0.05, -0.33, 1], [0.05, -0.1, 0.84], [-0.04, 0.12, 1.05], [0.04, 0.34, 0.88]]) {
-      const x = X + dx, h = 0.3 * q; bits.cyl(0.013 * q, 0.008 * q, h, x, y, z, { c: '#f4f1e8', rough: 0.7 }, 9);
-      for (let i = 0; i < 8; i++) { const a = wild.r() * 6.283, r = 0.0118 * q; bits.push(x + Math.sin(a) * r, y + 0.02 + i * 0.028 * q, z + Math.cos(a) * r, a); bits.box(0.011, 0.004, 0.002, 0, 0, 0, { c: '#34302c', ao: 1 }); bits.pop(); }
-      for (const [oy, r, n] of [[0.0, 0.062, 170], [0.075, 0.056, 150], [0.14, 0.036, 80]]) wild.blob(x + 0.02 * (wild.r() - 0.5), y + h * 0.72 + oy * q, z + 0.02 * (wild.r() - 0.5), r * q, n, 0.017, ['#a9c257', '#bdd06a', '#94b04b', '#d3cf63'], 1, 1.12);
-    }
-    border((x, z, i) => { fixed.blade(x + 0.02 * fixed.r(), z, 0.045, 0.005, '#6e9440', '#a9c65e', y); if (i % 3 === 0) bits.ball(0.008, x, y + 0.036, z + 0.01, { c: i % 2 ? '#ffffff' : '#fff0a8', rough: 0.6 }, 5); }, 20);
   }
-  return { fixed, wild, bits };
+  return { wild, bits };
 }
 
 /** One lavender plant: grey-green mound, thin stems, a flower spike on each. */
@@ -204,28 +159,43 @@ const flagMats = SIDE_COLOR.map(flagMaterial);
 const sideMats = SIDE_COLOR.map((c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.38 }));
 const poleMat = new THREE.MeshStandardMaterial({ color: '#e6b95c', metalness: 0.9, roughness: 0.35 });
 const kerbGeo = (() => { const k = new Kit(), h = 0.05, w = 0.036, q = TILE / 2 - 0.004; const m: Mat = { c: '#fff', kind: PLAIN }; k.box(q * 2, h, w, 0, 0, q - w / 2, m, 0.006); k.box(q * 2, h, w, 0, 0, -q + w / 2, m, 0.006); k.box(w, h, q * 2 - w * 2, q - w / 2, 0, 0, m, 0.006); k.box(w, h, q * 2 - w * 2, -q + w / 2, 0, 0, m, 0.006); return k.geo(); })();
-/** A second band in the owner's colour around the pad itself, so ownership reads from any angle and under any building. */
-const bandGeo = (() => { const k = new Kit(), w = 0.05, q = PAD_SIZE / 2 + 0.012, h = 0.03; const m: Mat = { c: '#fff', kind: PLAIN }; k.box(q * 2, h, w, 0, 0, q - w / 2, m, 0.006); k.box(q * 2, h, w, 0, 0, -q + w / 2, m, 0.006); k.box(w, h, q * 2 - w * 2, q - w / 2, 0, 0, m, 0.006); k.box(w, h, q * 2 - w * 2, -q + w / 2, 0, 0, m, 0.006); return k.geo(); })();
+/** The pad itself turns the owner's colour, so ownership reads from any angle and under any building. */
+const bandGeo = (() => { const k = new Kit(); k.box(PAD_SIZE + 0.02, 0.022, PAD_SIZE + 0.02, 0, 0, 0, { c: '#fff', kind: SLAB, ao: 1 }, 0.004); return k.geo(); })();
+const padMats = ['#dc6146', '#5a93dc'].map((c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.5 }));
 /** Poles and boards that go up before a building and come down after it. */
 const scaffoldGeo = (() => { const k = new Kit(), w: Mat = { c: '#b98a52', ao: 1 }, X = 0.15, Z = 0.46; for (const x of [-X, X]) for (const z of [-Z, -Z / 3, Z / 3, Z]) k.box(0.014, 1, 0.014, x, 0, z, w); for (const y of [0.3, 0.62, 0.94]) for (const x of [-X, X]) k.box(0.035, 0.012, Z * 2 + 0.05, x, y, 0, { c: '#d3a868', kind: PLANKS, ao: 1 }); for (const y of [0.3, 0.62, 0.94]) for (const z of [-Z, Z]) k.box(X * 2, 0.01, 0.012, 0, y, z, w); return k.geo(); })();
 const poleGeo = new THREE.CylinderGeometry(0.0065, 0.008, 0.42, 7).translate(0, 0.21, 0);
+
+/** The figure painted on a pad: the price while the square is for sale, the rent once it is owned. */
+class Figure {
+  private c = document.createElement('canvas'); private tex: THREE.CanvasTexture; mesh: THREE.Mesh; private said = '';
+  constructor() {
+    this.c.width = this.c.height = 160; this.tex = new THREE.CanvasTexture(this.c); this.tex.colorSpace = THREE.SRGBColorSpace; this.tex.anisotropy = 8;
+    this.mesh = new THREE.Mesh(figureGeo, new THREE.MeshStandardMaterial({ map: this.tex, transparent: true, depthWrite: false, roughness: 0.7 }));
+    this.mesh.position.set(PAD_X, PAD_Y + 0.0062, 0); this.mesh.receiveShadow = true; this.mesh.renderOrder = 4;
+  }
+  write(small: string, big: string, ink = '#fff8e6') {
+    if (this.said === small + big) return; this.said = small + big;
+    const g = this.c.getContext('2d')!; g.clearRect(0, 0, 160, 160); g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.strokeStyle = '#2a1d14'; g.fillStyle = ink;
+    const line = (t: string, px: number, y: number) => { g.font = `800 ${px}px "Figtree Variable", system-ui, sans-serif`; g.lineWidth = px * 0.2; g.strokeText(t, 80, y); g.fillText(t, 80, y); };
+    if (small) line(small, 36, 48); line(big, big.length === 1 ? 128 : 58, small ? 100 : 84); this.tex.needsUpdate = true;
+  }
+}
+const figureGeo = new THREE.PlaneGeometry(PAD_SIZE, PAD_SIZE).rotateX(-Math.PI / 2);
 
 const easeOut = (t: number) => 1 - (1 - t) ** 3;
 const easeBack = (t: number) => { const c = 1.9; return 1 + (c + 1) * (t - 1) ** 3 + c * (t - 1) ** 2; };
 
 export class LotView {
   group = new THREE.Group(); s: number; owner = -1; level = 0;
-  /** Hedges and rails along the lot line. A castle's walls take their place. */
-  private edge = new THREE.Group();
   private wild = new THREE.Group(); private kerb: THREE.Mesh; private band: THREE.Mesh; private scaffold: THREE.Mesh | null = null; private rest: Float32Array | null = null; private pole = new THREE.Group(); private flag: THREE.Mesh;
   private body: THREE.Group | null = null; private old: THREE.Group | null = null;
+  readonly figure = new Figure();
   built: Built | null = null; private rise = 1; private base = TILE_H; private mark = 1; private wildK = 1;
   constructor(s: number) {
     this.s = s; this.group.position.set(worldX(s), 0, worldZ(s));
-    const { fixed, wild, bits } = plants(s);
-    if (!fixed.empty) this.edge.add(leafMesh(fixed));
-    this.group.add(this.edge);
-    // Clutter in the building strip goes when something is built; the borders stay.
+    const { wild, bits } = plants(s);
+    // Clutter in the building strip goes when something is built.
     const strip = new Kit(), rest = new Kit();
     for (let v = 0; v < bits.p.length / 3; v += 3) {
       const cx = (bits.p[v * 3] + bits.p[v * 3 + 3] + bits.p[v * 3 + 6]) / 3, t = cx < -0.14 ? strip : rest;
@@ -235,18 +205,18 @@ export class LotView {
     if (strip.p.length) this.wild.add(kitMesh(strip));
     if (rest.p.length) this.group.add(kitMesh(rest));
     this.kerb = new THREE.Mesh(kerbGeo, sideMats[0]); this.kerb.receiveShadow = true; this.kerb.visible = false;
-    this.band = new THREE.Mesh(bandGeo, sideMats[0]); this.band.receiveShadow = true; this.band.visible = false; this.band.position.set(PAD_X, PAD_Y - 0.021, 0);
+    this.band = new THREE.Mesh(bandGeo, padMats[0]); this.band.receiveShadow = true; this.band.visible = false; this.band.position.set(PAD_X, PAD_Y - 0.0175, 0);
     const p = new THREE.Mesh(poleGeo, poleMat), ball = new THREE.Mesh(new THREE.SphereGeometry(0.014, 10, 8), poleMat); ball.position.y = 0.425; p.castShadow = true;
     this.flag = new THREE.Mesh(FLAG, flagMats[0]); this.flag.position.set(0.006, 0.36, 0); this.flag.rotation.y = 0.35; this.flag.castShadow = true;
     this.pole.add(p, ball, this.flag); this.pole.position.set(0.42, TILE_H, -0.42); this.pole.visible = false;
-    this.group.add(this.wild, this.kerb, this.band, this.pole);
+    this.group.add(this.wild, this.kerb, this.band, this.pole, this.figure.mesh); this.figure.write('', `$${priceOf(s)}`);
   }
   set(owner: number, level: number, animate: boolean) {
     if (owner === this.owner && level === this.level) return;
-    const changedOwner = owner !== this.owner;
+    const changedOwner = owner !== this.owner; this.figure.write(owner < 0 ? '' : 'Rent', `$${owner < 0 ? priceOf(this.s) : baseRent(this.s, level)}`);
     this.owner = owner;
     this.kerb.visible = this.band.visible = this.pole.visible = owner >= 0;
-    if (owner >= 0) { this.kerb.material = this.band.material = sideMats[owner]; this.flag.material = flagMats[owner]; }
+    if (owner >= 0) { this.kerb.material = sideMats[owner]; this.band.material = padMats[owner]; this.flag.material = flagMats[owner]; }
     if (changedOwner) this.mark = animate && owner >= 0 ? 0 : 1;
     if (level !== this.level || changedOwner) {
       this.old?.removeFromParent(); this.old = this.body; this.body = null; this.built = null;
@@ -260,7 +230,7 @@ export class LotView {
       if (animate && level > 0) { const f = kitMesh(scaffoldGeo); f.position.set(STRIP_X, TILE_H, level === 1 ? -0.1 : 0); f.scale.set(1, 0.001, level === 1 ? 0.6 : 1); this.scaffold = f; this.group.add(f); this.raise(0); }
       if (!animate) { this.old?.removeFromParent(); this.old = null; }
     }
-    this.edge.visible = level < 4; this.pole.position.y = this.base = TILE_H + (this.built?.pole ?? 0);
+    this.pole.position.y = this.base = TILE_H + (this.built?.pole ?? 0);
     this.level = level; this.wildK = level > 0 ? 0 : 1;
     if (!animate) { this.wild.scale.setScalar(this.wildK || 0.001); this.wild.visible = this.wildK > 0; if (this.body) this.body.scale.setScalar(1); this.kerb.position.y = 0.006; this.kerb.scale.setScalar(1); this.band.scale.setScalar(1); this.pole.scale.setScalar(1); }
   }

@@ -17,7 +17,7 @@ import type { Sound } from './audio.ts';
 
 const $ = (n: number) => '$' + n.toLocaleString('en-US');
 /** Sets light enough to need dark lettering on their deed. */
-const pale = (id: number) => (id === 9 || id === 11 ? 'pale' : '');
+const pale = (id: number) => (id === 9 || id === 2 || id === 6 ? 'pale' : '');
 const store = { get<T>(k: string, d: T): T { try { return JSON.parse(localStorage.getItem('rr.' + k) ?? 'null') ?? d; } catch { return d; } }, set(k: string, v: unknown) { try { localStorage.setItem('rr.' + k, JSON.stringify(v)); } catch { /* private window */ } } };
 interface Tag { el: HTMLElement; s: number; k: number; float: boolean; w?: number }
 type Look = '3d' | '2d';
@@ -78,7 +78,7 @@ export class Game {
     this.run++; document.querySelector('.moment')?.remove(); this.dropCard(); this.screen = 'title'; this.sheet = null; this.sel = this.focus = this.inspect = -1; this.busy = false; this.clearTags(); this.stage.mark([]);
     // A lived-in town behind the menu, late in the afternoon.
     const s = newGame(), sqr = (n: string) => n.charCodeAt(0) - 97 + (+n[1] - 1) * N;
-    for (const d of SETS) d.lots.forEach((l, i) => { s.owner[l] = [0, 1, 2, 3, 8, 10].includes(d.id) ? 0 : 1; s.level[l] = [[4, 3, 3], [2, 2, 1], [1, 1, 0]][d.id % 3][i]; });
+    for (const d of SETS) d.lots.forEach((l, i) => { s.owner[l] = [0, 2, 3, 6, 8].includes(d.id) ? 0 : 1; s.level[l] = [[4, 3, 3], [2, 2, 1], [1, 1, 0]][d.id % 3][i]; });
     s.board.fill(0); for (const [q, p] of [['b1', ROOK], ['d1', KING], ['a3', KNIGHT], ['d3', PAWN], ['c4', BISHOP], ['f3', QUEEN], ['g2', PAWN], ['g8', -ROOK], ['e8', -KING], ['d5', -KNIGHT], ['f6', -PAWN], ['g5', -QUEEN], ['h6', -BISHOP], ['b7', -PAWN]] as [string, number][]) s.board[sqr(q)] = p;
     this.stage.world.setSoft(true); this.stage.sync(s); this.stage.setTime(0.655, true); this.stage.orbit = !matchMedia('(prefers-reduced-motion: reduce)').matches;
     const tall = innerWidth < 720; Object.assign(this.stage.world.goal, { yaw: 0.62, pitch: tall ? 0.42 : 0.36, dist: tall ? 25 : 17, x: tall ? 0 : -2.7, y: tall ? -4.4 : 0.1, z: 0 }); this.aimTitle(); Object.assign(this.stage.world.view, this.stage.world.goal);
@@ -112,12 +112,12 @@ export class Game {
   }
   /** A save from an older build or a half-written one is dropped, never half-loaded. */
   private readSave(): any {
-    const g = store.get<any>('save5', null); if (!g) return null;
+    const g = store.get<any>('save6', null); if (!g) return null;
     const fits = (j: any) => j && [j.board, j.owner, j.level].every((a) => Array.isArray(a) && a.length === SQUARES && a.every(Number.isInteger)) && Array.isArray(j.cash) && j.cash.length === 2 && j.cash.every(Number.isFinite) && j.round >= 1 && Number.isFinite(j.debt) && Number.isFinite(j.quiet) && (j.turn === 0 || j.turn === 1) && (j.phase === 'move' || j.phase === 'deal' || j.phase === 'card' || (j.phase === 'debt' && j.debt > 0)) && [j.due, j.debtTo, j.dueTo, j.seed, j.drawn].every(Number.isFinite) && Number.isInteger(j.landed) && j.owner.every((o: number, i: number) => o === -1 || isLot(i)) && j.board.includes(KING) && j.board.includes(-KING);
     if ((g.mode === 'duo' || PERSONAS.some((p) => p.id === g.persona)) && fits(g.state) && Array.isArray(g.history) && g.history.every(fits) && Array.isArray(g.log) && g.stats?.rent?.length === 2 && g.stats?.taken?.length === 2) return g;
-    store.set('save5', null); return null;
+    store.set('save6', null); return null;
   }
-  save() { const s = this.state; if (!s || s.result) store.set('save5', null); else store.set('save5', { mode: this.mode, persona: this.persona.id, state: toJSON(s), log: this.log.slice(0, 40), history: this.history.slice(-8), stats: this.stats }); }
+  save() { const s = this.state; if (!s || s.result) store.set('save6', null); else store.set('save6', { mode: this.mode, persona: this.persona.id, state: toJSON(s), log: this.log.slice(0, 40), history: this.history.slice(-8), stats: this.stats }); }
 
   // ------------------------------------------------------------ turns
   private begin() {
@@ -398,7 +398,7 @@ export class Game {
 
   // ------------------------------------------------------------ board markers
   private clearTags() { for (const t of this.tags) if (!t.el.classList.contains('float')) t.el.remove(); this.tags = this.tags.filter((t) => t.el.classList.contains('float')); }
-  private tag(s: number, text: string, cls: string) { const el = document.createElement('div'); el.className = 'tag ' + cls; el.textContent = text; this.tagBox.append(el); this.tags.push({ el, s, k: 0, float: false }); }
+  private tag(s: number, text: string, cls: string) { const el = document.createElement('div'); el.className = `tag ${cls}${this.stage.flat && !this.state!.board[s] ? ' big' : ''}`; el.textContent = text; this.tagBox.append(el); this.tags.push({ el, s, k: 0, float: false }); }
   private float(s: number, text: string, neg = false) { const el = document.createElement('div'); el.className = 'tag float' + (neg ? ' neg' : ''); el.textContent = text; this.tagBox.append(el); const t: Tag = { el, s, k: 0, float: true }; this.tags.push(t); void this.stage.tween(1.5, (k) => { t.k = k; el.style.opacity = String(Math.min(1, (1 - k) * 2.5)); }).then(() => { el.remove(); this.tags = this.tags.filter((q) => q !== t); }); }
   private placeTags() {
     if (this.screen === 'title') this.aimTitle();
@@ -420,7 +420,8 @@ export class Game {
       // Every square the piece may go to looks the same. Judging which is good, or dangerous, is the player's job.
       for (const t of this.targets()) {
         if (this.opts.hints && !t.blocked) m.set(t.to, 'go');
-        if (t.rent && !t.blocked) this.tag(t.to, this.stage.flat ? $(t.rent) : `${$(t.rent)} rent`, 'rent');
+        // The plain board already prints the rent on every empty square.
+        if (t.rent && !t.blocked && !(this.stage.flat && !s.board[t.to])) this.tag(t.to, this.stage.flat ? $(t.rent) : `${$(t.rent)} rent`, 'rent');
       }
     }
     if (!this.busy && s.phase === 'deal') for (const d of this.deals()) { const f = d.at === this.focus; if (f) m.set(d.at, 'deal'); this.tag(d.at, $(d.cost), `${d.kind} deal ${f ? 'focus ' : ''}${canAfford(s, d) ? '' : 'no'}`); }
@@ -449,7 +450,7 @@ export class Game {
     const s = this.state!, dr = (s.round - 1) % DAY, H = 6 + (dr / (DAY - 1)) * 17.99, hh = Math.floor(H), mm = Math.floor(((H - hh) * 60) / 5) * 5, time = `${((hh + 11) % 12) + 1}:${String(mm).padStart(2, '0')} ${hh < 12 ? 'am' : 'pm'}`;
     const player = (i: Side) => { const held = setsHeld(s, i), deeds = s.owner.filter((o) => o === i).length, bump = this.shown[i] !== s.cash[i]; this.shown[i] = s.cash[i]; return `<section class="panel player p${i} ${s.turn === i && !s.result ? 'on' : ''}"><div class="crest">${PIECE_ICON[i ? (this.mode === 'ai' ? [PAWN, ROOK, QUEEN][PERSONAS.indexOf(this.persona)] : KING) : KING]}</div><div><div class="name"><span>${this.name(i)}</span></div><div class="cash num ${bump ? 'bump' : ''}">${$(s.cash[i])}</div><div class="sub"><span>${deeds} ${deeds === 1 ? 'square' : 'squares'}</span><span class="${held ? 'sets' : ''}">${held} ${held === 1 ? 'full set' : 'full sets'}</span></div></div></section>`; };
     const a = Math.PI * (1 - (dr + s.turn * 0.5) / (DAY - 0.5)), sx = 100 + Math.cos(a) * 88, sy = 44 - Math.sin(a) * 38, night = H >= 19.5;
-    const ledger = `<nav class="panel ledger ${this.ledger ? 'open' : ''}" aria-label="Colour sets"><p>Own all 3 to build past a cottage</p>${SETS.map((d) => { const c = setOwner(s, d.id); return `<button data-a="none" data-v="${d.id}" class="${c >= 0 ? 'full f' + c : ''}"><span class="sw" style="background:${d.color}"></span><span>${d.name}</span><span class="pips" aria-label="${this.name(0)} ${lotsHeld(s, d.id, 0)}, ${this.name(1)} ${lotsHeld(s, d.id, 1)}">${d.lots.map((l) => `<i class="${s.owner[l] >= 0 ? 'o' + s.owner[l] : ''}"></i>`).join('')}</span></button>`; }).join('')}</nav>`;
+    const ledger = `<nav class="panel ledger ${this.ledger ? 'open' : ''}" aria-label="Colour sets"><p>Own all 3 to build past a cottage</p>${SETS.map((d) => { const c = setOwner(s, d.id); return `<button data-a="none" data-v="${d.id}" class="${c >= 0 ? 'full f' + c : ''}"><span class="sw" style="background:${d.color}"></span><span>${d.name}</span><span class="pips" aria-label="${this.name(0)} ${lotsHeld(s, d.id, 0)}, ${this.name(1)} ${lotsHeld(s, d.id, 1)}">${d.lots.map((l) => `<i class="${s.owner[l] >= 0 ? 'o' + s.owner[l] : ''}"></i>`).join('')}</span></button>`; }).join('')}${this.stage.flat ? `<div class="key"><span><i></i>For sale</span><span><i class="o0"></i>${this.name(0) === 'You' ? 'Yours' : this.name(0)}</span><span><i class="o1"></i>${this.name(1)}</span></div>` : ''}</nav>`;
     const look = `<button data-a="opt" data-v="view=${this.stage.flat ? '3d' : '2d'}" aria-label="${this.stage.flat ? 'Switch to the 3D town' : 'Switch to the 2D board'}" title="${this.stage.flat ? 'Switch to the 3D town' : 'Switch to the 2D board'}">${this.stage.flat ? ICON.town : ICON.flat}</button>`;
     const tools = `<div class="panel tools"><button class="only-small" data-a="ledger" aria-label="Colour sets" title="Colour sets">${ICON.book}</button><button data-a="undo" aria-label="Take back (U)" title="Take back (U)" ${this.canUndo() ? '' : 'disabled'}>${ICON.undo}</button>${this.stage.flat ? '' : `<button data-a="cam" aria-label="Reset view (C)" title="Reset view (C)">${ICON.cam}</button>`}${look}<button data-a="sheet" data-v="help" aria-label="How to play" title="How to play">${ICON.help}</button><button data-a="sheet" data-v="menu" aria-label="Menu" title="Menu">${ICON.menu}</button></div>`, dock = this.screen === 'play' ? this.dockHTML() : '';
     if (this.stage.flat) { const x = stakes(s.round); return `${player(1)}${player(0)}<div class="side"><div class="panel bar"><span>Round ${s.round}${x > 1 ? `<small>${innerWidth < 560 ? 'Cards' : 'Chance'} ×${x}</small>` : ''}</span>${tools}</div>${dock}${ledger}<aside class="panel feed">${this.log.slice(0, 40).map((l) => `<p>${l}</p>`).join('')}</aside><div id="deed"></div></div>`; }
@@ -509,7 +510,7 @@ export class Game {
       '<svg viewBox="0 0 62 62"><rect width="62" height="62" fill="#14263c"/><path d="M16 48h30l-3-8H19zM20 38h22l4-16-8 6-7-13-7 13-8-6z" fill="#ffcf5c"/></svg>'];
     const rows: [string, string][] = [
       ['Move one piece', 'A full chess army with the usual moves, including the pawn’s double first step. There is no castling or en passant.'],
-      ['Land on a colour to buy it', 'If the square you land on is coloured and nobody owns it, you can buy it. It stays yours even if your piece leaves or is taken. Grey squares are never for sale.'],
+      ['Land on a colour to buy it', 'If the square you land on is coloured and nobody owns it, you can buy it. It stays yours even if your piece leaves or is taken. A red square is yours and a blue one is your rival’s; the figure on it is the rent. The two rows each side starts on are never for sale.'],
       ['Build to raise the rent', 'After moving you can build on your squares: cottage, townhouses, mansion, castle. One cottage is always allowed. To go higher you need all 3 squares of that colour, and you build them up evenly. There is no limit on how many colours you own. A rival who lands on your square pays you rent.'],
       ['Chance', `Landing on a gold question mark draws one of ${DECK.length} cards: windfalls, taxes, repairs for every building you own, or a bill for your rival. Amounts double on day 2, triple on day 3, and so on. A day is ${DAY} rounds.`],
       ['Sell up if you can’t pay', `A bill you can’t cover has to be raised by selling, at half price: buildings and squares first, then your pieces. Taking a rival piece pays its full worth: ${[PAWN, KNIGHT, BISHOP, ROOK, QUEEN].map((p) => `${PIECE_NAME[p].toLowerCase()} ${$(PIECE_WORTH[p])}`).join(', ')}.`],

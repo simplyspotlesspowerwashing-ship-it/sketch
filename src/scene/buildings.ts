@@ -11,11 +11,11 @@ const FLOOR = 0.125;
 const WALLS: string[][] = [
   ['#f3e6c8', '#ead9b5', '#f6ecd6'], ['#e4ddd3', '#d8d1cb', '#ece6df'], ['#f0dcae', '#e6cd98', '#f5e7c6'], ['#f2c9a5', '#bfdad6', '#f4e4b4'],
   ['#e8c48c', '#dfb27a', '#efd3a2'], ['#a9794f', '#94683f', '#b98a5e'], ['#fbeeea', '#f3d6d3', '#fdf6f0'], ['#c9775a', '#b9654a', '#d48b6b'],
-  ['#c08a55', '#ae7a48', '#cd9b68'], ['#dbe7ec', '#c9dbe3', '#e8f0f2'], ['#8a5548', '#7a4a3f', '#99645a'], ['#f3efe4', '#e6e1d3', '#fbf8f0'],
+  ['#c08a55', '#ae7a48', '#cd9b68'], ['#dbe7ec', '#c9dbe3', '#e8f0f2'],
 ];
-const WALL_KIND = [PLASTER, BLOCKS, PLASTER, PLASTER, PLASTER, PLANKS, PLASTER, BLOCKS, PLANKS, PLASTER, BLOCKS, PLANKS];
-const TRIM = ['#7a5636', '#f7f3ea', '#8a6238', '#ffffff', '#f2e7d2', '#f0e2c4', '#ffffff', '#f3e3cb', '#f4e6cc', '#ffffff', '#d9cdbd', '#5b6470'];
-const SHUTTER = ['#5f7f4a', '#7a68a8', '#4f7d8c', '#2f6f8f', '#74503c', '#3f6a4a', '#7fae90', '#3e6b66', '#4d6b52', '#4a86a8', '#3a4048', '#6b7f5a'];
+const WALL_KIND = [PLASTER, BLOCKS, PLASTER, PLASTER, PLASTER, PLANKS, PLASTER, BLOCKS, PLANKS, PLASTER];
+const TRIM = ['#7a5636', '#f7f3ea', '#8a6238', '#ffffff', '#f2e7d2', '#f0e2c4', '#ffffff', '#f3e3cb', '#f4e6cc', '#ffffff'];
+const SHUTTER = ['#5f7f4a', '#7a68a8', '#4f7d8c', '#2f6f8f', '#74503c', '#3f6a4a', '#7fae90', '#3e6b66', '#4d6b52', '#4a86a8'];
 
 interface House { x: number; z: number; w: number; d: number; floors: number; dist: number; side: number; seed: number; hip?: boolean }
 

@@ -5,14 +5,14 @@ import { shared } from './kit.ts';
 interface Key { t: number; top: string; mid: string; low: string; sun: string; sunI: number; amb: string; ground: string; ambI: number; exp: number; night: number; water: string; shallow: string }
 /** One day, dawn to midnight. t is the fraction of the game elapsed. */
 const KEYS: Key[] = [
-  { t: 0.00, top: '#5a8ccc', mid: '#efc9b4', low: '#ffdcae', sun: '#ffc48e', sunI: 3.7, amb: '#d3daf4', ground: '#a89680', ambI: 1.25, exp: 1.1, night: 0.12, water: '#1c5a78', shallow: '#58b0ae' },
+  { t: 0.00, top: '#5a8ccc', mid: '#efc9b4', low: '#ffdcae', sun: '#ffc48e', sunI: 3.6, amb: '#d3daf4', ground: '#a89680', ambI: 1.0, exp: 1.02, night: 0.12, water: '#1c5a78', shallow: '#58b0ae' },
   { t: 0.14, top: '#3f82cc', mid: '#a9d0e8', low: '#fbe6c6', sun: '#ffe0b0', sunI: 3.5, amb: '#c4dcf6', ground: '#a09070', ambI: 0.8, exp: 1.0, night: 0, water: '#12608a', shallow: '#4fc0bd' },
-  { t: 0.38, top: '#2f7fd4', mid: '#8cc6ee', low: '#dff0f4', sun: '#fff1d6', sunI: 3.9, amb: '#c8e2fa', ground: '#a89a78', ambI: 0.85, exp: 0.98, night: 0, water: '#0f6796', shallow: '#4ccac4' },
+  { t: 0.38, top: '#2f7fd4', mid: '#8cc6ee', low: '#dff0f4', sun: '#fff1d6', sunI: 3.6, amb: '#c8e2fa', ground: '#a89a78', ambI: 0.75, exp: 0.92, night: 0, water: '#0f6796', shallow: '#4ccac4' },
   { t: 0.58, top: '#3a7cc4', mid: '#b6cfe0', low: '#ffe2b0', sun: '#ffd592', sunI: 3.7, amb: '#c6d6ee', ground: '#a88a66', ambI: 0.78, exp: 1.0, night: 0, water: '#14608a', shallow: '#50bdb6' },
-  { t: 0.70, top: '#46609e', mid: '#e59a80', low: '#ffb35e', sun: '#ff9348', sunI: 3.2, amb: '#b4b6dc', ground: '#8c6654', ambI: 0.7, exp: 1.05, night: 0.32, water: '#23507a', shallow: '#5e9fa6' },
-  { t: 0.78, top: '#2f3f7c', mid: '#8a5f92', low: '#e8806a', sun: '#ff7a4e', sunI: 0.9, amb: '#94a0dc', ground: '#5c4a5a', ambI: 0.8, exp: 1.15, night: 0.75, water: '#1c3a66', shallow: '#3f7890' },
-  { t: 0.86, top: '#131f4c', mid: '#33427e', low: '#5c5a90', sun: '#9fb8ff', sunI: 1.5, amb: '#8c9fe6', ground: '#444a70', ambI: 1.15, exp: 1.25, night: 1, water: '#10264c', shallow: '#2a5674' },
-  { t: 1.00, top: '#0b1434', mid: '#1f2f62', low: '#3a4a80', sun: '#a9c2ff', sunI: 1.95, amb: '#8298e8', ground: '#40486c', ambI: 1.15, exp: 1.3, night: 1, water: '#0b1f42', shallow: '#234c6c' },
+  { t: 0.70, top: '#46609e', mid: '#e59a80', low: '#ffb35e', sun: '#ffab6a', sunI: 3.3, amb: '#c4c4e0', ground: '#8c6654', ambI: 1.0, exp: 1.05, night: 0.32, water: '#23507a', shallow: '#5e9fa6' },
+  { t: 0.78, top: '#2f3f7c', mid: '#8a5f92', low: '#e8806a', sun: '#ffa27c', sunI: 2.1, amb: '#bcbfe6', ground: '#6c5a66', ambI: 1.6, exp: 1.25, night: 0.7, water: '#1c3a66', shallow: '#3f7890' },
+  { t: 0.86, top: '#131f4c', mid: '#33427e', low: '#5c5a90', sun: '#c3d2ff', sunI: 2.2, amb: '#a9b6ea', ground: '#525878', ambI: 1.7, exp: 1.35, night: 1, water: '#10264c', shallow: '#2a5674' },
+  { t: 1.00, top: '#0b1434', mid: '#1f2f62', low: '#3a4a80', sun: '#c9d7ff', sunI: 2.6, amb: '#a4b3ec', ground: '#4e5676', ambI: 1.7, exp: 1.4, night: 1, water: '#0b1f42', shallow: '#234c6c' },
 ];
 const C = (s: string) => new THREE.Color(s);
 

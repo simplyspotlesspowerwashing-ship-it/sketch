@@ -19,14 +19,14 @@ const SETUPS = {
         const s = R.newGame(o.card ?? 5); let at;
         if (n !== 'start') {
           at = (n) => n.charCodeAt(0) - 97 + (+n[1] - 1) * 8; const lots = (list, side) => { for (const x of list.split(' ')) { s.owner[at(x)] = side; s.level[at(x)] = +(x[2] ?? 0); } };
-          lots('b24 b34 c34 a42 a51 a62 e31 f3 g31 d41 c31 f41', 0); lots('g73 g63 h63 c61 b71 c7 d51 d6 h51 h4 e62 f61', 1); if (o.broke) s.owner.forEach((q, i) => { if (q === 0) { s.owner[i] = -1; s.level[i] = 0; } });
+          lots('b34 c33 d33 a42 a31 b4 e31 e4 f41 g41 a51 h3', 0); lots('e63 f62 g62 c61 b5 d51 d6 e51 h54 h64 g54 h4', 1); if (o.broke) s.owner.forEach((q, i) => { if (q === 0) { s.owner[i] = -1; s.level[i] = 0; } });
           s.board.fill(0); const P = { a1: 4, c1: 3, d1: 5, e1: 6, f1: 3, h1: 4, c4: 2, f3: 2, a2: 1, b3: 1, d3: 1, e4: 1, g2: 1, h2: 1, a8: -4, c8: -3, d8: -5, e8: -6, g4: -3, h8: -4, f6: -2, b6: -2, a7: -1, b7: -1, c5: -1, e6: -1, f7: -1, h7: -1 };
           if (o.check) { delete P.e4; delete P.e6; P.e3 = -4; } for (const k in P) s.board[at(k)] = P[k];
           s.cash = [465, 380]; s.round = o.round; if (o.card) { s.phase = 'card'; s.landed = at('c4'); } if (o.debt) { s.debtTo = 1; s.phase = 'debt'; s.debt = o.debt; s.cash[0] = 0; s.landed = at('g3'); }
           if (o.deal) { s.phase = 'deal'; s.landed = at(o.deal); s.board[at(o.deal)] = 2; s.board[at('f3')] = 0; }
           if (o.end) { s.phase = 'over'; s.result = o.mate ? { winner: 0, by: 'checkmate' } : { winner: 0, by: 'bankrupt' }; }
         }
-        game.start('ai', game.persona, { state: R.toJSON(s), log: ['<b>Penny Farthing</b> built a mansion on g7', '<b>Penny Farthing</b> knight to f5', '<b>You</b> bought c4, The Old Quay'], history: [], stats: { rent: [640, 410], taken: [3, 2] } });
+        game.start('ai', game.persona, { state: R.toJSON(s), log: ['<b>Penny Farthing</b> built townhouses on g6', '<b>Penny Farthing</b> knight to f5', '<b>You</b> bought e4, The Old Quay'], history: [], stats: { rent: [640, 410], taken: [3, 2] } });
         if (n === 'saves') game.choose(at('c4')); if (n === 'mid') game.choose(at('c4'));
       }
       if (o.cam) { document.querySelector('#ui').style.display = 'none'; document.querySelector('#tags').style.display = 'none'; Object.assign(game.stage.world.goal, o.cam); } else { document.querySelector('#ui').style.display = ''; document.querySelector('#tags').style.display = ''; }

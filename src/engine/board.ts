@@ -27,32 +27,31 @@ export interface District {
   lots: number[];
 }
 
-// Rank 8 is at the top, rank 1 at the bottom. Dots are plain squares, question marks are Chance: nobody can own either.
-// Each other character is a colour set. Two Chance squares mirror each other; the third is on the side that moves second.
+// Rank 8 is at the top, rank 1 at the bottom. Dots are plain squares: the two ranks each army starts on. Question marks
+// are Chance. Nobody can own either. Each digit is a colour set of three touching squares; turning the board round swaps
+// each set for one at the same price.
 const MAP = [
   '........',
-  '.55..94.',
-  '2?579944',
-  '2aa73?b6',
-  '2a?73bb6',
-  '00883116',
-  '.08..1..',
+  '........',
+  '11479995',
+  '14477?55',
+  '00?33226',
+  '08883266',
+  '........',
   '........',
 ];
 
 const INFO: [string, string, number][] = [
-  ['Orchard Row', '#8fb32c', 60],
-  ['Lavender Hill', '#8f6bd1', 60],
-  ['Mill Lane', '#e8b92f', 80],
-  ['The Old Quay', '#17a596', 120],
-  ['Vineyard Steps', '#a3245f', 60],
-  ['Pinewood', '#2f7a48', 60],
-  ['Rose Gardens', '#f190b0', 80],
-  ['Lantern Market', '#f07a2c', 120],
-  ['Timber Yard', '#7b4a28', 80],
-  ['Fountain Court', '#8fd6f2', 80],
-  ['Foundry Lane', '#26262a', 100],
-  ['Birch Walk', '#f7f4ea', 100],
+  ['Orchard Row', '#93c01f', 60],
+  ['Lavender Hill', '#9a62e0', 80],
+  ['Mill Lane', '#f5c518', 100],
+  ['The Old Quay', '#0fa893', 120],
+  ['Vineyard Steps', '#b01e68', 100],
+  ['Pinewood', '#1f7a3d', 60],
+  ['Rose Gardens', '#f58ab4', 80],
+  ['Lantern Market', '#f47b20', 120],
+  ['Timber Yard', '#82481f', 80],
+  ['Fountain Court', '#7fd4f5', 80],
 ];
 
 export const districtOf: number[] = [];

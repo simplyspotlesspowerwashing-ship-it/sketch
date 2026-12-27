@@ -1,17 +1,17 @@
 import * as THREE from 'three';
-import { SQUARES, N, KNIGHT, ROOK, QUEEN, KING, sq, inside } from '../engine/board.ts';
+import { SQUARES, N, CHANCE, KNIGHT, ROOK, QUEEN, KING, sq, inside } from '../engine/board.ts';
 import type { State } from '../engine/rules.ts';
 import { World } from './world.ts';
 import type { Quality } from './world.ts';
 import { makeGround, makeLots, ChanceMarks, worldX, worldZ, offset, PAD_Y, PAD_SIZE, BOARD_SCALE } from './lots.ts';
-import { makePiece, SIDE_COLOR } from './pieces.ts';
+import { makePiece, SIDE_COLOR, GROW } from './pieces.ts';
 import { makeWilds } from './nature.ts';
 import { Life } from './life.ts';
 import { shared } from './kit.ts';
 
 import type { Mark, View } from '../view.ts';
 const MARK_COLOR: Record<Mark, string> = { go: '#12b866', pick: '#ffffff', deal: '#ffd45e', last: '#9fc4ff', check: '#ff2f2f', set: '#ffffff' };
-const HEIGHT = [0, 0.62, 0.8, 0.86, 0.68, 0.93, 1.12];
+const HEIGHT = [0, 0.62, 0.8, 0.86, 0.68, 0.93, 1.12].map((h) => h * GROW);
 const rippleGeo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
 const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
 
@@ -44,7 +44,7 @@ export class Stage implements View {
           float glow=exp(-max(d,0.)*16.)*.30*step(0.,d); float p=.88+.12*sin(uTime*3.2);
           gl_FragColor=vec4(uC*mix(1.15,.62,uNight), max(max(edge*.95,fill),glow)*uA*p); }`,
       });
-      const q = new THREE.Mesh(g, m), home = !offset(i); q.position.set(padX(i), home ? 0.056 : PAD_Y + 0.006, worldZ(i)); q.scale.setScalar(home ? 0.86 : PAD_SIZE + 0.03); q.visible = false; q.renderOrder = 5;
+      const q = new THREE.Mesh(g, m), home = !offset(i); q.position.set(padX(i), home ? 0.056 : PAD_Y + 0.0095, worldZ(i)); q.scale.setScalar(home ? 0.86 : PAD_SIZE + 0.03); q.visible = false; q.renderOrder = 5;
       this.marks.push(q); this.board.add(q);
     }
     this.coinGeo = new THREE.CylinderGeometry(0.052, 0.052, 0.014, 20).rotateX(Math.PI / 2); this.coinMat = new THREE.MeshStandardMaterial({ color: '#ffc84a', metalness: 1, roughness: 0.25, emissive: '#7a4a00', emissiveIntensity: 0.5 });
@@ -78,7 +78,7 @@ export class Stage implements View {
       const goal = s === this.lifted ? 0.17 + 0.022 * Math.sin(shared.uTime.value * 3.4) : s === this.hover ? 0.045 : 0, y = this.lift.get(m) ?? 0, n = y + (goal - y) * (1 - Math.exp(-dt * 13));
       this.lift.set(m, n); if (!m.userData.busy) m.position.y = PAD_Y + n;
     }
-    for (const l of this.lots) l?.update(dt);
+    this.lots.forEach((l, i) => { if (l) { l.update(dt); l.figure.mesh.visible = !this.pieces.has(i); } }); CHANCE.forEach((s, i) => { this.chance.figures[i].mesh.visible = !this.pieces.has(s); });
     this.chance.update(dt);
     this.life.update(dt, this.lots, w.canvas.height, w.camera.fov);
     w.update(dt); this.onFrame(dt); w.render(dt);
@@ -191,7 +191,7 @@ export class Stage implements View {
     const { origin: o, direction: d } = r.ray; o.divideScalar(BOARD_SCALE);
     let hit = -1, best = 1e9;
     for (const [s, m] of this.pieces) {
-      const h = HEIGHT[Math.abs(m.userData.p)], x = m.position.x, z = m.position.z, rad = 0.2, ox = o.x - x, oz = o.z - z, a = d.x * d.x + d.z * d.z, b = ox * d.x + oz * d.z, c = ox * ox + oz * oz - rad * rad, q = b * b - a * c;
+      const h = HEIGHT[Math.abs(m.userData.p)], x = m.position.x, z = m.position.z, rad = 0.22, ox = o.x - x, oz = o.z - z, a = d.x * d.x + d.z * d.z, b = ox * d.x + oz * d.z, c = ox * ox + oz * oz - rad * rad, q = b * b - a * c;
       if (q < 0) continue; const t = (-b - Math.sqrt(q)) / a, y = o.y + d.y * t, t2 = (h - o.y) / d.y, tx = o.x + d.x * t2 - x, tz = o.z + d.z * t2 - z, T = y >= 0 && y <= h ? t : tx * tx + tz * tz < rad * rad ? t2 : -1;
       if (T > 0 && T < best) { best = T; hit = s; }
     }

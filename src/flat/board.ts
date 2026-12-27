@@ -1,5 +1,6 @@
 /** The plain board: seen from straight above, two-tone squares, flat pieces. Ordinary page elements, no WebGL. */
-import { N, SQUARES, TOP, DISTRICTS, PIECE_NAME, districtOf, isChance, col, row, sq } from '../engine/board.ts';
+import { N, SQUARES, TOP, DISTRICTS, PIECE_NAME, districtOf, isLot, isChance, priceOf, baseRent, col, row, sq } from '../engine/board.ts';
+import { setOwner } from '../engine/rules.ts';
 import type { State } from '../engine/rules.ts';
 import { PIECE_ICON } from '../ui/icons.ts';
 import type { Mark, View } from '../view.ts';
@@ -66,16 +67,24 @@ export class Flat implements View {
   private dress(el: HTMLElement, p: number) { el.className = `man ${p > 0 ? 'w' : 'b'}`; el.innerHTML = PIECE_ICON[Math.abs(p)]; el.dataset.name = PIECE_NAME[Math.abs(p)]; }
 
   sync(s: State) { for (const m of this.pieces.values()) m.el.remove(); this.pieces.clear(); this.lifted = -1; s.board.forEach((p, i) => { if (p) this.add(p, i); }); this.syncLots(s); }
-  syncLots(s: State) { this.lots.forEach((l, i) => { if (!l) return; const cls = `lot ${s.owner[i] < 0 ? '' : `own o${s.owner[i]}`}`, k = `${cls}${s.level[i]}`; if (l.dataset.k === k) return; l.dataset.k = k; l.className = cls; l.innerHTML = levelIcon(s.level[i]); }); }
+  /** Every lot says what it is: price while it is for sale, then rent on its owner's colour, houses in the strip, a star for a full set. */
+  syncLots(s: State) {
+    this.lots.forEach((l, i) => {
+      if (!l) return; const o = s.owner[i], lv = s.level[i], full = o >= 0 && setOwner(s, districtOf[i]) === o, k = `${o}/${lv}/${full}`; if (l.dataset.k === k) return;
+      l.dataset.k = k; l.className = `lot ${o < 0 ? '' : `own o${o}`}`; l.innerHTML = `${levelIcon(lv)}${full ? '<u>★</u>' : ''}<em>${o < 0 ? '' : '<small>Rent</small>'}$${o < 0 ? priceOf(i) : baseRent(i, lv)}</em>`;
+    }); this.stand();
+  }
+  /** A piece covers the figure on its square and stands clear of the strip. */
+  private stand() { this.cells.forEach((c, i) => c.classList.toggle('occ', this.pieces.has(i))); for (const [i, m] of this.pieces) m.el.classList.toggle('on-lot', isLot(i)); }
   setTime() {}
   async move(from: number, to: number, promotedTo: number, onHit: () => void) {
     const m = this.pieces.get(from)!, victim = this.pieces.get(to), x0 = m.x, y0 = m.y, x1 = col(to), y1 = N - 1 - row(to), far = Math.hypot(x1 - x0, y1 - y0);
     this.lifted = -1; this.pieces.delete(from); this.pieces.set(to, m); m.el.classList.remove('up'); m.el.classList.add('go');
     await this.tween(far < 0.8 ? 0.06 : 0.2, (t) => { const k = 1 - (1 - t) ** 3; this.place(m, x0 + (x1 - x0) * k, y0 + (y1 - y0) * k); });
-    victim?.el.remove(); m.el.classList.remove('go'); onHit();
-    if (promotedTo && promotedTo !== m.p && this.pieces.get(to) === m) { m.p = promotedTo; this.dress(m.el, promotedTo); }
+    victim?.el.remove(); m.el.classList.remove('go'); this.stand(); onHit();
+    if (promotedTo && promotedTo !== m.p && this.pieces.get(to) === m) { m.p = promotedTo; this.dress(m.el, promotedTo); this.stand(); }
   }
-  async leave(at: number) { const m = this.pieces.get(at); if (!m) return; this.pieces.delete(at); await this.tween(0.25, (t) => { m.el.style.opacity = String(1 - t); }); m.el.remove(); }
+  async leave(at: number) { const m = this.pieces.get(at); if (!m) return; this.pieces.delete(at); await this.tween(0.25, (t) => { m.el.style.opacity = String(1 - t); }); m.el.remove(); this.stand(); }
   private flash(at: number) { const c = this.cells[at]; if (!c) return; c.classList.remove('flash'); void c.offsetWidth; c.classList.add('flash'); }
   async claimed(at: number) { this.flash(at); }
   chanceAt(at: number) { this.flash(at); }
@@ -91,6 +100,7 @@ export class Flat implements View {
   pick(px: number, py: number) { const c = Math.floor((px - this.box.x) / this.box.s), r = N - 1 - Math.floor((py - this.box.y) / this.box.s); return c >= 0 && c < N && r >= 0 && r < N ? sq(c, r) : -1; }
   private at(s: number, dx: number, dy: number): [number, number] { return [this.box.x + (col(s) + dx) * this.box.s, this.box.y + (N - 1 - row(s) + dy) * this.box.s]; }
   screenOf(s: number) { return this.at(s, 0.5, 0.5); }
-  labelAt(s: number) { return this.at(s, 0.5, 0.86); }
+  /** Over the printed figure on an empty square, at the foot of a piece otherwise. */
+  labelAt(s: number) { return this.at(s, 0.5, this.pieces.has(s) ? 0.87 : 0.64); }
   floatAt(s: number, k: number) { return this.at(s, 0.5, 0.35 - k * 0.6); }
 }

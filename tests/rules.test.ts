@@ -17,18 +17,16 @@ const empty = (): State => {
 const own = (s: State, d: number, side: 0 | 1) => SETS[d].lots.forEach((l) => (s.owner[l] = side));
 
 describe('board', () => {
-  it('has 12 colour sets of 3 touching squares, never on a back row, symmetric under rotation except for the third Chance square', () => {
-    expect(SETS).toHaveLength(12);
+  it('has 10 colour sets of 3 touching squares, never where a piece starts, and fair to both sides', () => {
+    expect(SETS).toHaveLength(10);
     for (const d of SETS) {
       expect(d.lots).toHaveLength(3);
       const near = (a: number, b: number) => Math.abs((a % N) - (b % N)) + Math.abs(row(a) - row(b)) === 1;
       expect(d.lots.filter((a) => d.lots.some((b) => near(a, b)))).toHaveLength(3);
-      for (const l of d.lots) { expect(row(l)).toBeGreaterThan(0); expect(row(l)).toBeLessThan(7); }
     }
-    expect(CHANCE.map((s) => 'abcdefgh'[s % N] + (row(s) + 1)).sort()).toEqual(['b6', 'c4', 'f5']); for (const s of CHANCE) { expect(isLot(s)).toBe(false); expect(priceOf(s)).toBe(0); }
-    const odd = [sq(1, 5), sq(1, 6), sq(6, 1), sq(6, 2)];
+    newGame().board.forEach((p, s) => { if (p) { expect(isLot(s)).toBe(false); expect(isChance(s)).toBe(false); } else expect(isLot(s) || isChance(s)).toBe(true); });
+    expect(CHANCE.map((s) => 'abcdefgh'[s % N] + (row(s) + 1)).sort()).toEqual(['c4', 'f5']); for (const s of CHANCE) expect(priceOf(s)).toBe(0);
     for (let s = 0; s < SQUARES; s++) {
-      if (odd.includes(s)) continue;
       const a = districtOf[s], b = districtOf[SQUARES - 1 - s];
       expect(a < 0).toBe(b < 0);
       if (a >= 0) { expect(a).not.toBe(b); expect(DISTRICTS[a].price).toBe(DISTRICTS[b].price); }

@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { NOISE_GLSL } from './noise.ts';
 
 /** Surface patterns drawn in the shader, so walls and roofs hold up when you zoom in. */
-export const PLAIN = 0, TILES = 1, BLOCKS = 2, PLASTER = 3, PLANKS = 4, COBBLE = 5, GRASS = 6, SLAB = 7;
+export const PLAIN = 0, TILES = 1, BLOCKS = 2, PLASTER = 3, PLANKS = 4, COBBLE = 5, GRASS = 6, SLAB = 7, WOOD = 8;
 export interface Mat { c: THREE.ColorRepresentation; rough?: number; metal?: number; glow?: number; kind?: number; ao?: number }
 
 type V = [number, number, number];
@@ -184,6 +184,9 @@ export function kitMaterial(): THREE.MeshStandardMaterial {
         else if (k > 2.5 && k < 3.5) s = vec2(.94+.12*fbm2(vU*9.), 0.);
         else if (k > 3.5 && k < 4.5) s = bricks(vU, vec2(.4,.028), .004, .37);
         else if (k > 4.5 && k < 5.5) s = bricks(vU + .006*vnoise(vU*30.), vec2(.075,.062), .010, .5);
+        else if (k > 7.5) { // planed timber: long grain, a few darker rings
+          float a = fbm2(vW.xz*vec2(1.6,9.)+7.), g = vnoise(vW.xz*vec2(5.,120.)), r = pow(.5+.5*sin((vW.z+.22*a)*46.), 6.); float vis = 1.-smoothstep(.003,.012,fwidth(vW.z));
+          s = vec2(.84+.26*a+(g-.5)*.16*vis-.12*r*vis, 0.); }
         else if (k > 6.5) { // cut stone: speckle, faint veins, a honed slab joint
           float a = fbm2(vW.xz*4.3+2.), sp = h21(floor(vW.xz*230.)), v = pow(1.-abs(2.*fbm2(vW.xz*2.1+a)-1.), 12.); float vis = 1.-smoothstep(.002,.008,fwidth(vW.x));
           s = vec2(.90 + .17*a - .13*v + (sp-.5)*.13*vis, 0.); }

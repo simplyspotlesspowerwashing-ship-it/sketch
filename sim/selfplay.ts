@@ -30,6 +30,6 @@ console.log('deals', deals);
 const f = (n: number) => (n / games).toFixed(1);
 console.log(`rounds ${f(rounds)}  captures ${f(captures)}  rent ${f(rentPaid)}  landmarks ${f(landmarks)}  pieces left ${f(pieces)}  turns ${turns}`);
 console.log('avg cash by round', curve.map((c, i) => c && i % 4 === 0 ? `${i}:${Math.round(c.reduce((a, b) => a + b, 0) / c.length)}` : '').filter(Boolean).join(' '));
-console.log(`sold ${f(sold)} of 36  full sets ${f(sets)}  levels ${level.map(f).join(' / ')}  rent payments ${f(rents)}`);
+console.log(`sold ${f(sold)} of 30  full sets ${f(sets)}  levels ${level.map(f).join(' / ')}  rent payments ${f(rents)}`);
 console.log(`unfinished at ${CAP}: ${unfinished}  things sold ${f(sales)}  lengths ${ends.sort((a, b) => a - b).join(' ')}`);
 console.log(`cards ${f(cards)}  average card to the drawer ${(net / cards).toFixed(0)}`);

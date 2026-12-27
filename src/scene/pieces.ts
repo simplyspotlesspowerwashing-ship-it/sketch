@@ -5,7 +5,9 @@ import { NOISE_GLSL, smooth, detail } from './noise.ts';
 import { PAWN, KNIGHT, BISHOP, ROOK, QUEEN, KING } from '../engine/board.ts';
 
 export const SIDE_COLOR = ['#d9553b', '#3a70b8'];
-const BODY = ['#e2cfa9', '#363c4b'];
+const BODY = ['#f3e4c4', '#23262f'];
+/** Pieces are turned a little larger than the square strictly needs: they are the thing to look at. */
+export const GROW = 1.14;
 
 // ---------------------------------------------------------------- knight, carved in relief
 
@@ -202,7 +204,7 @@ function build(type: number, side: number): THREE.BufferGeometry {
     for (let i = 0; i < q.count; i++) for (let j = 0; j < 3; j++) k.col[at + i * 3 + j] *= 1 - q.getX(i) * stain * (j === 2 && !side ? 1.12 : 1);
     k.pop();
   }
-  return k.geo();
+  return k.geo().scale(GROW, GROW, GROW);
 }
 let headGeo: THREE.BufferGeometry | null = null;
 const knightHead = () => (headGeo ??= meshField(knightField, [-0.34, -0.03, -0.25], [0.52, 1.09, 0.25], detail.k < 0.5 ? 0.018 : detail.k < 1 ? 0.0145 : 0.0104).toNonIndexed());
@@ -210,7 +212,7 @@ const knightHead = () => (headGeo ??= meshField(knightField, [-0.34, -0.03, -0.2
 const materials: THREE.MeshPhysicalMaterial[] = [];
 function material(side: number): THREE.MeshPhysicalMaterial {
   if (materials[side]) return materials[side];
-  const m = new THREE.MeshPhysicalMaterial({ vertexColors: true, clearcoat: 0.55, clearcoatRoughness: 0.22, envMapIntensity: side ? 1.9 : 0.9 });
+  const m = new THREE.MeshPhysicalMaterial({ vertexColors: true, clearcoat: 0.55, clearcoatRoughness: 0.22, envMapIntensity: side ? 1.5 : 0.6 });
   m.onBeforeCompile = (sh) => {
     sh.uniforms.uNight = shared.uNight;
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aMat; varying vec4 vMat; varying vec3 vO;').replace('#include <fog_vertex>', '#include <fog_vertex>\nvMat = aMat; vO = position;');
@@ -220,6 +222,9 @@ function material(side: number): THREE.MeshPhysicalMaterial {
         vec2 q = vO.xy*5. + vO.zx*3.7; float w = fbm2(q*1.3); float v = pow(1.-abs(2.*fbm2(q+2.4*w)-1.), 9.);
         ${side ? 'diffuseColor.rgb += v*vec3(.10,.115,.15) + .012*w;' : 'diffuseColor.rgb *= 1.02 - v*vec3(.22,.29,.38) - .10*w;'}
       }`)
+      .replace('#include <opaque_fragment>', `// Ivory darkens at its outline and ebony lightens, so either stands clear of any square.
+      { float e = 1.-abs(dot(normalize(vNormal), normalize(vViewPosition))); ${side ? 'outgoingLight += vec3(.34,.42,.58)*pow(e, 3.)*.55;' : 'outgoingLight *= mix(vec3(1.), vec3(.30,.20,.12), smoothstep(.45, .95, e));'} }
+      #include <opaque_fragment>`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
       { float rim = pow(1.-abs(dot(normalize(vNormal), normalize(vViewPosition))), 3.); totalEmissiveRadiance += rim*uNight*${side ? 'vec3(.30,.40,.72)' : 'vec3(.05,.07,.14)'}; }`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vMat.y;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vMat.z;');
