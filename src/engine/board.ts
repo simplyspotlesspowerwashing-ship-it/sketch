@@ -2,8 +2,8 @@
 
 export const N = 8;
 export const SQUARES = N * N;
-/** Rounds from one dawn to the next. Only the light changes: the game itself has no time limit. */
-export const DAY = 24;
+/** Chance amounts go up a notch every this many rounds. The game itself has no time limit. */
+export const STEP = 24;
 
 export type Side = 0 | 1;
 export const PAWN = 1, KNIGHT = 2, BISHOP = 3, ROOK = 4, QUEEN = 5, KING = 6;

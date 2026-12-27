@@ -36,7 +36,7 @@ export class Flat implements View {
   }
   private loop = (now: number) => {
     if (!this.on) return; requestAnimationFrame(this.loop);
-    const dt = Math.min(0.05, (now - this.last) / 1000), run = this.tweens; this.last = now; this.tweens = [];
+    const dt = Math.min(0.3, (now - this.last) / 1000), run = this.tweens; this.last = now; this.tweens = [];
     const left = run.filter((t) => { t.t += (dt * this.speed) / t.d; const k = Math.min(1, t.t); t.fn(k); if (k >= 1) t.done(); return k < 1; });
     this.tweens = left.concat(this.tweens); this.onFrame(dt);
   };
@@ -76,7 +76,6 @@ export class Flat implements View {
   }
   /** A piece covers the figure on its square and stands clear of the strip. */
   private stand() { this.cells.forEach((c, i) => c.classList.toggle('occ', this.pieces.has(i))); for (const [i, m] of this.pieces) m.el.classList.toggle('on-lot', isLot(i)); }
-  setTime() {}
   async move(from: number, to: number, promotedTo: number, onHit: () => void) {
     const m = this.pieces.get(from)!, victim = this.pieces.get(to), x0 = m.x, y0 = m.y, x1 = col(to), y1 = N - 1 - row(to), far = Math.hypot(x1 - x0, y1 - y0);
     this.lifted = -1; this.pieces.delete(from); this.pieces.set(to, m); m.el.classList.remove('up'); m.el.classList.add('go');

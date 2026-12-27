@@ -13,10 +13,10 @@ export const worldZ = (s: number) => (N - 1) / 2 - row(s);
 /** The 8x8 board is modelled at one unit a square, then shrunk to sit on the island. */
 export const BOARD_SCALE = 7 / N;
 const EDGE = N / 2 + 0.13;
-/** The paved square a piece stands on: offset east of the building strip. */
-export const PAD_X = 0.15, PAD_SIZE = 0.66, PAD_Y = 0.052;
-/** Every square between the two armies has its pad off centre, Chance or lot, so pieces line up down a file. */
-export const offset = (s: number) => (row(s) > 1 && row(s) < N - 2 ? PAD_X : 0);
+/** The paved square a piece stands on, in the middle of its square like any chess board. */
+export const PAD_SIZE = 0.56, PAD_Y = 0.052;
+/** Buildings and trees are modelled full size round STRIP_X, then shrunk to stand along the west edge, clear of the piece. */
+const YARD = 0.68; export const YARD_X = -0.385; const YARD_SHIFT = YARD_X - STRIP_X * YARD;
 const TILE = 0.955, TILE_H = 0.035;
 
 const GILT: Mat = { c: '#f0bf55', metal: 0.85, rough: 0.3, ao: 1 };
@@ -28,10 +28,10 @@ function question(k: Kit, m: Mat) {
 /** The gold question mark that turns above each Chance square. */
 export class ChanceMarks {
   group = new THREE.Group(); private m: THREE.Mesh[]; private t = 0; private kick = CHANCE.map(() => 0); figures = CHANCE.map((s) => { const f = new Figure(); f.write('', '?', '#ffc93c'); f.mesh.position.x += worldX(s); f.mesh.position.z = worldZ(s); this.group.add(f.mesh); return f; });
-  constructor() { const k = new Kit(); question(k, { ...GILT, glow: 0.045 }); const g = k.geo(); this.m = CHANCE.map((s) => { const m = kitMesh(g); m.position.set(worldX(s) + STRIP_X, 0, worldZ(s)); this.group.add(m); return m; }); }
+  constructor() { const k = new Kit(); question(k, { ...GILT, glow: 0.045 }); const g = k.geo(); this.m = CHANCE.map((s) => { const m = kitMesh(g); m.scale.setScalar(YARD); m.position.set(worldX(s) + YARD_X, 0, worldZ(s)); this.group.add(m); return m; }); }
   /** A card is being drawn here: spin up. */
   draw(s: number) { this.kick[CHANCE.indexOf(s)] = 1; }
-  update(dt: number) { this.t += dt; this.m.forEach((m, i) => { this.kick[i] = Math.max(0, this.kick[i] - dt * 0.7); const k = this.kick[i]; m.rotation.y += dt * (0.9 + 14 * k * k); m.position.y = TILE_H + 0.105 + 0.014 * Math.sin(this.t * 1.7 + i * 2) + 0.16 * Math.sin(Math.min(1, k * 1.2) * Math.PI); }); }
+  update(dt: number) { this.t += dt; this.m.forEach((m, i) => { this.kick[i] = Math.max(0, this.kick[i] - dt * 0.7); const k = this.kick[i]; m.rotation.y += dt * (0.9 + 14 * k * k); m.position.y = TILE_H + 0.072 + 0.012 * Math.sin(this.t * 1.7 + i * 2) + 0.16 * Math.sin(Math.min(1, k * 1.2) * Math.PI); }); }
 }
 
 /** Everything that never changes: streets, lot grounds, paved pads, home courts and walls. */
@@ -42,12 +42,14 @@ export function makeGround(): THREE.Mesh {
     const x = worldX(s), z = worldZ(s), light = (col(s) + row(s)) % 2 === 1, d = districtOf[s];
     if (isChance(s)) { // Chance: plum paving with a gold frame
       k.box(TILE + 0.02, TILE_H, TILE + 0.02, x, 0, z, { c: '#6a4f9c', kind: COBBLE, ao: 0.65 }, 0.01);
-      k.box(PAD_SIZE + 0.05, 0.012, PAD_SIZE + 0.05, x + PAD_X, TILE_H, z, GILT); k.box(PAD_SIZE, 0.02, PAD_SIZE, x + PAD_X, TILE_H - 0.002, z, { c: '#33225c', rough: 0.5, ao: 1, kind: SLAB }, 0.007);
-      k.cyl(0.13, 0.12, 0.03, x + STRIP_X, TILE_H, z, { c: '#d9cdb6', kind: BLOCKS }, 24); k.cyl(0.1, 0.09, 0.05, x + STRIP_X, TILE_H + 0.03, z, { c: '#efe4cc', rough: 0.5 }, 24); k.lathe([[0.1, 0], [0.108, 0.008], [0.1, 0.016]], x + STRIP_X, TILE_H + 0.072, z, GILT, 24);
+      k.box(PAD_SIZE + 0.05, 0.012, PAD_SIZE + 0.05, x, TILE_H, z, GILT); k.box(PAD_SIZE, 0.02, PAD_SIZE, x, TILE_H - 0.002, z, { c: '#33225c', rough: 0.5, ao: 1, kind: SLAB }, 0.007);
+      k.push(x + YARD_SHIFT, TILE_H * (1 - YARD), z, 0, YARD);
+      k.cyl(0.13, 0.12, 0.03, STRIP_X, TILE_H, 0, { c: '#d9cdb6', kind: BLOCKS }, 24); k.cyl(0.1, 0.09, 0.05, STRIP_X, TILE_H + 0.03, 0, { c: '#efe4cc', rough: 0.5 }, 24); k.lathe([[0.1, 0], [0.108, 0.008], [0.1, 0.016]], STRIP_X, TILE_H + 0.072, 0, GILT, 24);
       for (const e of [-1, 1]) { // a deck of cards on a little stand either side
-        k.box(0.13, 0.07, 0.16, x + STRIP_X, TILE_H, z + e * 0.32, { c: '#4a3576', rough: 0.5 }, 0.006); k.box(0.14, 0.01, 0.17, x + STRIP_X, TILE_H + 0.068, z + e * 0.32, GILT, 0.003);
-        for (let i = 0; i < 6; i++) { k.push(x + STRIP_X, TILE_H + 0.078 + i * 0.006, z + e * 0.32, (hash2(i, s + e) - 0.5) * 0.22); k.box(0.082, 0.005, 0.12, 0, 0, 0, { c: i % 2 ? '#fff8e8' : '#ff9d3c', ao: 1 }); k.pop(); }
+        k.box(0.13, 0.07, 0.16, STRIP_X, TILE_H, e * 0.32, { c: '#4a3576', rough: 0.5 }, 0.006); k.box(0.14, 0.01, 0.17, STRIP_X, TILE_H + 0.068, e * 0.32, GILT, 0.003);
+        for (let i = 0; i < 6; i++) { k.push(STRIP_X, TILE_H + 0.078 + i * 0.006, e * 0.32, (hash2(i, s + e) - 0.5) * 0.22); k.box(0.082, 0.005, 0.12, 0, 0, 0, { c: i % 2 ? '#fff8e8' : '#ff9d3c', ao: 1 }); k.pop(); }
       }
+      k.pop();
       continue;
     }
     if (d < 0) { // where the armies start: a plain wooden chequer, dark enough for ivory and light enough for ebony
@@ -56,8 +58,8 @@ export function makeGround(): THREE.Mesh {
     }
     // The whole square is laid in its set's colour, so the three squares of a set read as one block. The pad says whose it is.
     k.box(TILE + 0.02, TILE_H, TILE + 0.02, x, 0, z, { c: DISTRICTS[d].color, kind: COBBLE, rough: 0.8, ao: 0.75 }, 0.01);
-    k.box(PAD_SIZE + 0.035, 0.012, PAD_SIZE + 0.035, x + PAD_X, TILE_H, z, { c: '#3c3027', ao: 1 }, 0.004);
-    k.box(PAD_SIZE, 0.02, PAD_SIZE, x + PAD_X, TILE_H - 0.002, z, { c: light ? '#a8957a' : '#85735d', rough: 0.62, ao: 1, kind: SLAB }, 0.007);
+    k.box(PAD_SIZE + 0.035, 0.012, PAD_SIZE + 0.035, x, TILE_H, z, { c: '#3c3027', ao: 1 }, 0.004);
+    k.box(PAD_SIZE, 0.02, PAD_SIZE, x, TILE_H - 0.002, z, { c: light ? '#a8957a' : '#85735d', rough: 0.62, ao: 1, kind: SLAB }, 0.007);
   }
   // Low castle walls behind each home court.
   for (const side of [0, 1]) {
@@ -172,7 +174,7 @@ class Figure {
   constructor() {
     this.c.width = this.c.height = 160; this.tex = new THREE.CanvasTexture(this.c); this.tex.colorSpace = THREE.SRGBColorSpace; this.tex.anisotropy = 8;
     this.mesh = new THREE.Mesh(figureGeo, new THREE.MeshStandardMaterial({ map: this.tex, transparent: true, depthWrite: false, roughness: 0.7 }));
-    this.mesh.position.set(PAD_X, PAD_Y + 0.0062, 0); this.mesh.receiveShadow = true; this.mesh.renderOrder = 4;
+    this.mesh.position.set(0, PAD_Y + 0.0062, 0); this.mesh.receiveShadow = true; this.mesh.renderOrder = 4;
   }
   write(small: string, big: string, ink = '#fff8e6') {
     if (this.said === small + big) return; this.said = small + big;
@@ -188,28 +190,23 @@ const easeBack = (t: number) => { const c = 1.9; return 1 + (c + 1) * (t - 1) **
 
 export class LotView {
   group = new THREE.Group(); s: number; owner = -1; level = 0;
-  private wild = new THREE.Group(); private kerb: THREE.Mesh; private band: THREE.Mesh; private scaffold: THREE.Mesh | null = null; private rest: Float32Array | null = null; private pole = new THREE.Group(); private flag: THREE.Mesh;
+  private yard = new THREE.Group(); private wild = new THREE.Group(); private kerb: THREE.Mesh; private band: THREE.Mesh; private scaffold: THREE.Mesh | null = null; private rest: Float32Array | null = null; private pole = new THREE.Group(); private flag: THREE.Mesh;
   private body: THREE.Group | null = null; private old: THREE.Group | null = null;
   readonly figure = new Figure();
-  built: Built | null = null; private rise = 1; private base = TILE_H; private mark = 1; private wildK = 1;
+  built: Built | null = null; private rise = 1; private mark = 1; private wildK = 1;
   constructor(s: number) {
     this.s = s; this.group.position.set(worldX(s), 0, worldZ(s));
     const { wild, bits } = plants(s);
-    // Clutter in the building strip goes when something is built.
-    const strip = new Kit(), rest = new Kit();
-    for (let v = 0; v < bits.p.length / 3; v += 3) {
-      const cx = (bits.p[v * 3] + bits.p[v * 3 + 3] + bits.p[v * 3 + 6]) / 3, t = cx < -0.14 ? strip : rest;
-      for (let q = v; q < v + 3; q++) { t.p.push(...bits.p.slice(q * 3, q * 3 + 3)); t.n.push(...bits.n.slice(q * 3, q * 3 + 3)); t.col.push(...bits.col.slice(q * 3, q * 3 + 3)); t.uv.push(...bits.uv.slice(q * 2, q * 2 + 2)); t.mat.push(...bits.mat.slice(q * 4, q * 4 + 4)); }
-    }
+    this.yard.scale.setScalar(YARD); this.yard.position.set(YARD_SHIFT, TILE_H * (1 - YARD), 0); this.group.add(this.yard);
+    // What grows in the yard goes when something is built.
     if (!wild.empty) this.wild.add(leafMesh(wild));
-    if (strip.p.length) this.wild.add(kitMesh(strip));
-    if (rest.p.length) this.group.add(kitMesh(rest));
+    if (bits.p.length) this.wild.add(kitMesh(bits));
     this.kerb = new THREE.Mesh(kerbGeo, sideMats[0]); this.kerb.receiveShadow = true; this.kerb.visible = false;
-    this.band = new THREE.Mesh(bandGeo, padMats[0]); this.band.receiveShadow = true; this.band.visible = false; this.band.position.set(PAD_X, PAD_Y - 0.0175, 0);
+    this.band = new THREE.Mesh(bandGeo, padMats[0]); this.band.receiveShadow = true; this.band.visible = false; this.band.position.set(0, PAD_Y - 0.0175, 0);
     const p = new THREE.Mesh(poleGeo, poleMat), ball = new THREE.Mesh(new THREE.SphereGeometry(0.014, 10, 8), poleMat); ball.position.y = 0.425; p.castShadow = true;
     this.flag = new THREE.Mesh(FLAG, flagMats[0]); this.flag.position.set(0.006, 0.36, 0); this.flag.rotation.y = 0.35; this.flag.castShadow = true;
     this.pole.add(p, ball, this.flag); this.pole.position.set(0.42, TILE_H, -0.42); this.pole.visible = false;
-    this.group.add(this.wild, this.kerb, this.band, this.pole, this.figure.mesh); this.figure.write('', `$${priceOf(s)}`);
+    this.yard.add(this.wild); this.group.add(this.kerb, this.band, this.pole, this.figure.mesh); this.figure.write('', `$${priceOf(s)}`);
   }
   set(owner: number, level: number, animate: boolean) {
     if (owner === this.owner && level === this.level) return;
@@ -221,16 +218,16 @@ export class LotView {
     if (level !== this.level || changedOwner) {
       this.old?.removeFromParent(); this.old = this.body; this.body = null; this.built = null;
       if (level > 0) {
-        const b = building(districtOf[this.s], level, owner, this.s), g = new THREE.Group(); this.built = b;
+        const b = building(districtOf[this.s], level, owner, this.s), g = new THREE.Group(); this.built = b; if (b.chimney) b.chimney.multiplyScalar(YARD).add(this.yard.position);
         const m = kitMesh(b.geo); g.add(m); b.geo.computeBoundingSphere(); this.rest = animate ? (b.geo.getAttribute('position').array as Float32Array).slice() : null;
-        g.position.y = TILE_H; this.body = g; this.group.add(g);
+        g.position.y = TILE_H; this.body = g; this.yard.add(g);
       }
       this.rise = animate ? 0 : 1;
       this.scaffold?.removeFromParent(); this.scaffold = null;
-      if (animate && level > 0) { const f = kitMesh(scaffoldGeo); f.position.set(STRIP_X, TILE_H, level === 1 ? -0.1 : 0); f.scale.set(1, 0.001, level === 1 ? 0.6 : 1); this.scaffold = f; this.group.add(f); this.raise(0); }
+      if (animate && level > 0) { const f = kitMesh(scaffoldGeo); f.position.set(STRIP_X, TILE_H, level === 1 ? -0.1 : 0); f.scale.set(1, 0.001, level === 1 ? 0.6 : 1); this.scaffold = f; this.yard.add(f); this.raise(0); }
       if (!animate) { this.old?.removeFromParent(); this.old = null; }
     }
-    this.pole.position.y = this.base = TILE_H + (this.built?.pole ?? 0);
+    
     this.level = level; this.wildK = level > 0 ? 0 : 1;
     if (!animate) { this.wild.scale.setScalar(this.wildK || 0.001); this.wild.visible = this.wildK > 0; if (this.body) this.body.scale.setScalar(1); this.kerb.position.y = 0.006; this.kerb.scale.setScalar(1); this.band.scale.setScalar(1); this.pole.scale.setScalar(1); }
   }
@@ -248,7 +245,7 @@ export class LotView {
       this.mark = Math.min(1, this.mark + dt * 1.15);
       const m = this.mark, b = Math.max(0.01, easeBack(Math.min(1, m / 0.35))), k = Math.min(1, Math.max(0, (m - 0.15) / 0.4)), f = Math.min(1, Math.max(0, (m - 0.4) / 0.24)), w = Math.max(0, (m - 0.64) / 0.36);
       this.band.scale.set(b, 1, b); this.kerb.visible = k > 0; const s = 0.55 + 0.45 * easeOut(k); this.kerb.scale.set(s, 1, s); this.kerb.position.y = 0.006;
-      this.pole.visible = f > 0; this.pole.position.y = this.base + 0.9 * (1 - f * f); this.pole.rotation.z = Math.sin(w * 22) * 0.16 * (1 - w) ** 2 * (w > 0 ? 1 : 0);
+      this.pole.visible = f > 0; this.pole.position.y = TILE_H + 0.9 * (1 - f * f); this.pole.rotation.z = Math.sin(w * 22) * 0.16 * (1 - w) ** 2 * (w > 0 ? 1 : 0);
     }
     if (this.rise < 1) {
       this.rise = Math.min(1, this.rise + dt * 0.78);

@@ -18,7 +18,7 @@ button:disabled { cursor: default; }
 #ui { position: fixed; inset: 0; z-index: 2; pointer-events: none; }
 #ui > * { pointer-events: auto; }
 #fade { position: fixed; inset: 0; background: #12304a; pointer-events: none; transition: opacity 1s; z-index: 50; }
-body.ready #fade { opacity: 0; transition-duration: .6s; } body.ready.night #fade { opacity: .93; z-index: 1; }
+body.ready #fade { opacity: 0; transition-duration: .6s; }
 .panel { background: var(--ink2); border-radius: 14px; box-shadow: 0 10px 30px rgba(6, 14, 28, .35), inset 0 1px rgba(255, 255, 255, .07); }
 .num { font-variant-numeric: tabular-nums; }
 
@@ -35,9 +35,7 @@ body.ready #fade { opacity: 0; transition-duration: .6s; } body.ready.night #fad
 .bump { animation: bump .45s; } @keyframes bump { 40% { transform: scale(1.12); } }
 
 /* clock */
-.clock { position: absolute; top: calc(14px + var(--t)); left: 50%; translate: -50%; padding: 8px 18px 9px; text-align: center; width: 236px; }
-.clock svg { display: block; width: 200px; height: 46px; margin: 0 auto -8px; overflow: visible; }
-.clock b { font: 400 21px/1.1 'Yeseva One', serif; display: block; } .clock span { font-size: 13px; color: var(--soft); }
+.clock { position: absolute; top: calc(14px + var(--t)); left: 50%; translate: -50%; padding: 9px 18px; font-weight: 650; white-space: nowrap; } .clock small { margin-left: 9px; font-size: 13px; font-weight: 500; color: var(--soft); }
 .ledger button { gap: 7px; } .ledger em { font: 700 11px 'Figtree Variable', sans-serif; margin-left: 5px; padding: 1px 5px; border-radius: 6px; background: rgba(255, 244, 222, .13); color: var(--soft); } .ledger em.now { background: #f7c64f; color: #3a2705; }
 
 /* ledger of districts */
@@ -119,7 +117,7 @@ body.ready #fade { opacity: 0; transition-duration: .6s; } body.ready.night #fad
 @media (min-width: 1141px) { .only-small { display: none !important; } }
 @media (max-width: 720px) {
   .player { width: calc(50vw - 14px); grid-template-columns: 1fr; padding: 8px 11px 9px; top: calc(8px + var(--t)); } .player.p0 { left: calc(8px + var(--l)); } .player.p1 { right: calc(8px + var(--r)); } .player .crest { display: none; } .player .cash { font-size: 25px; gap: 6px; } .player .cash small .w { display: block; font-size: 11.5px; line-height: 1; opacity: .85; } .player .cash small { line-height: 1.05; white-space: nowrap; font-size: 13px; } .player .name { font-size: 14px; } .player .sub .w, .player .cash small .w { display: none; }
-  .clock { top: calc(98px + var(--t)); width: auto; padding: 6px 13px; display: flex; gap: 9px; align-items: center; white-space: nowrap; } .clock svg { display: none; } .clock b { font-size: 16px; } 
+  .clock { top: calc(98px + var(--t)); width: auto; padding: 6px 13px; display: flex; gap: 9px; align-items: center; white-space: nowrap; } 
   .tools { top: auto; bottom: calc(136px + var(--b)); right: calc(8px + var(--r)); padding: 4px; gap: 2px; flex-direction: row; } .ledger.open { top: calc(92px + var(--t)); left: calc(8px + var(--l)); }
   .dock { bottom: calc(8px + var(--b)); width: calc(100vw - 16px); padding: 11px; } .dock .hint { font-size: 15px; } .btn { padding: 0 14px; } .dock .row.act { flex-wrap: wrap; } .dock .what { flex: 1 0 100%; } .dock .act .btn { flex: 1; } .btn kbd { display: none; } .deed { left: 8px; width: 220px; bottom: calc(194px + var(--b)); }
   .moment { top: 17%; } .player .cash:has(.deeds) { justify-content: space-between; } .player .deeds { font-family: 'Figtree Variable', sans-serif; font-size: 12px; }
@@ -127,7 +125,7 @@ body.ready #fade { opacity: 0; transition-duration: .6s; } body.ready.night #fad
   #ui:has(.dock .act) .tools { bottom: calc(184px + var(--b)); } #ui:has(.dock .alert) .tools { bottom: calc(162px + var(--b)); }
   .veil.end { place-items: end center; padding: 12px; background: linear-gradient(0deg, rgba(8, 18, 34, .6), transparent); } .sheet { padding: 22px 18px; } .sheet h2 { font-size: 29px; } .tag { font-size: 12.5px; padding: 1px 6px 2px; }
 }
-@media (max-height: 560px) and (min-width: 600px) { .title { align-content: start; overflow: auto; padding-top: 18px; padding-bottom: 18px; } .title h1 { font-size: 44px; } .title .lede { font-size: 15px; margin: 8px 0 10px; } .rival { padding: 5px 12px; } .rival svg { height: 28px; } .clock svg { display: none; } .player .crest { display: none; } .player { grid-template-columns: 1fr; padding: 7px 12px; width: 190px; } 
+@media (max-height: 560px) and (min-width: 600px) { .title { align-content: start; overflow: auto; padding-top: 18px; padding-bottom: 18px; } .title h1 { font-size: 44px; } .title .lede { font-size: 15px; margin: 8px 0 10px; } .rival { padding: 5px 12px; } .rival svg { height: 28px; } .player .crest { display: none; } .player { grid-template-columns: 1fr; padding: 7px 12px; width: 190px; } 
   /* The clock moves under the first player so nothing covers the far rank. */
   .clock { left: calc(14px + var(--l)); top: calc(109px + var(--t)); translate: none; width: 190px; padding: 6px 12px; text-align: left; } .clock
   .moment { top: 6%; scale: .82; transform-origin: 50% 0; }

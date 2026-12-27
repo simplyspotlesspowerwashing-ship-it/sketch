@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { CHANCE, DAY, RESALE, isChance, DISTRICTS, SETS, SQUARES, N, districtOf, isLot, sq, row, KING, PAWN, ROOK, QUEEN, KNIGHT, BISHOP, PIECE_WORTH, START_CASH, QUIET_LIMIT, TOP, priceOf, buildCost, baseRent } from '../src/engine/board.ts';
+import { CHANCE, STEP, RESALE, isChance, DISTRICTS, SETS, SQUARES, N, districtOf, isLot, sq, row, KING, PAWN, ROOK, QUEEN, KNIGHT, BISHOP, PIECE_WORTH, START_CASH, QUIET_LIMIT, TOP, priceOf, buildCost, baseRent } from '../src/engine/board.ts';
 import {
   newGame, clone, legalMoves, movesFrom, pseudoTargets, rentFor, attacked, makeMove, makeDeal, endTurn, possibleDeals, canAfford, legalDeals, setOwner, forSale, makeSale, possibleSales,
   inCheck, buildBlock, topCard, cardEffect, drawCard, toJSON, fromJSON, rng,
 } from '../src/engine/rules.ts';
 import type { State } from '../src/engine/rules.ts';
 import { DECK, cardMoney, cardText, estate, stakes } from '../src/engine/cards.ts';
-import { chooseTurn, takeTurn, PERSONAS } from '../src/engine/ai.ts';
+import { chooseTurn, takeTurn, anyTurn, PERSONAS } from '../src/engine/ai.ts';
 
 const empty = (): State => {
   const s = newGame(1);
@@ -216,8 +216,8 @@ describe('chance', () => {
     // Drawer: castle + two mansions + bare land = 4 squares, 3 buildings, 10 levels. Rival: 3 squares, 3 buildings, 4 levels.
     const want: Record<string, [number, number]> = { 'Ship comes in': [200, 0], 'Bank error': [150, 0], 'Regatta prize': [100, 0], 'Old bond': [50, 0], 'Street fair': [60, 0], 'Friendly builder': [0, 0], 'Won the wager': [200, -200], 'Boundary claim': [150, -150], 'Income tax': [-200, 0], 'Runaway carriage': [-50, 0], 'Lost the lawsuit': [-100, 100], 'Street repairs': [-150, 0], 'Town rates': [-400, -160], 'Window tax': [-250, -100], 'Land tax': [-100, -75], 'Storm damage': [0, 0] };
     expect(Object.keys(want).sort()).toEqual(DECK.map((d) => d.title).sort());
-    for (const [title, [p, q]] of Object.entries(want)) for (const round of [1, DAY, DAY + 1, DAY * 2 + 1]) {
-      const k = stakes(round), s = ready(title, { lots, round, cash: [5000, 5000] }); expect(k).toBe(round <= DAY ? 1 : round <= DAY * 2 ? 2 : 3); drawCard(s); expect([title, ...s.cash]).toEqual([title, 5000 + p * k, 5000 + q * k]); expect(s.phase).toBe('deal'); expect(s.quiet).toBe(0);
+    for (const [title, [p, q]] of Object.entries(want)) for (const round of [1, STEP, STEP + 1, STEP * 2 + 1]) {
+      const k = stakes(round), s = ready(title, { lots, round, cash: [5000, 5000] }); expect(k).toBe(round <= STEP ? 1 : round <= STEP * 2 ? 2 : 3); drawCard(s); expect([title, ...s.cash]).toEqual([title, 5000 + p * k, 5000 + q * k]); expect(s.phase).toBe('deal'); expect(s.quiet).toBe(0);
     }
   });
   it('prints the amounts it charges', () => {
@@ -308,5 +308,23 @@ describe('ai and saves', () => {
     const saved = toJSON(s), text = JSON.stringify(saved), live = fromJSON(saved); for (const g of [s, live]) { g.cash[0] -= 100; g.board[9] = 0; g.owner[20] = 1; g.level[20] = 2; } expect(JSON.stringify(saved)).toBe(text); s.cash[0] += 100;
     expect(s.cash).toEqual(START_CASH);
     expect(N).toBe(8);
+  });
+});
+
+describe('a bill paid before moving', () => {
+  const at = (n: string) => n.charCodeAt(0) - 97 + (+n[1] - 1) * N;
+  // Blue's knight on d6 stands between the blue rook on d8 and the king on d1.
+  const owing = (extra: Record<string, number>, debt: number) => { const s = newGame(3); s.board.fill(0); for (const [k, p] of Object.entries({ d1: KING, d8: -ROOK, d6: -KNIGHT, h8: -KING, a2: PAWN, ...extra })) s.board[at(k)] = p; s.cash = [100, 0]; s.turn = 0; s.due = debt; s.dueTo = -1; s.phase = 'deal'; endTurn(s); return s; };
+  it('never uncovers an attack on the rival king while anything else can be sold', () => {
+    const s = owing({ b7: -PAWN }, 25); expect(s.phase).toBe('debt'); const list = possibleSales(s).map((x) => x.at);
+    expect(list).toContain(at('b7')); expect(list).toContain(at('d8')); expect(list).not.toContain(at('d6'));
+  });
+  it('passes the move if the last thing sold gives check', () => {
+    const s = owing({}, 0); s.turn = 0; s.phase = 'deal'; s.board[at('d6')] = 0; endTurn(s);
+    expect(s.result).toBeNull(); expect(s.phase).toBe('deal'); endTurn(s); expect(s.turn).toBe(0); expect(s.phase).toBe('move'); expect(inCheck(s, 0)).toBe(true);
+  });
+  it('lets the rival answer even from a position saved while it was stuck', () => {
+    const s = owing({}, 0); s.board[at('d6')] = 0; s.phase = 'move'; for (const p of PERSONAS) { const t = chooseTurn(clone(s), { ...p, time: 30 }); expect(t.move).not.toBeNull(); expect(t.move!.to).not.toBe(at('d1')); }
+    expect(anyTurn(s).move).not.toBeNull();
   });
 });

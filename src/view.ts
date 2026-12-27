@@ -11,7 +11,7 @@ export interface View {
   /** Turned off, a view finishes its animations at once and stops drawing. */
   show(on: boolean): void;
   tween(d: number, fn: (k: number) => void): Promise<void>; wait(d: number): Promise<void>;
-  sync(s: State): void; syncLots(s: State): void; setTime(t: number, now?: boolean): void;
+  sync(s: State): void; syncLots(s: State): void;
   move(from: number, to: number, promotedTo: number, onHit: () => void): Promise<void>; leave(at: number): Promise<void>; claimed(at: number, side: number): Promise<void>;
   chanceAt(at: number): void; built(at: number): void; pay(at: number, toSide: number, n: number): void; fireworks(side: number): void;
   mark(list: Iterable<[number, Mark]>): void; setLift(s: number): void; setHover(s: number): void;

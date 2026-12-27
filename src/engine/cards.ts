@@ -1,5 +1,5 @@
 /** The Chance deck. Every amount a card can move is here. */
-import { SQUARES, TOP, DAY } from './board.ts';
+import { SQUARES, TOP, STEP } from './board.ts';
 
 /** Just what a card needs to know about a side's property. */
 export interface Estate { squares: number; buildings: number; castles: number; levels: number }
@@ -38,8 +38,8 @@ export const DECK: Card[] = [
   { title: 'Storm damage', text: 'Your dearest building loses a level.', do: { kind: 'storm' } },
 ];
 
-/** Every amount is multiplied by the day: normal on day 1, double on day 2, and so on, so long games come to a head. */
-export const stakes = (round: number) => 1 + Math.floor((round - 1) / DAY);
+/** Every amount is multiplied by the stage of the game: normal for the first 24 rounds, double for the next 24, and so on, so long games come to a head. */
+export const stakes = (round: number) => 1 + Math.floor((round - 1) / STEP);
 /** The card's words with today's amounts in them. */
 export const cardText = (c: Card, times: number) => c.text.replace(/\{(\d+)\}/g, (_, n) => '$' + (+n * times).toLocaleString('en-US'));
 /** Money the drawer and the rival each gain or lose. */

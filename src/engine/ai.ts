@@ -230,6 +230,7 @@ export function chooseTurn(state: State, persona: Persona, rand: () => number = 
     if (m) makeMove(t, m);
     if (t.debt && !settle(t, sales)) { options.push({ turn: { move: m, sales, deals: [] }, next: t, score: -WIN, bias: 0 }); t.result ??= { winner: other(side), by: 'bankrupt' }; continue; }
     const card = t.phase === 'card', ruined = card && !average(t, side);
+    if (ruined) { t.debt = 0; t.debtTo = -1; }
     if (!t.result) t.phase = 'deal';
     const top = (u: State, buying: boolean, n: number): (Deal | null)[] => {
       if (idle || card) return [null];
@@ -279,6 +280,12 @@ export function chooseTurn(state: State, persona: Persona, rand: () => number = 
     }
   } catch (e) { if (!(e instanceof Timeout)) throw e; }
   return best.turn;
+}
+
+/** A plain answer that needs no search: pay what is owed, or the cheapest legal move. Used if the search ever fails, so a game can't stop dead. */
+export function anyTurn(s: State): Turn {
+  const sales: Sale[] = []; if (s.phase === 'debt') { settle(clone(s), sales); return { move: null, sales, deals: [] }; }
+  const side = s.turn, m = s.phase === 'move' ? legalMoves(s).sort((a, b) => rentFor(s, a.to, side) - rentFor(s, b.to, side))[0] ?? null : null; return { move: m, sales, deals: [] };
 }
 
 /** Plays one whole turn for the side to move, cards and debts included. `seen` hears about each step. */

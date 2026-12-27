@@ -1,9 +1,9 @@
 import * as THREE from 'three';
-import { SQUARES, N, CHANCE, KNIGHT, ROOK, QUEEN, KING, sq, inside } from '../engine/board.ts';
+import { SQUARES, N, CHANCE, isLot, isChance, KNIGHT, ROOK, QUEEN, KING, sq, inside } from '../engine/board.ts';
 import type { State } from '../engine/rules.ts';
 import { World } from './world.ts';
 import type { Quality } from './world.ts';
-import { makeGround, makeLots, ChanceMarks, worldX, worldZ, offset, PAD_Y, PAD_SIZE, BOARD_SCALE } from './lots.ts';
+import { makeGround, makeLots, ChanceMarks, worldX, worldZ, YARD_X, PAD_Y, PAD_SIZE, BOARD_SCALE } from './lots.ts';
 import { makePiece, SIDE_COLOR, GROW } from './pieces.ts';
 import { makeWilds } from './nature.ts';
 import { Life } from './life.ts';
@@ -15,7 +15,6 @@ const HEIGHT = [0, 0.62, 0.8, 0.86, 0.68, 0.93, 1.12].map((h) => h * GROW);
 const rippleGeo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
 const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
 
-export const padX = (s: number) => worldX(s) + offset(s);
 export { worldX, worldZ };
 
 /** The living board: owns every mesh, plays animations and turns pointer positions into squares. */
@@ -25,7 +24,7 @@ export class Stage implements View {
   /** Holds everything measured in squares. */
   private board = new THREE.Group();
   private pieces = new Map<number, THREE.Mesh>(); private marks: THREE.Mesh[] = []; private tweens: { t: number; d: number; fn: (k: number) => void; done: () => void }[] = [];
-  private lifted = -1; private hover = -1; speed = 1; private lift = new Map<THREE.Mesh, number>(); private timeGoal = 0; onFrame: (dt: number) => void = () => {};
+  private lifted = -1; private hover = -1; speed = 1; private lift = new Map<THREE.Mesh, number>(); onFrame: (dt: number) => void = () => {};
   private last = 0; private slow = 0; private frames = 0; onSlow: () => void = () => {}; orbit = false; private coinGeo: THREE.BufferGeometry; private coinMat: THREE.Material;
 
   constructor(canvas: HTMLCanvasElement, quality: Quality) {
@@ -44,7 +43,7 @@ export class Stage implements View {
           float glow=exp(-max(d,0.)*16.)*.30*step(0.,d); float p=.88+.12*sin(uTime*3.2);
           gl_FragColor=vec4(uC*mix(1.15,.62,uNight), max(max(edge*.95,fill),glow)*uA*p); }`,
       });
-      const q = new THREE.Mesh(g, m), home = !offset(i); q.position.set(padX(i), home ? 0.056 : PAD_Y + 0.0095, worldZ(i)); q.scale.setScalar(home ? 0.86 : PAD_SIZE + 0.03); q.visible = false; q.renderOrder = 5;
+      const q = new THREE.Mesh(g, m), home = !isLot(i) && !isChance(i); q.position.set(worldX(i), home ? 0.056 : PAD_Y + 0.0095, worldZ(i)); q.scale.setScalar(home ? 0.86 : PAD_SIZE + 0.03); q.visible = false; q.renderOrder = 5;
       this.marks.push(q); this.board.add(q);
     }
     this.coinGeo = new THREE.CylinderGeometry(0.052, 0.052, 0.014, 20).rotateX(Math.PI / 2); this.coinMat = new THREE.MeshStandardMaterial({ color: '#ffc84a', metalness: 1, roughness: 0.25, emissive: '#7a4a00', emissiveIntensity: 0.5 });
@@ -60,25 +59,25 @@ export class Stage implements View {
   private loop = (now: number) => {
     if (!this.on) return; requestAnimationFrame(this.loop);
     const raw = (now - this.last) / 1000; this.last = now;
-    if (raw > 0.6) { this.step(0.05); return; }
+    if (raw > 0.6) { this.step(0.05, 0.3); return; }
     // Drop to a lighter renderer if the first seconds run badly.
     this.frames++;
     if (this.frames > 40) { this.slow = this.slow * 0.97 + raw * 0.03; if (this.frames > 170 && this.slow > 0.034) { this.frames = 0; this.slow = 0; this.onSlow(); } } else this.slow = 0.016;
-    this.step(Math.min(raw, 0.05));
+    this.step(Math.min(raw, 0.05), Math.min(raw, 0.3));
   };
-  step(dt: number) {
+  /** `dt` drives water, smoke and springs, which misbehave in big steps; `real` drives the game's own pace, so a slow machine drops frames but never plays slower. */
+  step(dt: number, real = dt) {
     const w = this.world;
     // A callback may start another tween, so the running list is taken first and survivors are put back in front of any newcomers.
     const running = this.tweens; this.tweens = [];
-    const left = running.filter((t) => { t.t += (dt * this.speed) / t.d; const k = Math.min(1, t.t); t.fn(k); if (k >= 1) t.done(); return k < 1; });
+    const left = running.filter((t) => { t.t += (real * this.speed) / t.d; const k = Math.min(1, t.t); t.fn(k); if (k >= 1) t.done(); return k < 1; });
     this.tweens = left.concat(this.tweens);
     if (this.orbit) w.goal.yaw += dt * 0.045;
-    if (Math.abs(this.timeGoal - w.time) > 0.0004) w.setTime(w.time + (this.timeGoal - w.time) * (1 - Math.exp(-dt * 1.3)));
     for (const [s, m] of this.pieces) {
       const goal = s === this.lifted ? 0.17 + 0.022 * Math.sin(shared.uTime.value * 3.4) : s === this.hover ? 0.045 : 0, y = this.lift.get(m) ?? 0, n = y + (goal - y) * (1 - Math.exp(-dt * 13));
       this.lift.set(m, n); if (!m.userData.busy) m.position.y = PAD_Y + n;
     }
-    this.lots.forEach((l, i) => { if (l) { l.update(dt); l.figure.mesh.visible = !this.pieces.has(i); } }); CHANCE.forEach((s, i) => { this.chance.figures[i].mesh.visible = !this.pieces.has(s); });
+    this.lots.forEach((l, i) => { if (l) { l.update(real); l.figure.mesh.visible = !this.pieces.has(i); } }); CHANCE.forEach((s, i) => { this.chance.figures[i].mesh.visible = !this.pieces.has(s); });
     this.chance.update(dt);
     this.life.update(dt, this.lots, w.canvas.height, w.camera.fov);
     w.update(dt); this.onFrame(dt); w.render(dt);
@@ -94,12 +93,11 @@ export class Stage implements View {
     this.syncLots(s, animate);
   }
   syncLots(s: State, animate = true) { this.lots.forEach((l, i) => l?.set(s.owner[i], s.level[i], animate)); this.life.refreshLights(this.lots); }
-  private addPiece(p: number, at: number) { const m = makePiece(p); m.position.set(padX(at), PAD_Y, worldZ(at)); this.board.add(m); this.pieces.set(at, m); m.userData.p = p; return m; }
-  setTime(t: number, now = false) { this.timeGoal = t; if (now) this.world.setTime(t, true); }
+  private addPiece(p: number, at: number) { const m = makePiece(p); m.position.set(worldX(at), PAD_Y, worldZ(at)); this.board.add(m); this.pieces.set(at, m); m.userData.p = p; return m; }
 
   async move(from: number, to: number, promotedTo: number, onHit: () => void) {
     const m = this.pieces.get(from)!, victim = this.pieces.get(to); this.lifted = -1; this.hover = -1;
-    const p = m.userData.p as number, jump = Math.abs(p) === KNIGHT, x0 = m.position.x, z0 = m.position.z, y0 = m.position.y - PAD_Y, x1 = padX(to), z1 = worldZ(to), dist = Math.hypot(x1 - x0, z1 - z0);
+    const p = m.userData.p as number, jump = Math.abs(p) === KNIGHT, x0 = m.position.x, z0 = m.position.z, y0 = m.position.y - PAD_Y, x1 = worldX(to), z1 = worldZ(to), dist = Math.hypot(x1 - x0, z1 - z0);
     m.userData.busy = true; this.pieces.delete(from); m.renderOrder = 0;
     const type = Math.abs(p), heavy = type === ROOK || type === QUEEN || type === KING, ux = (x1 - x0) / (dist || 1), uz = (z1 - z0) / (dist || 1);
     // Lean about the ground axis at right angles to the travel, whatever way the piece itself faces.
@@ -125,7 +123,7 @@ export class Stage implements View {
   }
   /** A pawn reaches the far row: it spins up and comes down a queen. */
   private async crown(m: THREE.Mesh, p: number, at: number) {
-    const x = padX(at), z = worldZ(at), yaw = m.rotation.y; m.userData.busy = true;
+    const x = worldX(at), z = worldZ(at), yaw = m.rotation.y; m.userData.busy = true;
     await this.tween(0.35, (t) => { m.position.y = PAD_Y + 0.5 * ease(t); m.rotation.y = yaw + t * t * 9; m.scale.setScalar(1 - 0.55 * t * t); });
     m.removeFromParent(); if (this.pieces.get(at) !== m) return;
     const n = this.addPiece(p, at), r = n.rotation.y; n.userData.busy = true; this.life.spark(x, 0.8, z, '#ffd45e', 46);
@@ -162,18 +160,18 @@ export class Stage implements View {
   /** A deed changes from nobody's to somebody's: colour runs out from the piece, the flag is driven in, sparks fly. */
   async claimed(at: number, side: number) {
     const x = worldX(at), z = worldZ(at), c = side ? '#5b9bff' : '#ff7a55';
-    this.ripple(padX(at), z, c, 1.7); await this.wait(0.5); this.life.dust(x + 0.435, 0.05, z - 0.435, 9, 0.14); this.life.spark(x + 0.435, 0.12, z - 0.435, c, 12); this.world.jolt(0.012); this.life.spark(padX(at), 0.5, z, '#ffd45e', 22);
+    this.ripple(worldX(at), z, c, 1.7); await this.wait(0.5); this.life.dust(x + 0.435, 0.05, z - 0.435, 9, 0.14); this.life.spark(x + 0.435, 0.12, z - 0.435, c, 12); this.world.jolt(0.012); this.life.spark(worldX(at), 0.5, z, '#ffd45e', 22);
   }
   /** A Chance card is turned over. */
-  chanceAt(at: number) { if (at < 0) return; this.chance.draw(at); const x = worldX(at) - 0.315, z = worldZ(at); this.life.spark(x, 0.4, z, '#ffd45e', 34); this.ripple(padX(at), z, '#c9a2ff', 1.7); }
+  chanceAt(at: number) { if (at < 0) return; this.chance.draw(at); const x = worldX(at) + YARD_X, z = worldZ(at); this.life.spark(x, 0.4, z, '#ffd45e', 34); this.ripple(worldX(at), z, '#c9a2ff', 1.7); }
   built(at: number) {
-    const x = worldX(at) - 0.3, z = worldZ(at);
-    for (const [t, dz] of [[0.02, 0.2], [0.3, -0.25], [0.6, 0.1], [0.9, -0.05]]) void this.wait(t + 0.001).then(() => this.life.dust(x, 0.06, z + dz, 9, 0.3));
+    const x = worldX(at) + YARD_X, z = worldZ(at);
+    for (const [t, dz] of [[0.02, 0.14], [0.3, -0.17], [0.6, 0.07], [0.9, -0.03]]) void this.wait(t + 0.001).then(() => this.life.dust(x, 0.06, z + dz, 9, 0.3));
     void this.wait(1.06).then(() => { this.life.spark(x, 0.55, z, '#ffd45e', 24); this.life.dust(x, 0.05, z, 16, 0.42); this.world.jolt(0.012); });
   }
   /** Rent flies from the visitor to the rival's castle, or the other way. */
   pay(at: number, toSide: number, n: number) {
-    const x0 = padX(at), z0 = worldZ(at), z1 = toSide ? -4 : 4;
+    const x0 = worldX(at), z0 = worldZ(at), z1 = toSide ? -4 : 4;
     for (let i = 0; i < Math.min(9, n); i++) void this.wait(i * 0.06 + 0.001).then(() => { const c = new THREE.Mesh(this.coinGeo, this.coinMat), x1 = (Math.random() - 0.5) * 1.6; this.board.add(c); return this.tween(0.8, (t) => { const k = ease(t); c.position.set(x0 + (x1 - x0) * k, 0.4 + Math.sin(Math.PI * t) * 1.5, z0 + (z1 - z0) * k); c.rotation.set(t * 9, t * 7, 0); c.scale.setScalar(Math.min(1, (1 - t) * 6)); }).then(() => c.removeFromParent()); });
   }
   fireworks(side: number, seconds = 9) { const go = (n: number) => { if (n <= 0) return; this.life.spark((Math.random() - 0.5) * 6, 1.7 + Math.random() * 1.3, (Math.random() - 0.5) * 5, [SIDE_COLOR[side], '#ffd45e', '#ffffff'][(Math.random() * 3) | 0], 46); void this.wait(0.28 + Math.random() * 0.3).then(() => go(n - 0.45)); }; go(seconds); }
@@ -201,9 +199,9 @@ export class Stage implements View {
   }
   private v = new THREE.Vector3();
   drag() {}
-  labelAt(s: number) { return this.project(padX(s), 0.05, worldZ(s) + 0.25); }
+  labelAt(s: number) { return this.project(worldX(s), 0.05, worldZ(s) + 0.25); }
   floatAt(s: number, k: number) { return this.project(worldX(s), 0.9 + k * 0.7, worldZ(s)); }
   /** Where a square's centre is on screen. */
-  screenOf(s: number) { return this.project(padX(s), 0.06, worldZ(s)); }
+  screenOf(s: number) { return this.project(worldX(s), 0.06, worldZ(s)); }
   project(x: number, y: number, z: number): [number, number] { this.v.set(x, y, z).multiplyScalar(BOARD_SCALE).project(this.world.camera); return [(this.v.x * 0.5 + 0.5) * innerWidth, (-this.v.y * 0.5 + 0.5) * innerHeight]; }
 }

@@ -7,6 +7,8 @@ import type { DayState } from './sky.ts';
 import { makeTerrain, makeWater, makeWorks } from './island.ts';
 import { shared } from './kit.ts';
 
+/** The hour every game is played at. */
+const SUNSET = 0.635;
 export type Quality = 'high' | 'medium' | 'low';
 
 /** Final colour touch: gentle contrast, a warm-cool split and a soft vignette. */
@@ -54,7 +56,7 @@ export class World {
     this.skyScene.add(makeSky());
     const c = this.sun.shadow.camera; c.left = c.bottom = -8.2; c.right = c.top = 8.2; c.near = 4; c.far = 42;
     this.sun.castShadow = true; this.sun.shadow.bias = -0.0004; this.sun.shadow.normalBias = 0.012; this.sun.shadow.radius = 2.2;
-    this.setQuality(quality); this.setTime(0, true);
+    this.setQuality(quality); this.setTime(SUNSET, true);
   }
   private tilt: EffectPass | null = null; private soft = false;
   setSoft(on: boolean) { this.soft = on; if (this.tilt) this.tilt.enabled = on; }

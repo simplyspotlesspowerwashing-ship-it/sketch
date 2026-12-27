@@ -218,7 +218,7 @@ export type Toll = 'cash' | 'sell' | 'ruin';
 /** All reachable squares for a piece. `blocked` marks those that would leave its own king in check. */
 export function movesFrom(s: State, from: number): { to: number; rent: number; toll: Toll; blocked: boolean }[] {
   const side = sideOf(s.board[from]);
-  return pseudoTargets(s, from).map((to) => {
+  return pseudoTargets(s, from).filter((to) => Math.abs(s.board[to]) !== KING).map((to) => {
     const rent = rentFor(s, to, side), t = clone(s);
     playMove(t, { from, to });
     const blocked = inCheck(t, side);
@@ -251,14 +251,16 @@ export function possibleSales(s: State): Sale[] {
     }
   }
   if (out.length) return out;
+  // A bill settled before moving must not uncover an attack on the rival's king: it would be there for the taking.
+  const early = s.landed < 0, unmask: Sale[] = [];
   for (let i = 0; i < SQUARES; i++) {
     const p = s.board[i], t = Math.abs(p);
     if (!p || t === KING || sideOf(p) !== side) continue;
     // A piece that is shielding its king has to stay.
-    s.board[i] = 0; const open = inCheck(s, side); s.board[i] = p;
-    if (!open || checked) out.push({ kind: 'piece', at: i, gain: Math.round(PIECE_WORTH[t] * RESALE) });
+    s.board[i] = 0; const open = inCheck(s, side), bare = early && inCheck(s, other(side)); s.board[i] = p;
+    if (!open || checked) (bare ? unmask : out).push({ kind: 'piece', at: i, gain: Math.round(PIECE_WORTH[t] * RESALE) });
   }
-  return out;
+  return out.length ? out : unmask;
 }
 /** Would knocking this cottage down open a line onto the king? */
 function bares(s: State, l: number, side: Side) { s.level[l] = 0; const open = inCheck(s, side); s.level[l] = 1; return open; }
@@ -388,9 +390,11 @@ export function endTurn(s: State): GameEvent[] {
 }
 /** Opens the move phase, or ends the game: mate, stalemate-as-pass, or a draw. */
 function startTurn(s: State): GameEvent[] {
-  const side = s.turn, stuck = legalMoves(s).length === 0, over = (winner: Side | -1, by: Result['by']): GameEvent[] => { s.result = { winner, by }; s.phase = 'over'; return [{ type: 'over', result: s.result }]; };
+  const side = s.turn, 
+    // Having had to sell the last piece hiding the rival's king counts as giving check: the move passes.
+    gave = inCheck(s, other(side)), stuck = gave || legalMoves(s).length === 0, over = (winner: Side | -1, by: Result['by']): GameEvent[] => { s.result = { winner, by }; s.phase = 'over'; return [{ type: 'over', result: s.result }]; };
   s.phase = 'move';
-  if (stuck && inCheck(s, side)) return over(other(side), 'checkmate');
+  if (stuck && !gave && inCheck(s, side)) return over(other(side), 'checkmate');
   if (s.quiet >= QUIET_LIMIT * 2 || s.board.every((p) => !p || Math.abs(p) === KING)) return over(-1, 'draw');
   if (stuck) { s.quiet++; s.phase = 'deal'; return [{ type: 'pass', side }]; }
   return [];

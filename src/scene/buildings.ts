@@ -79,7 +79,7 @@ function drumWindows(k: Kit, x: number, z: number, r: number, y: number, n: numb
   for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2 + 0.4; k.push(x + Math.sin(a) * r, y, z + Math.cos(a) * r, a); windowAt(k, 0.024, 0.045, dist, seed + i, false); k.pop(); }
 }
 
-export interface Built { geo: THREE.BufferGeometry; chimney?: THREE.Vector3; top: number; /** How far the owner's flagpole is raised, if it stands on a tower. */ pole?: number }
+export interface Built { geo: THREE.BufferGeometry; chimney?: THREE.Vector3; top: number; }
 
 export function building(dist: number, level: number, side: number, lot: number): Built {
   const k = new Kit(), S = lot * 13 + dist, x = STRIP_X, w = STRIP_W;
@@ -158,7 +158,7 @@ function tower(k: Kit, x: number, z: number, r: number, h: number, stone: Mat, l
   const n = 9; for (let i = 0; i < n; i++) { const a = (i / n) * 6.283; k.push(x + Math.sin(a) * r * 1.1, h + 0.044, z + Math.cos(a) * r * 1.1, a); k.box(r * 0.42, 0.024, 0.014, 0, 0, 0, light); k.pop(); }
   if (roof) { k.cyl(r * 0.86, r * 0.86, 0.045, x, h + 0.044, z, stone, 18); cone(k, r * 1.12, r * 3.7, x, h + 0.086, z, roof, 20); finial(k, x, h + 0.08 + r * 3.7, z, 1.1); }
 }
-/** Level 4: a castle that fills the whole lot. The keep stands on the building strip and its walls ring the piece like a courtyard. */
+/** Level 4: a castle. A great keep between corner towers, and a gatehouse. */
 function castle(k: Kit, out: Built, dist: number, side: number, S: number) {
   const x = STRIP_X, base = new THREE.Color(WALLS[dist][1]).lerp(new THREE.Color('#cfc8ba'), 0.62), stone: Mat = { c: base.getHex(), kind: BLOCKS, ao: 0.68 }, light: Mat = { c: base.clone().lerp(new THREE.Color('#fff8e8'), 0.5).getHex(), kind: BLOCKS, ao: 1 }, roof = roofMat(side, S), R = SIDE_COLOR[side];
   k.box(0.3, 0.05, 0.93, x, 0, 0, { c: '#8d8578', kind: BLOCKS, ao: 0.55 });
@@ -170,15 +170,11 @@ function castle(k: Kit, out: Built, dist: number, side: number, S: number) {
   for (const [dx, dz, r, h] of [[0.1, -0.285, 0.05, 0.74], [-0.1, -0.285, 0.047, 0.62], [0.1, 0.075, 0.047, 0.64], [-0.095, 0.075, 0.056, 0.92]]) tower(k, x + dx, kz + dz + 0.03, r, h, stone, light, roof, dist, S + dz * 70 + dx * 30);
   // Banners down the front of the keep.
   for (const dz of [-0.075, 0.075]) { k.push(x + 0.1255, 0.4, kz + dz, Math.PI / 2); k.box(0.05, 0.007, 0.007, 0, 0.055, 0.002, GOLD); k.quad([-0.021, -0.09, 0.004], [0.021, -0.09, 0.004], [0.021, 0.055, 0.004], [-0.021, 0.055, 0.004], { c: R, rough: 0.8, ao: 1 }); k.tri([-0.021, -0.09, 0.004], [0, -0.118, 0.004], [0.021, -0.09, 0.004], { c: R, rough: 0.8, ao: 1 }); k.ball(0.01, 0, 0, 0.005, GOLD, 8, 1); k.pop(); }
-  // Gatehouse opening onto the courtyard.
+  // Gatehouse facing the pad.
   const gz = 0.31; k.box(0.2, 0.27, 0.19, x - 0.01, 0, gz, stone); battlements(k, x - 0.01, gz, 0.2, 0.19, 0.27, light, 0.02);
   for (const s of [-1, 1]) tower(k, x + 0.088, gz + s * 0.098, 0.034, 0.36, stone, light, roof, dist, S + s * 8 + 60);
   onWall(k, x - 0.01, gz, 0.2, 0.19, 1, () => { k.box(0.092, 0.15, 0.012, 0, 0.012, 0.002, light); k.box(0.07, 0.132, 0.014, 0, 0.012, 0.003, { c: '#2a211b', ao: 1 }); for (let i = 0; i < 5; i++) k.box(0.004, 0.132, 0.004, -0.028 + i * 0.014, 0.012, 0.012, { c: '#6f7784', metal: 0.6, rough: 0.4 }); for (let i = 0; i < 4; i++) k.box(0.07, 0.004, 0.004, 0, 0.035 + i * 0.03, 0.013, { c: '#6f7784', metal: 0.6, rough: 0.4 }); k.push(0, 0.185, 0); windowAt(k, 0.03, 0.045, dist, S + 77, false); k.pop(); });
-  // Curtain walls and outer turrets round the courtyard. The front one is low so the piece inside is never hidden.
-  const E = 0.418, wallTo = (z: number, h: number) => { const w = 0.6, cx = 0.13; k.box(w, h, 0.05, cx, 0, z, stone); k.box(w, 0.012, 0.058, cx, h - 0.004, z, light); for (let i = 0, n = 13; i < n; i++) for (const s of [-1, 1]) k.box(0.022, 0.024, 0.012, cx - w / 2 + (i + 0.5) * (w / n), h + 0.006, z + s * 0.021, light); };
-  wallTo(-E, 0.17); wallTo(E, 0.075); tower(k, E, -E, 0.05, 0.27, stone, light, null, dist, S + 90); tower(k, E, E, 0.044, 0.14, stone, light, null, dist, S + 95);
-  for (let i = 0; i < 4; i++) { k.push(-0.06 + i * 0.12, 0.09, -E + 0.027); k.box(0.02, 0.05, 0.004, 0, 0, 0, { c: '#2c333e', glow: 0.4 + i * 0.12, ao: 1 }); k.pop(); }
-  out.chimney = new THREE.Vector3(x - 0.02, 0.36, gz); out.top = 1.24; out.pole = 0.31;
+  out.chimney = new THREE.Vector3(x - 0.02, 0.36, gz); out.top = 1.24;
 }
 /** One ring of windows at a given height. */
 function storeysAt(k: Kit, x: number, z: number, w: number, d: number, y: number, dist: number, seed: number) {
