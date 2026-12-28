@@ -26,7 +26,7 @@ const SETUPS = {
           if (o.deal) { s.phase = 'deal'; s.landed = at(o.deal); s.board[at(o.deal)] = 2; s.board[at('f3')] = 0; }
           if (o.end) { s.phase = 'over'; s.result = o.mate ? { winner: 0, by: 'checkmate' } : { winner: 0, by: 'bankrupt' }; }
         }
-        game.start('ai', game.persona, { state: R.toJSON(s), log: ['<b>Penny Farthing</b> built townhouses on g6', '<b>Penny Farthing</b> knight to f5', '<b>You</b> bought e4, The Old Quay'], history: [], stats: { rent: [640, 410], taken: [3, 2] } });
+        game.start('ai', game.persona, { state: R.toJSON(s), log: ['<b>Sam</b> built townhouses on g6', '<b>Sam</b> knight to f5', '<b>You</b> bought e4, The Old Quay'], history: [], stats: { rent: [640, 410], taken: [3, 2] } });
         if (n === 'saves') game.choose(at('c4')); if (n === 'mid') game.choose(at('c4'));
       }
       if (o.cam) { document.querySelector('#ui').style.display = 'none'; document.querySelector('#tags').style.display = 'none'; Object.assign(game.stage.world.goal, o.cam); } else { document.querySelector('#ui').style.display = ''; document.querySelector('#tags').style.display = ''; }

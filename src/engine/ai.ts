@@ -26,10 +26,11 @@ export interface Persona {
   slack?: number;
 }
 
+/** The ids are what saved games and win counts are stored under, so they stay as they are. */
 export const PERSONAS: Persona[] = [
-  { id: 'penny', name: 'Penny Farthing', title: 'Letting agent, first week', blurb: 'Buys whatever is nearest. Rarely looks past the next move.', time: 250, depth: 1, noise: 420, army: 0.7, land: 0.9, attack: 0.2, slack: 0.3 },
-  { id: 'baron', name: 'Baron Ashlar', title: 'Old money, new hotels', blurb: 'Builds early, squeezes rents and races to complete colour sets.', time: 700, depth: 2, noise: 25, army: 1, land: 1.15, attack: 1 },
-  { id: 'madame', name: 'Madame Zugzwang', title: 'Undefeated since the war', blurb: 'Reads several turns ahead and will happily trade a street for your king.', time: 1500, depth: 5, noise: 0, army: 1.15, land: 1, attack: 1.6 },
+  { id: 'penny', name: 'Sam', title: 'Letting agent, first week', blurb: 'Buys whatever is nearest. Rarely looks past the next move.', time: 250, depth: 1, noise: 420, army: 0.7, land: 0.9, attack: 0.2, slack: 0.3 },
+  { id: 'baron', name: 'Claire', title: 'Old money, new hotels', blurb: 'Builds early, squeezes rents and races to complete colour sets.', time: 450, depth: 2, noise: 25, army: 1, land: 1.15, attack: 1 },
+  { id: 'madame', name: 'Victor', title: 'Undefeated since the war', blurb: 'Reads several turns ahead and will happily trade a street for your king.', time: 900, depth: 5, noise: 0, army: 1.15, land: 1, attack: 1.6 },
 ];
 
 export interface Turn { move: Move | null; sales: Sale[]; deals: Deal[] }

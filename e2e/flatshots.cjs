@@ -16,7 +16,7 @@ const [out, W = 1440, H = 860, names = 'title,start,mid,picked,deal,debt,card,ov
       if (n === 'deal') { s.phase = 'deal'; s.landed = at('g4'); s.board[at('g4')] = 2; s.board[at('f3')] = 0; }
       if (n === 'debt') { s.phase = 'debt'; s.debt = 180; s.debtTo = 1; s.cash[0] = 0; s.landed = at('h5'); s.board[at('h5')] = 2; s.board[at('f3')] = 0; } if (n === 'card') { s.phase = 'card'; s.landed = at('c4'); }
       if (n === 'over') { s.phase = 'over'; s.result = { winner: 0, by: 'checkmate' }; }
-      game.start('ai', game.persona, { state: R.toJSON(s), log: ['<b>You</b> pawn to e4', '<b>Penny Farthing</b> built a castle on g5, and more', '<b>Penny Farthing</b> knight to f6', '<b>You</b> bought g3, Rose Gardens'], history: [], stats: { rent: [120, 60], taken: [1, 0] } });
+      game.start('ai', game.persona, { state: R.toJSON(s), log: ['<b>You</b> pawn to e4', '<b>Sam</b> built a castle on g5, and more', '<b>Sam</b> knight to f6', '<b>You</b> bought g3, Rose Gardens'], history: [], stats: { rent: [120, 60], taken: [1, 0] } });
       if (n !== 'start') { game.lastMove = { from: at('f8'), to: at('c5') }; } if (n === 'picked') game.choose(at('c4')); else game.draw();
     }, n);
     await p.waitForTimeout(n === 'over' ? 1700 : 450); await p.screenshot({ path: `${out}/${W}-${n}.png` });
