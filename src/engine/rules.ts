@@ -311,11 +311,11 @@ export function drawCard(s: State) {
 
 // ---------------------------------------------------------------- deals
 
-/** Why a square can't be built on, or null if it can (ignoring cash). Anything above a cottage needs the full colour set, and a set goes up evenly. */
+/** Why a square can't be built on, or null if it can (ignoring cash). Building needs the full colour set, and a set goes up evenly. */
 export function buildBlock(s: State, at: number, side: Side): 'max' | 'set' | 'even' | 'owner' | null {
   if (s.owner[at] !== side) return 'owner';
   if (s.level[at] >= TOP) return 'max';
-  if (setOwner(s, districtOf[at]) !== side) return s.level[at] >= 1 ? 'set' : null;
+  if (setOwner(s, districtOf[at]) !== side) return 'set';
   for (const l of SETS[districtOf[at]].lots) if (s.level[l] < s.level[at]) return 'even';
   return null;
 }

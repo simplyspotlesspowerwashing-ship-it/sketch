@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { CHANCE, STEP, RESALE, isChance, DISTRICTS, SETS, SQUARES, N, districtOf, isLot, sq, row, KING, PAWN, ROOK, QUEEN, KNIGHT, BISHOP, PIECE_WORTH, START_CASH, QUIET_LIMIT, TOP, priceOf, buildCost, baseRent } from '../src/engine/board.ts';
 import {
   newGame, clone, legalMoves, movesFrom, playMove, pseudoTargets, rentFor, attacked, makeMove, makeDeal, endTurn, possibleDeals, canAfford, legalDeals, setOwner, forSale, makeSale, possibleSales,
-  inCheck, buildBlock, topCard, cardEffect, drawCard, toJSON, fromJSON, rng,
+  inCheck, buildBlock, giftSquare, topCard, cardEffect, drawCard, toJSON, fromJSON, rng,
 } from '../src/engine/rules.ts';
 import type { State } from '../src/engine/rules.ts';
 import { DECK, cardMoney, cardText, estate, stakes } from '../src/engine/cards.ts';
@@ -112,16 +112,20 @@ describe('property', () => {
   it('sells only the coloured square just landed on', () => {
     const s = empty(), a = SETS[0].lots[0], b = SETS[1].lots[0]; s.board[b] = ROOK; land(s, a);
     expect(legalDeals(s)).toEqual([{ kind: 'buy', at: a, cost: priceOf(a) }]); expect(() => makeDeal(s, { kind: 'buy', at: b, cost: priceOf(b) })).toThrow();
-    makeDeal(s, legalDeals(s)[0]); expect(s.owner[a]).toBe(0); expect(legalDeals(s)).toEqual([{ kind: 'build', at: a, cost: buildCost(a, 1) }]);
+    makeDeal(s, legalDeals(s)[0]); expect(s.owner[a]).toBe(0); expect(legalDeals(s)).toEqual([]);
     endTurn(s); expect(s.landed).toBe(-1); expect(forSale(s)).toBe(-1);
     for (let i = 0; i < SQUARES; i++) if (!isLot(i)) { const q = empty(); land(q, i); expect(possibleDeals(q)).toEqual([]); }
   });
-  it('needs the full colour set above a cottage, builds evenly, and stops at a castle, on every set', () => {
+  it('keeps a cottage from a save made under the old rule, and can sell it', () => {
+    const s = empty(), a = SETS[0].lots[0]; s.owner[a] = 0; s.level[a] = 1; expect(buildBlock(s, a, 0)).toBe('set'); s.phase = 'debt'; s.debt = 5; s.landed = 0; s.board[0] = KING;
+    expect(possibleSales(s)).toEqual([{ kind: 'building', at: a, gain: buildCost(a, 1) * RESALE }]); makeSale(s, possibleSales(s)[0]); expect(s.level[a]).toBe(0); expect(s.owner[a]).toBe(0);
+  });
+  it('needs the full colour set to build at all, builds evenly, and stops at a castle, on every set', () => {
     for (const d of SETS) {
       const s = empty(), [a, b, c] = d.lots; s.phase = 'deal'; s.cash = [99999, 0]; s.owner[a] = s.owner[b] = 0;
       const build = (l: number) => makeDeal(s, legalDeals(s).find((q) => q.kind === 'build' && q.at === l)!);
-      build(a); expect(s.level[a]).toBe(1); expect(buildBlock(s, a, 0)).toBe('set'); expect(() => build(a)).toThrow();
-      s.owner[c] = 1; expect(buildBlock(s, a, 0)).toBe('set'); s.owner[c] = 0; expect(setOwner(s, d.id)).toBe(0);
+      for (const o of [-1, 1]) { s.owner[c] = o; for (const q of [a, b]) { expect(buildBlock(s, q, 0)).toBe('set'); expect(() => build(q)).toThrow(); } expect(giftSquare(s, 0)).toBe(-1); }
+      s.owner[c] = 0; expect(setOwner(s, d.id)).toBe(0); build(a); expect(s.level[a]).toBe(1);
       expect(buildBlock(s, a, 0)).toBe('even'); expect(() => build(a)).toThrow(); build(b); expect(buildBlock(s, a, 0)).toBe('even'); build(c); expect(buildBlock(s, a, 0)).toBe(null);
       for (let l = 2; l <= TOP; l++) for (const q of [c, a, b]) { build(q); expect(Math.max(...d.lots.map((x) => s.level[x])) - Math.min(...d.lots.map((x) => s.level[x]))).toBeLessThanOrEqual(1); }
       for (const q of d.lots) { expect(s.level[q]).toBe(4); expect(buildBlock(s, q, 0)).toBe('max'); }
