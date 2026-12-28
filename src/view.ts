@@ -12,7 +12,7 @@ export interface View {
   show(on: boolean): void;
   tween(d: number, fn: (k: number) => void): Promise<void>; wait(d: number): Promise<void>;
   sync(s: State): void; syncLots(s: State): void;
-  move(from: number, to: number, promotedTo: number, onHit: () => void): Promise<void>; leave(at: number): Promise<void>; claimed(at: number, side: number): Promise<void>;
+  move(from: number, to: number, promotedTo: number, onHit: () => void, victimAt?: number): Promise<void>; leave(at: number): Promise<void>; claimed(at: number, side: number): Promise<void>;
   chanceAt(at: number): void; built(at: number): void; pay(at: number, toSide: number, n: number): void; fireworks(side: number): void;
   mark(list: Iterable<[number, Mark]>): void; setLift(s: number): void; setHover(s: number): void;
   /** The picked-up piece follows the pointer. Only the flat board does this. */

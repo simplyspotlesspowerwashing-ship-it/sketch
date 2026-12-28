@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { CHANCE, STEP, RESALE, isChance, DISTRICTS, SETS, SQUARES, N, districtOf, isLot, sq, row, KING, PAWN, ROOK, QUEEN, KNIGHT, BISHOP, PIECE_WORTH, START_CASH, QUIET_LIMIT, TOP, priceOf, buildCost, baseRent } from '../src/engine/board.ts';
 import {
   newGame, clone, legalMoves, movesFrom, playMove, pseudoTargets, rentFor, attacked, makeMove, makeDeal, endTurn, possibleDeals, canAfford, legalDeals, setOwner, forSale, makeSale, possibleSales,
-  inCheck, buildBlock, giftSquare, topCard, cardEffect, drawCard, toJSON, fromJSON, rng,
+  inCheck, kingSquare, buildBlock, giftSquare, topCard, cardEffect, drawCard, toJSON, fromJSON, rng,
 } from '../src/engine/rules.ts';
 import type { State } from '../src/engine/rules.ts';
 import { DECK, cardMoney, cardText, estate, stakes } from '../src/engine/cards.ts';
@@ -37,6 +37,40 @@ describe('board', () => {
     for (const k of [1, -1]) expect([PAWN, KNIGHT, BISHOP, ROOK, QUEEN, KING].map((p) => n(p * k))).toEqual([8, 2, 2, 2, 1, 1]);
     expect(s.board.indexOf(KING) % N).toBe(s.board.indexOf(-KING) % N);
   });
+});
+
+const at = (n: string) => n.charCodeAt(0) - 97 + (+n[1] - 1) * N, uci = (m: string) => ({ from: at(m), to: at(m.slice(2)) });
+/** A position from standard chess notation. */
+const fen = (f: string): State => {
+  const [b, turn, rights, ep] = f.split(' '), s = newGame(1); s.board.fill(0); b.split('/').forEach((line, i) => { let c = 0; for (const ch of line) if (+ch) c += +ch; else { const p = 'pnbrqk'.indexOf(ch.toLowerCase()) + 1; s.board[sq(c++, 7 - i)] = ch === ch.toLowerCase() ? -p : p; } });
+  s.turn = turn === 'w' ? 0 : 1; s.castle = [...'KQkq'].reduce((n, c, i) => n + (rights.includes(c) ? 1 << i : 0), 0); s.ep = ep === '-' ? -1 : at(ep); return s;
+};
+const lines = (s: State, depth: number): number => { const l = legalMoves(s); if (depth === 1) return l.length; let n = 0; for (const m of l) { const t = clone(s); playMove(t, m); t.turn = t.turn ? 0 : 1; t.debt = 0; n += lines(t, depth - 1); } return n; };
+
+describe('all the rules of chess', () => {
+  // Published move counts for positions chosen to catch mistakes in castling, en passant, promotion, pins and checks.
+  const known: [string, string, number[]][] = [
+    ['castling both ways, pins and en passant', 'r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq -', [48, 2039, 97862]],
+    ['en passant that would uncover the king', '8/2p5/3p4/KP5r/1R3p1k/8/4P1P1/8 w - -', [14, 191, 2812, 43238]],
+    ['promotion and castling through check', 'r3k2r/Pppp1ppp/1b3nbN/nP6/BBP1P3/q4N2/Pp1P2PP/R2Q1RK1 w kq -', [6, 264, 9467]],
+    ['promotion with capture', 'rnbq1k1r/pp1Pbppp/2p5/8/2B5/8/PPP1NnPP/RNBQK2R w KQ -', [44, 1486, 62379]],
+  ];
+  for (const [name, f, counts] of known) it(name, () => { expect(counts.map((_, i) => lines(fen(f), i + 1))).toEqual(counts); }, 30000);
+  it('castling moves the rook too, and is lost once the king or that rook has moved, been taken or been sold', () => {
+    const s = fen('r3k2r/8/8/8/8/8/8/R3K2R w KQkq -'), can = (q: State) => movesFrom(q, at('e1')).filter((m) => Math.abs(m.to - at('e1')) === 2 && !m.blocked).map((m) => m.to).sort();
+    expect(can(s)).toEqual([at('c1'), at('g1')]); const k = clone(s); expect(playMove(k, uci('e1g1')).rook).toEqual([at('h1'), at('f1')]); expect([k.board[at('g1')], k.board[at('f1')], k.board[at('h1')], k.board[at('e1')]]).toEqual([KING, ROOK, 0, 0]);
+    const q = clone(s); playMove(q, uci('e1c1')); expect([q.board[at('c1')], q.board[at('d1')], q.board[at('a1')]]).toEqual([KING, ROOK, 0]);
+    const back = clone(s); playMove(back, uci('h1h2')); playMove(back, uci('h2h1')); expect(can(back)).toEqual([at('c1')]);
+    const sold = clone(s); sold.phase = 'debt'; sold.debt = 10; sold.landed = at('c1'); makeSale(sold, possibleSales(sold).find((x) => x.at === at('a1'))!); sold.board[at('a1')] = ROOK; expect(can(sold)).toEqual([at('g1')]);
+    const old = toJSON(s) as Partial<ReturnType<typeof toJSON>>; delete old.castle; delete old.ep; delete old.seen; expect(can(fromJSON(old as ReturnType<typeof toJSON>))).toEqual([at('c1'), at('g1')]);
+  });
+  it('en passant takes the pawn beside, pays for it, charges rent where it lands, and lasts one turn', () => {
+    const s = newGame(1); s.board.fill(0); for (const [n, p] of [['e1', KING], ['e8', -KING], ['b5', PAWN], ['a7', -PAWN], ['h7', -PAWN], ['h2', PAWN]] as [string, number][]) s.board[at(n)] = p; s.turn = 1; s.owner[at('a6')] = 1; const c = s.cash[0];
+    makeMove(s, uci('a7a5')); expect(s.ep).toBe(at('a6')); if (s.phase === 'deal') endTurn(s); const later = clone(s), r = makeMove(s, uci('b5a6')); expect([r.captured, r.victim, s.board[at('a5')], s.board[at('a6')]]).toEqual([-PAWN, at('a5'), 0, PAWN]); expect(s.cash[0]).toBe(c + PIECE_WORTH[PAWN] - baseRent(at('a6'), 0));
+    playMove(later, uci('h2h3')); playMove(later, uci('h7h6')); expect(later.ep).toBe(-1); expect(pseudoTargets(later, at('b5'))).toEqual([at('b6')]);
+  });
+  it('a pawn becomes whatever is chosen', () => { for (const promo of [QUEEN, ROOK, BISHOP, KNIGHT]) { const s = fen('4k3/8/8/8/8/8/p7/4K3 b - -'); playMove(s, { ...uci('a2a1'), promo }); expect(s.board[0]).toBe(-promo); } });
+  it('every rival castles, takes and promotes without breaking a rule', () => { let castled = 0; for (let g = 0; g < 6; g++) { const s = newGame(g + 50), rand = rng(g); while (!s.result && s.round < 60) takeTurn(s, { ...PERSONAS[g % PERSONAS.length], time: 8 }, rand, (w, x) => { if (w === 'move' && x.rook) castled++; }); for (const q of [0, 1] as const) expect(kingSquare(s, q)).toBeGreaterThanOrEqual(0); } expect(castled).toBeGreaterThan(0); }, 60000);
 });
 
 describe('movement', () => {
@@ -267,14 +301,12 @@ describe('endings', () => {
     const s = empty(); s.board[sq(3, 3)] = ROOK; s.phase = 'deal'; s.quiet = QUIET_LIMIT * 2 - 1; expect((endTurn(clone(s)), s.result)).toBe(null); s.quiet++; endTurn(s); expect(s.result).toEqual({ winner: -1, by: 'draw' });
     const k = empty(); k.phase = 'deal'; endTurn(k); expect(k.result).toEqual({ winner: -1, by: 'draw' });
   });
-  it('no legal move and no check is a pass, not a loss', () => {
-    const s = empty();
-    s.board[sq(0, 6)] = ROOK; s.board[sq(6, 0)] = ROOK;
-    s.phase = 'deal';
-    const ev = endTurn(s);
-    expect(ev.some((e) => e.type === 'pass')).toBe(true);
-    expect(s.phase).toBe('deal');
-    expect(s.result).toBe(null);
+  it('no legal move and no check is stalemate, a draw', () => {
+    const s = empty(); s.board[sq(0, 6)] = ROOK; s.board[sq(6, 0)] = ROOK; s.phase = 'deal'; endTurn(s); expect(s.result).toEqual({ winner: -1, by: 'stalemate' });
+  });
+  it('is a draw the third time a position comes up, but not if money or property changed in between', () => {
+    const play = (spend: boolean) => { const s = newGame(1); let n = 0; for (const step of 'b1c3 b8c6 c3b1 c6b8 b1c3 b8c6 c3b1 c6b8'.split(' ')) { if (s.result) break; makeMove(s, uci(step)); if (s.phase !== 'deal') throw new Error(s.phase); if (spend) s.cash[0] -= 1; endTurn(s); n++; } return [s.result, n]; };
+    expect(play(false)).toEqual([{ winner: -1, by: 'repetition' }, 8]); expect(play(true)).toEqual([null, 8]);
   });
 });
 
@@ -289,11 +321,11 @@ describe('ai and saves', () => {
   it('sees a mate coming next move and avoids it', () => {
     // Fool's mate setup: white must not push the g-pawn two squares.
     const s = newGame(); s.board[sq(5, 1)] = 0; s.board[sq(5, 2)] = PAWN; s.board[sq(4, 6)] = 0; s.board[sq(4, 4)] = -PAWN;
-    for (let i = 0; i < 6; i++) { const t = chooseTurn(s, { ...PERSONAS[1], time: 400 }, rng(i)); expect(t.move).not.toEqual({ from: sq(6, 1), to: sq(6, 3) }); }
+    for (const p of PERSONAS.slice(2)) for (let i = 0; i < 4; i++) { const t = chooseTurn(s, { ...p, time: 400 }, rng(i)); expect(t.move).not.toEqual({ from: sq(6, 1), to: sq(6, 3) }); }
   });
   it('pays its debts by selling, and takes ruin only when there is nothing else', () => {
     const s = empty(); s.turn = 1; s.cash = [0, 0]; for (const d of SETS) { own(s, d.id, 0); d.lots.forEach((l) => (s.level[l] = 4)); } s.board[sq(7, 7)] = 0; s.board[sq(3, 4)] = -KING; s.board[sq(7, 6)] = -PAWN;
-    takeTurn(s, { ...PERSONAS[2], time: 100 }, rng(1)); expect([null, 'bankrupt']).toContain(s.result?.by ?? null); expect(s.debt >= 0).toBe(true);
+    takeTurn(s, { ...PERSONAS[4], time: 100 }, rng(1)); expect([null, 'bankrupt']).toContain(s.result?.by ?? null); expect(s.debt >= 0).toBe(true);
   });
   it('round-trips through JSON', () => {
     const s = newGame();

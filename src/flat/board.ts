@@ -36,7 +36,7 @@ export class Flat implements View {
   private loop = (now: number) => {
     if (!this.on) return; requestAnimationFrame(this.loop);
     const dt = Math.min(0.3, (now - this.last) / 1000), run = this.tweens; this.last = now; this.tweens = [];
-    const left = run.filter((t) => { t.t += (dt * this.speed) / t.d; const k = Math.min(1, t.t); t.fn(k); if (k >= 1) t.done(); return k < 1; });
+    const left = run.filter((t) => { t.t += (dt * this.speed) / t.d; const k = Math.min(1, t.t); try { t.fn(k); } catch (e) { console.warn(e); } if (k >= 1) t.done(); return k < 1; });
     this.tweens = left.concat(this.tweens); this.onFrame(dt);
   };
   tween(d: number, fn: (k: number) => void): Promise<void> { if (!this.on) { fn(1); return Promise.resolve(); } return new Promise((done) => this.tweens.push({ t: 0, d, fn, done })); }
@@ -74,9 +74,9 @@ export class Flat implements View {
     }); this.stand();
   }
   private stand() { this.cells.forEach((c, i) => c.classList.toggle('occ', this.pieces.has(i))); }
-  async move(from: number, to: number, promotedTo: number, onHit: () => void) {
-    const m = this.pieces.get(from)!, victim = this.pieces.get(to), x0 = m.x, y0 = m.y, x1 = col(to), y1 = N - 1 - row(to), far = Math.hypot(x1 - x0, y1 - y0);
-    this.lifted = -1; this.pieces.delete(from); this.pieces.set(to, m); m.el.classList.remove('up'); m.el.classList.add('go');
+  async move(from: number, to: number, promotedTo: number, onHit: () => void, victimAt = to) {
+    const m = this.pieces.get(from)!, victim = this.pieces.get(victimAt), x0 = m.x, y0 = m.y, x1 = col(to), y1 = N - 1 - row(to), far = Math.hypot(x1 - x0, y1 - y0);
+    this.lifted = -1; this.pieces.delete(from); this.pieces.delete(victimAt); this.pieces.set(to, m); m.el.classList.remove('up'); m.el.classList.add('go');
     // The browser runs the slide itself, so it stays even when the page is busy. The wait beside it keeps the game in step.
     const d = far < 0.8 ? 0.06 : 0.2, a = m.el.style.transform; this.place(m, x1, y1); if (this.on) m.el.animate([{ transform: a }, { transform: m.el.style.transform }], { duration: (d * 1000) / this.speed, easing: 'cubic-bezier(.25,.8,.35,1)' });
     await this.wait(d / 0.7);

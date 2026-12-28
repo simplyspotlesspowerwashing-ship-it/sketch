@@ -145,3 +145,11 @@ body.ready #fade { opacity: 0; transition-duration: .6s; }
 .chance h3 { font-size: 27px; margin-top: 20px; padding: 0 12px; } .chance p { font-size: 16px; line-height: 1.4; padding: 10px 18px 0; text-wrap: balance; } .chance strong { font: 400 44px/1 'Yeseva One', serif; margin-top: auto; color: #b3301d; } .chance .good strong { color: #1c7a47; } .chance footer { font-size: 14px; font-weight: 600; color: #44546a; padding: 8px 12px 16px; }
 @media (max-width: 719px) { .chance { top: 41%; } } @media (max-width: 719px) and (max-height: 760px) { .chance { scale: .86; } } @media (max-height: 560px) { .chance { top: 40%; scale: .72; } }
 @media (prefers-reduced-motion: reduce) { .chance, .flip { animation-duration: .01s; animation-delay: 0s; } }
+
+.promo .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding-inline: 10px; } .promo .btn svg { height: 26px; width: 26px; flex: none; }
+/* Five rivals have to fit: the title closes up on short screens, and scrolls on the shortest. */
+.title { align-content: safe center; overflow: auto; } .rivals { gap: 7px; }
+@media (max-height: 860px) { .title { padding-block: 22px; } .title h1 { font-size: 58px !important; } .title h1 br { display: none; } .title .lede { margin: 12px 0 16px; font-size: 17px; } .rival { padding-block: 7px; } .rival svg { height: 36px; } }
+@media (max-width: 720px) { .title { align-content: safe end; } .title h1 { font-size: 46px !important; } .title h1 br { display: none; } }
+@media (max-height: 690px) { .title .lede { display: none; } .title .views { margin-top: 12px; } .rival { padding-block: 5px; } .rival svg { height: 30px; } .title .row { margin-top: 10px; } }
+@media (max-height: 560px) and (min-width: 600px) { .title > div { width: min(760px, 100%); } .rivals { grid-template-columns: 1fr 1fr; } .title h1 { font-size: 40px !important; } }

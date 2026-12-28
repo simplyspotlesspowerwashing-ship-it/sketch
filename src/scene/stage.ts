@@ -70,7 +70,7 @@ export class Stage implements View {
     const w = this.world;
     // A callback may start another tween, so the running list is taken first and survivors are put back in front of any newcomers.
     const running = this.tweens; this.tweens = [];
-    const left = running.filter((t) => { t.t += (real * this.speed) / t.d; const k = Math.min(1, t.t); t.fn(k); if (k >= 1) t.done(); return k < 1; });
+    const left = running.filter((t) => { t.t += (real * this.speed) / t.d; const k = Math.min(1, t.t); try { t.fn(k); } catch (e) { console.warn(e); } if (k >= 1) t.done(); return k < 1; });
     this.tweens = left.concat(this.tweens);
     if (this.orbit) w.goal.yaw += dt * 0.045;
     for (const [s, m] of this.pieces) {
@@ -95,10 +95,10 @@ export class Stage implements View {
   syncLots(s: State, animate = true) { this.lots.forEach((l, i) => l?.set(s.owner[i], s.level[i], animate)); this.life.refreshLights(this.lots); }
   private addPiece(p: number, at: number) { const m = makePiece(p); m.position.set(worldX(at), PAD_Y, worldZ(at)); this.board.add(m); this.pieces.set(at, m); m.userData.p = p; return m; }
 
-  async move(from: number, to: number, promotedTo: number, onHit: () => void) {
-    const m = this.pieces.get(from)!, victim = this.pieces.get(to); this.lifted = -1; this.hover = -1;
+  async move(from: number, to: number, promotedTo: number, onHit: () => void, victimAt = to) {
+    const m = this.pieces.get(from)!, victim = this.pieces.get(victimAt); this.lifted = -1; this.hover = -1;
     const p = m.userData.p as number, jump = Math.abs(p) === KNIGHT, x0 = m.position.x, z0 = m.position.z, y0 = m.position.y - PAD_Y, x1 = worldX(to), z1 = worldZ(to), dist = Math.hypot(x1 - x0, z1 - z0);
-    m.userData.busy = true; this.pieces.delete(from); m.renderOrder = 0;
+    m.userData.busy = true; this.pieces.delete(from); if (victimAt !== to) this.pieces.delete(victimAt); m.renderOrder = 0;
     const type = Math.abs(p), heavy = type === ROOK || type === QUEEN || type === KING, ux = (x1 - x0) / (dist || 1), uz = (z1 - z0) / (dist || 1);
     // Lean about the ground axis at right angles to the travel, whatever way the piece itself faces.
     const axis = new THREE.Vector3(uz, 0, -ux), q0 = m.quaternion.clone(), q = new THREE.Quaternion(), lean = (a: number, turn = 0) => { q.setFromAxisAngle(axis, a); m.quaternion.copy(q).multiply(q0); if (turn) m.rotateY(turn); };
@@ -121,7 +121,7 @@ export class Stage implements View {
     this.pieces.set(to, m); await land;
     if (promotedTo && promotedTo !== p && this.pieces.get(to) === m) await this.crown(m, promotedTo, to);
   }
-  /** A pawn reaches the far row: it spins up and comes down a queen. */
+  /** A pawn reaches the far row: it spins up and comes down as what it was made into. */
   private async crown(m: THREE.Mesh, p: number, at: number) {
     const x = worldX(at), z = worldZ(at), yaw = m.rotation.y; m.userData.busy = true;
     await this.tween(0.35, (t) => { m.position.y = PAD_Y + 0.5 * ease(t); m.rotation.y = yaw + t * t * 9; m.scale.setScalar(1 - 0.55 * t * t); });

@@ -1,11 +1,11 @@
 /** Turns clicks into rules calls and rules results into animation. The rules live in engine/, the picture in scene/. */
 import { Flat, levelIcon } from './flat/board.ts';
 import type { Mark, Quality, View } from './view.ts';
-import { DISTRICTS, SETS, SQUARES, STEP, TOP, QUIET_LIMIT, START_CASH, N, PIECE_NAME, PIECE_WORTH, LEVEL_NAME, PAWN, KNIGHT, BISHOP, ROOK, QUEEN, KING, districtOf, isLot, isChance, priceOf, buildCost, baseRent, lotValue, squareName } from './engine/board.ts';
+import { row, DISTRICTS, SETS, SQUARES, STEP, TOP, QUIET_LIMIT, START_CASH, N, PIECE_NAME, PIECE_WORTH, LEVEL_NAME, PAWN, KNIGHT, BISHOP, ROOK, QUEEN, KING, districtOf, isLot, isChance, priceOf, buildCost, baseRent, lotValue, squareName } from './engine/board.ts';
 import type { Side } from './engine/board.ts';
 import {
   newGame, clone, toJSON, fromJSON, movesFrom, makeMove, makeDeal, makeSale, possibleSales, cardEffect, drawCard, endTurn, possibleDeals, canAfford, legalDeals, inCheck, setsHeld, lotsHeld, setOwner, kingSquare,
-  netWorth, sideOf, other, buildBlock, rentFor, rentOf,
+  PROMOTIONS, netWorth, sideOf, other, buildBlock, rentFor, rentOf,
 } from './engine/rules.ts';
 import type { Deal, Move, Sale, State } from './engine/rules.ts';
 import { DECK, cardText, stakes } from './engine/cards.ts';
@@ -23,6 +23,8 @@ interface Tag { el: HTMLElement; s: number; k: number; to?: string; float: boole
 type Look = '3d' | '2d';
 const forced = new URLSearchParams(location.search).get('q') as Quality | null, asked = new URLSearchParams(location.search).get('view') as Look | null;
 
+/** The piece shown beside each rival, weakest first. */
+const RANKS = [PAWN, KNIGHT, BISHOP, ROOK, QUEEN];
 export class Game {
   stage: View; private views: Partial<Record<Look, View>> = {}; private switching = false; ui = document.querySelector<HTMLElement>('#ui')!; tagBox = document.querySelector<HTMLElement>('#tags')!;
   state: State | null = null; mode: 'ai' | 'duo' = 'ai'; persona: Persona = PERSONAS[0]; busy = false; screen: 'title' | 'play' | 'over' = 'title';
@@ -51,8 +53,23 @@ export class Game {
     if (this.views['3d']) return this.views['3d'];
     const [{ Stage }, { detail }] = await Promise.all([import('./scene/stage.ts'), import('./scene/noise.ts')]), first = forced ?? (this.opts.quality === 'auto' ? this.auto : this.opts.quality); detail.k = { high: 1, medium: 0.6, low: 0.35 }[first];
     const v = new Stage(document.querySelector('#view')!, first); this.bindBoard(v.world.canvas);
+    v.world.canvas.addEventListener('webglcontextlost', () => this.dropTown(v));
     v.onSlow = () => { if (forced || this.opts.quality !== 'auto' || this.auto === 'low') return; this.auto = this.auto === 'high' ? 'medium' : 'low'; store.set('auto', this.auto); v.world.setQuality(this.auto); };
     return (this.views['3d'] = v);
+  }
+  /** The device took its graphics memory back, which leaves the town blank. The game carries on in 2D, and the town is built afresh if asked for. */
+  private dropTown(v: View) {
+    if (this.views['3d'] !== v) return; delete this.views['3d'];
+    if (this.stage === v) { this.adopt(this.views['2d']!); this.draw(); this.toast('Your device ran short of graphics memory, so here’s the 2D board. Your game carries on.', 6); }
+    const c = v.world.canvas, n = c.cloneNode() as HTMLElement; n.removeAttribute('style'); c.replaceWith(n);
+  }
+  private lastFault = '';
+  /** Last resort if something unforeseen goes wrong in a turn: redraw from the game's own record and carry on, so a fault never ends the game. */
+  private rescue(e: unknown) {
+    console.warn(e); const s = this.state; if (!s || this.screen !== 'play') return; const spot = `${s.round}/${s.turn}/${s.phase}`, again = spot === this.lastFault, side = s.turn; this.lastFault = spot; this.run++; this.dropCard();
+    // The same fault twice: finish the rival's turn without any show.
+    if (again && !this.human(side)) for (let n = 0; n < 60 && !s.result && s.turn === side; n++) { if (s.phase === 'card') drawCard(s); else if (s.phase === 'debt') makeSale(s, possibleSales(s)[0]); else if (s.phase === 'move') makeMove(s, anyTurn(s).move!); else endTurn(s); }
+    this.stage.sync(s); this.begin();
   }
   /** Puts a board on screen in place of the other. The game itself, even a rival's turn in progress, carries on. */
   private adopt(v: View) {
@@ -116,7 +133,7 @@ export class Game {
 
   // ------------------------------------------------------------ turns
   private begin() {
-    const s = this.state!; this.sel = this.focus = -1;
+    const s = this.state!; this.sel = this.focus = -1; this.promo = null;
     if (s.result) { this.finish(); return; }
     if (this.human(s.turn)) {
       this.busy = false;
@@ -196,8 +213,8 @@ export class Game {
     const s = this.state!, me = s.turn, p = s.board[m.from], run = this.run; this.busy = true; this.sel = -1; this.inspect = -1;
     const before = s.owner[m.to], r = makeMove(s, m); this.lastMove = m; this.clearTags(); this.stage.mark([]); this.draw();
     if (r.captured) this.stats.taken[me]++; this.stats.rent[other(me)] += r.rent - s.debt;
-    this.log.unshift(`<b>${this.name(me)}</b> ${r.captured ? `took a ${PIECE_NAME[Math.abs(r.captured)].toLowerCase()} on` : `${PIECE_NAME[Math.abs(p)].toLowerCase()} to`} ${squareName(m.to)}${r.prize ? `, +${$(r.prize)}` : ''}${r.rent ? `, ${s.debt ? 'owes' : 'paid'} ${$(r.rent)} rent` : ''}${r.promoted ? ', made queen' : ''}`);
-    await this.stage.move(m.from, m.to, s.board[m.to], () => play(r.captured ? 'capture' : 'place'));
+    this.log.unshift(r.rook ? `<b>${this.name(me)}</b> castled ${m.to > m.from ? 'king' : 'queen'} side` : `<b>${this.name(me)}</b> ${r.captured ? `took a ${PIECE_NAME[Math.abs(r.captured)].toLowerCase()} on` : `${PIECE_NAME[Math.abs(p)].toLowerCase()} to`} ${squareName(m.to)}${r.victim !== m.to ? ' en passant' : ''}${r.prize ? `, +${$(r.prize)}` : ''}${r.rent ? `, ${s.debt ? 'owes' : 'paid'} ${$(r.rent)} rent` : ''}${r.promoted ? `, now a ${PIECE_NAME[Math.abs(s.board[m.to])].toLowerCase()}` : ''}`);
+    await Promise.all([this.stage.move(m.from, m.to, s.board[m.to], () => play(r.captured ? 'capture' : 'place'), r.victim), r.rook && this.stage.move(r.rook[0], r.rook[1], 0, () => {})]);
     if (run !== this.run) return;
     if (r.prize) { this.float(m.to, `+${$(r.prize)}`); play('coin'); this.draw(); if (r.rent) await this.stage.wait(0.7); if (run !== this.run) return; }
     if (r.rent) {
@@ -273,7 +290,7 @@ export class Game {
     const slide = (dx: number, dy: number) => { const g = this.stage.world.goal, k = (2 * g.dist * Math.tan((this.stage.world.camera.fov * Math.PI) / 360)) / innerHeight, c = Math.cos(g.yaw), s = Math.sin(g.yaw), f = dy / Math.max(0.4, Math.sin(g.pitch)); g.x -= (dx * c + f * s) * k; g.z -= (f * c - dx * s) * k; this.moved = true; this.stage.world.settle(); };
     c.addEventListener('contextmenu', (e) => e.preventDefault());
     const at = (e: PointerEvent) => this.stage.pick(e.clientX, e.clientY, this.sel >= 0 ? (s) => this.targets().some((t) => t.to === s) : undefined);
-    c.addEventListener('pointerdown', (e) => { unlockAudio(); c.setPointerCapture(e.pointerId); pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); sliding = e.button > 0 || e.shiftKey; if (pts.size === 1) multi = false; if (sliding) { moved = 99; dragPiece = false; } else if (pts.size === 1) { moved = 0; downSq = this.stage.pick(e.clientX, e.clientY); dragPiece = this.canPick(downSq); } else { moved = 99; multi = true; if (dragPiece) { dragPiece = false; this.stage.setLift(this.sel); } } pinch = 0; });
+    c.addEventListener('pointerdown', (e) => { unlockAudio(); c.setPointerCapture(e.pointerId); if (e.isPrimary) pts.clear(); /* a first finger means any other on record was lifted unseen */ pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); sliding = e.button > 0 || e.shiftKey; if (pts.size === 1) multi = false; if (sliding) { moved = 99; dragPiece = false; } else if (pts.size === 1) { moved = 0; downSq = this.stage.pick(e.clientX, e.clientY); dragPiece = this.canPick(downSq); } else { moved = 99; multi = true; if (dragPiece) { dragPiece = false; this.stage.setLift(this.sel); } } pinch = 0; });
     c.addEventListener('pointermove', (e) => {
       const p = pts.get(e.pointerId);
       if (!p) { if (e.pointerType === 'mouse') this.over(at(e)); return; }
@@ -288,11 +305,11 @@ export class Game {
     });
     const up = (e: PointerEvent) => {
       if (!pts.delete(e.pointerId)) return; c.style.cursor = '';
-      pinch = 0; if (e.type === 'pointercancel' || multi) { if (dragPiece) this.stage.setLift(this.sel); return; }
+      pinch = 0; if (e.type !== 'pointerup' || multi) { if (dragPiece) this.stage.setLift(this.sel); return; }
       const s = at(e);
       if (moved < 10) this.click(s); else if (dragPiece && this.sel >= 0 && s !== downSq) this.click(s, true); else if (dragPiece) this.stage.setLift(this.sel);
     };
-    c.addEventListener('pointerup', up); c.addEventListener('pointercancel', up);
+    c.addEventListener('pointerup', up); c.addEventListener('pointercancel', up); c.addEventListener('lostpointercapture', up);
     c.addEventListener('pointerleave', () => this.over(-1));
   }
   private bind() {
@@ -309,7 +326,7 @@ export class Game {
     addEventListener('keydown', (e) => {
       if (e.ctrlKey || e.metaKey || e.altKey) { if (e.key === 'z') this.undo(); return; }
       const k = e.key.toLowerCase();
-      if (k === 'escape') { if (this.sheet) { this.sheet = null; this.draw(); } else { this.sel = -1; this.inspect = -1; this.draw(); } }
+      if (k === 'escape') { if (this.sheet) { this.sheet = null; this.draw(); } else { this.promo = null; this.sel = -1; this.inspect = -1; this.draw(); } }
       else if (this.sheet || this.screen !== 'play') return;
       else if (k === 'u') this.undo(); else if (k === 'c') this.resetView();
       else if (k === 'e' && !this.busy && this.state?.phase === 'deal') void this.endTurn();
@@ -320,6 +337,7 @@ export class Game {
     this.ui.addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-a]'); if (b && !(b as HTMLButtonElement).disabled) { unlockAudio(); this.act(b.dataset.a!, b.dataset.v ?? ''); } else if ((e.target as HTMLElement).classList.contains('veil') && this.sheet) { this.sheet = null; this.draw(); } });
     this.ui.addEventListener('pointerover', (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>('.ledger [data-v]'); if (b) this.stage.mark(DISTRICTS[+b.dataset.v!].lots.map((l) => [l, 'pick'] as [number, Mark])); });
     this.ui.addEventListener('pointerout', (e) => { if ((e.target as HTMLElement).closest('.ledger')) this.marks(); });
+    addEventListener('unhandledrejection', (e) => this.rescue(e.reason));
     let wide = innerWidth > innerHeight;
     addEventListener('resize', () => { const turned = innerWidth > innerHeight !== wide; wide = innerWidth > innerHeight; if (this.screen === 'play') this.resetView(this.moved && !turned); this.draw(); });
   }
@@ -335,14 +353,18 @@ export class Game {
   private sales() { const s = this.state!; return s.phase === 'debt' ? possibleSales(s) : []; }
   private choose(s: number) { this.sel = s; this.inspect = -1; this.stage.setLift(s); play('lift'); this.draw(); }
   private dare = -1;
+  private promo: Move | null = null;
   private click(s: number, drag = false) {
+    this.promo = null;
     const st = this.state; if (!st || this.screen !== 'play' || this.busy) { if (this.screen === 'play' && s >= 0) { this.inspect = this.inspect === s ? -1 : s; this.drawDeed(); } return; }
     if (st.phase === 'move') {
       const t = this.targets().find((q) => q.to === s);
       if (t && !t.blocked) {
         // One slip shouldn't end the game: a move that can't be paid for has to be made twice.
         if (t.toll === 'ruin' && this.dare !== s) { this.dare = s; this.stage.setLift(this.sel); play('no'); this.toast(`The rent there is ${$(t.rent)}. Even selling everything you couldn’t pay it, and you’d be bankrupt. Tap again to go anyway.`, 5); return; }
-        this.dare = -1; void this.playerMove({ from: this.sel, to: s }); return;
+        this.dare = -1; const m = { from: this.sel, to: s };
+        if (Math.abs(st.board[m.from]) === PAWN && (row(s) === 0 || row(s) === N - 1)) { this.promo = m; this.stage.setLift(this.sel); this.draw(); return; }
+        void this.playerMove(m); return;
       }
       if (t) { play('no'); this.stage.setLift(this.sel); this.toast(inCheck(st, st.turn) ? 'That leaves your king in check.' : 'That would expose your king.'); return; }
       this.dare = -1;
@@ -411,6 +433,7 @@ export class Game {
     else if (a === 'again') this.start(this.mode, this.persona); else if (a === 'title') this.title();
     else if (a === 'sheet') { this.sheet = v || null; this.draw(); } else if (a === 'undo') this.undo(); else if (a === 'cam') this.resetView();
     else if (a === 'ledger') { this.ledger = !this.ledger; this.draw(); }
+    else if (a === 'promo') { const m = this.promo; this.promo = null; if (m && !this.busy) void this.playerMove({ ...m, promo: +v }); }
     else if (a === 'confirm') this.confirm(); else if (a === 'end' && !this.busy) void this.endTurn();
     else if (a === 'opt') { const [k, x] = v.split('='); const o = this.opts as Record<string, unknown>; if (k !== 'view') o[k] = x === 'true' ? true : x === 'false' ? false : x; store.set('opts', o); if (k === 'sfx') setSfx(this.opts.sfx); if (k === 'music') setMusic(this.opts.music); if (k === 'view') { void this.setView(x as Look); return; } if (k === 'quality') this.stage.world.setQuality(this.opts.quality === 'auto' ? this.auto : this.opts.quality); this.draw(); }
   }
@@ -466,14 +489,14 @@ export class Game {
   private lookButtons() { return ([['3d', '3D town'], ['2d', '2D board']] as [Look, string][]).map(([v, l]) => { const on = this.stage.flat === (v === '2d'); return `<button class="btn ${on ? 'on' : ''}" aria-pressed="${on}" data-a="opt" data-v="view=${v}">${l}</button>`; }).join(''); }
   private titleHTML() {
     const w = store.get<Record<string, number>>('wins', {}), save = this.readSave();
-    return `<section class="title"><div><h1>Rook<br>& Rent</h1><p class="lede">Chess, on a town that’s for sale. Land on a coloured square and buy it. Collect a colour, build it up to castles, and charge your rival rent until they’re broke.</p>
+    return `<section class="title"><div><h1>Rook <br>& Rent</h1><p class="lede">Chess, on a town that’s for sale. Land on a coloured square and buy it. Collect a colour, build it up to castles, and charge your rival rent until they’re broke.</p>
       <div class="seg views" role="group" aria-label="Board">${this.lookButtons()}</div>
-      <div class="rivals">${PERSONAS.map((p, i) => `<button class="rival" data-a="new" data-v="${i}">${PIECE_ICON[[PAWN, ROOK, QUEEN][i]]}<div><b>${p.name}</b><span>${p.blurb}</span></div><em>${w[p.id] ? `${w[p.id]} won` : ['Easy', 'Medium', 'Hard'][i]}</em></button>`).join('')}</div>
+      <div class="rivals">${PERSONAS.map((p, i) => `<button class="rival" data-a="new" data-v="${i}">${PIECE_ICON[RANKS[i]]}<div><b>${p.name}</b><span>${p.blurb}</span></div><em>${w[p.id] ? `${w[p.id]} won` : p.title}</em></button>`).join('')}</div>
       <div class="row">${save ? '<button class="btn go" data-a="continue">Continue game</button>' : ''}<button class="btn" data-a="duo">Two players</button><button class="btn" data-a="sheet" data-v="help">How to play</button><button class="btn" data-a="sheet" data-v="menu">Settings</button></div></div></section>`;
   }
   private playHTML() {
     const s = this.state!;
-    const player = (i: Side) => { const held = setsHeld(s, i), deeds = s.owner.filter((o) => o === i).length, bump = this.shown[i] !== s.cash[i]; this.shown[i] = s.cash[i]; return `<section class="panel player p${i} ${s.turn === i && !s.result ? 'on' : ''}"><div class="crest">${PIECE_ICON[i ? (this.mode === 'ai' ? [PAWN, ROOK, QUEEN][PERSONAS.indexOf(this.persona)] : KING) : KING]}</div><div><div class="name"><span>${this.name(i)}</span></div><div class="cash num ${bump ? 'bump' : ''}">${$(s.cash[i])}</div><div class="sub"><span>${deeds} ${deeds === 1 ? 'square' : 'squares'}</span><span class="${held ? 'sets' : ''}">${held} ${held === 1 ? 'full set' : 'full sets'}</span></div></div></section>`; };
+    const player = (i: Side) => { const held = setsHeld(s, i), deeds = s.owner.filter((o) => o === i).length, bump = this.shown[i] !== s.cash[i]; this.shown[i] = s.cash[i]; return `<section class="panel player p${i} ${s.turn === i && !s.result ? 'on' : ''}"><div class="crest">${PIECE_ICON[i ? (this.mode === 'ai' ? RANKS[PERSONAS.indexOf(this.persona)] : KING) : KING]}</div><div><div class="name"><span>${this.name(i)}</span></div><div class="cash num ${bump ? 'bump' : ''}">${$(s.cash[i])}</div><div class="sub"><span>${deeds} ${deeds === 1 ? 'square' : 'squares'}</span><span class="${held ? 'sets' : ''}">${held} ${held === 1 ? 'full set' : 'full sets'}</span></div></div></section>`; };
     const ledger = `<nav class="panel ledger ${this.ledger ? 'open' : ''}" aria-label="Colour sets"><p>Own all 3 of a colour to build</p>${SETS.map((d) => { const c = setOwner(s, d.id); return `<button data-a="none" data-v="${d.id}" class="${c >= 0 ? 'full f' + c : ''}"><span class="sw" style="background:${d.color}"></span><span>${d.name}</span><span class="pips" aria-label="${this.name(0)} ${lotsHeld(s, d.id, 0)}, ${this.name(1)} ${lotsHeld(s, d.id, 1)}">${d.lots.map((l) => `<i class="${s.owner[l] >= 0 ? 'o' + s.owner[l] : ''}"></i>`).join('')}</span></button>`; }).join('')}${this.stage.flat ? `<div class="key"><span><i></i>For sale</span><span><i class="o0"></i>${this.name(0) === 'You' ? 'Yours' : this.name(0)}</span><span><i class="o1"></i>${this.name(1)}</span></div>` : ''}</nav>`;
     const look = `<button data-a="opt" data-v="view=${this.stage.flat ? '3d' : '2d'}" aria-label="${this.stage.flat ? 'Switch to the 3D town' : 'Switch to the 2D board'}" title="${this.stage.flat ? 'Switch to the 3D town' : 'Switch to the 2D board'}">${this.stage.flat ? ICON.town : ICON.flat}</button>`;
     const tools = `<div class="panel tools"><button class="only-small" data-a="ledger" aria-label="Colour sets" title="Colour sets">${ICON.book}</button><button data-a="undo" aria-label="Take back (U)" title="Take back (U)" ${this.canUndo() ? '' : 'disabled'}>${ICON.undo}</button>${this.stage.flat ? '' : `<button data-a="cam" aria-label="Reset view (C)" title="Reset view (C)">${ICON.cam}</button>`}${look}<button data-a="sheet" data-v="help" aria-label="How to play" title="How to play">${ICON.help}</button><button data-a="sheet" data-v="menu" aria-label="Menu" title="Menu">${ICON.menu}</button></div>`, dock = this.screen === 'play' ? this.dockHTML() : '';
@@ -491,6 +514,7 @@ export class Game {
     if (this.busy) return wrap(`<p class="hint idle">&nbsp;</p>`);
     if (s.phase === 'move') {
       const al = inCheck(s, me) ? `<div class="alert">${this.mode === 'duo' ? `${this.name(me)} is` : 'You are'} in check.</div>` : '', who = this.mode === 'duo' ? `<b>${this.name(me)} to move.</b> ` : '<b>Your move.</b> ';
+      if (this.promo) return wrap(`<div class="row act promo"><div class="what grow"><b>Your pawn becomes a…</b></div>${PROMOTIONS.map((p) => `<button class="btn" data-a="promo" data-v="${p}">${PIECE_ICON[p]}${PIECE_NAME[p]}</button>`).join('')}</div>`, al);
       if (this.sel < 0) return wrap(`<p class="hint">${who}${s.round <= 2 ? 'Land on a coloured square and you can buy it.' : 'Choose a piece.'}</p>`, al);
       const t = this.targets(), ok = t.some((q) => !q.blocked);
       return wrap(`<p class="hint"><b>${PIECE_NAME[Math.abs(s.board[this.sel])]}.</b> ${ok ? 'Choose where it goes.' : this.whyStuck(t.length)}</p>`, al);
@@ -533,12 +557,12 @@ export class Game {
       '<svg viewBox="0 0 62 62"><rect width="62" height="62" fill="#d9553b"/><circle cx="25" cy="37" r="14" fill="#ffcf5c"/><path d="M25 29v16" stroke="#9a6a10" stroke-width="4" stroke-linecap="round"/><path d="M46 14v26m-7-8 7 8 7-8" stroke="#fff4de" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>',
       '<svg viewBox="0 0 62 62"><rect width="62" height="62" fill="#14263c"/><path d="M16 48h30l-3-8H19zM20 38h22l4-16-8 6-7-13-7 13-8-6z" fill="#ffcf5c"/></svg>'];
     const rows: [string, string][] = [
-      ['Move one piece', 'A full chess army with the usual moves, including the pawn’s double first step. There is no castling or en passant.'],
+      ['Move one piece', 'A full chess army with the usual moves, with castling, en passant and your choice of piece when a pawn reaches the last row. To castle, move the king two squares towards the rook.'],
       ['Land on a colour to buy it', 'If the square you land on is coloured and nobody owns it, you can buy it. It stays yours even if your piece leaves or is taken. A red square is yours and a blue one is your rival’s. The two rows each side starts on are never for sale.'],
       ['Build to raise the rent', 'Once you own all 3 squares of a colour you can build on them, after any move: cottage, townhouses, mansion, castle. They go up evenly, so each square needs a cottage before any gets townhouses. There is no limit on how many colours you own. A rival who lands on your square pays you rent.'],
       ['Chance', `Landing on a gold question mark draws one of ${DECK.length} cards: windfalls, taxes, repairs for every building you own, or a bill for your rival. Amounts double after round ${STEP}, triple after round ${STEP * 2}, and so on.`],
       ['Sell up if you can’t pay', `A bill you can’t cover has to be raised by selling, at half price: buildings and squares first, then your pieces. Taking a rival piece pays its full worth: ${[PAWN, KNIGHT, BISHOP, ROOK, QUEEN].map((p) => `${PIECE_NAME[p].toLowerCase()} ${$(PIECE_WORTH[p])}`).join(', ')}.`],
-      ['Two ways to win', `Checkmate the king, or bankrupt your rival so they have nothing left to sell. You each start with ${$(START_CASH[0])} and get no pay between turns. If nothing changes for ${QUIET_LIMIT} rounds, it’s a draw.`]];
+      ['Two ways to win', `Checkmate the king, or bankrupt your rival so they have nothing left to sell. You each start with ${$(START_CASH[0])} and get no pay between turns. It’s a draw if a player has no legal move but isn’t in check, if the same position comes up three times, or if nothing changes for ${QUIET_LIMIT} rounds.`]];
     return `<div class="veil"><section class="sheet" role="dialog" aria-label="How to play"><button class="x" data-a="sheet" aria-label="Close">${ICON.close}</button><h2>How to play</h2><ul class="rules">${rows.map(([h, t], i) => `<li>${art[i]}<div><b>${h}</b><span>${t}</span></div></li>`).join('')}</ul><p style="font-size:15px;color:#3d4c61;margin-bottom:20px">${this.stage.flat ? 'Tap a piece and then a square, or drag it. The strip on a square is its set’s colour, and the houses on it are what’s built there. Red squares are yours, blue ones your rival’s. Tap an empty square to see its prices and rent.' : 'Drag the background to turn the board, right-drag or use two fingers to slide it, scroll or pinch to zoom in on the spot you point at.'}</p><button class="btn go" data-a="sheet">${this.screen === 'title' ? 'Close' : 'Play'}</button></section></div>`;
   }
   private menuHTML() {
@@ -547,7 +571,7 @@ export class Game {
   }
   private overHTML() {
     const s = this.state!, r = s.result!, w = r.winner as Side | -1, win = w < 0 ? 'A draw' : this.mode === 'duo' ? `${this.name(w === 1 ? 1 : 0)} wins` : w ? `${this.persona.name} wins` : 'You win', side: Side = w === 1 ? 1 : 0, l = this.name(other(side));
-    const by = r.by === 'checkmate' ? `Checkmate in round ${s.round}. ${l === 'You' ? 'Your' : l + '’s'} king has nowhere left to go.` : r.by === 'bankrupt' ? `Bankrupt in round ${s.round}. ${l} ${l === 'You' ? 'have' : 'has'} nothing left to sell.` : s.quiet >= QUIET_LIMIT * 2 ? `Nothing changed for ${QUIET_LIMIT} rounds.` : 'Only the two kings are left.';
+    const by = r.by === 'checkmate' ? `Checkmate in round ${s.round}. ${l === 'You' ? 'Your' : l + '’s'} king has nowhere left to go.` : r.by === 'bankrupt' ? `Bankrupt in round ${s.round}. ${l} ${l === 'You' ? 'have' : 'has'} nothing left to sell.` : r.by === 'stalemate' ? `Stalemate. ${this.name(s.turn)} ${this.name(s.turn) === 'You' ? 'have' : 'has'} no legal move, but ${this.name(s.turn) === 'You' ? 'aren’t' : 'isn’t'} in check.` : r.by === 'repetition' ? 'The same position came up three times.' : s.quiet >= QUIET_LIMIT * 2 ? `Nothing changed for ${QUIET_LIMIT} rounds.` : 'Only the two kings are left.';
     const part = (i: Side) => { let deeds = 0, army = 0; for (let q = 0; q < SQUARES; q++) { if (s.owner[q] === i) deeds += lotValue(q, s.level[q]); const p = s.board[q]; if (p && sideOf(p) === i) army += PIECE_WORTH[Math.abs(p)]; } return [s.cash[i], deeds, army, netWorth(s, i)]; }, a = part(0), b = part(1), T = ['Cash', 'Squares and buildings', 'Pieces', 'Worth'];
     const line = (n: string, x: string, y: string) => `<tr><td>${n}</td><td>${x}</td><td>${y}</td></tr>`;
     return `<div class="veil end"><section class="sheet over" role="dialog" aria-label="Result"><h2>${win}</h2><p class="by">${by}</p><table><tr><th></th><th>${this.name(0)}</th><th>${this.name(1).split(' ')[0]}</th></tr>${line('Rent collected', $(this.stats.rent[0]), $(this.stats.rent[1]))}${line('Pieces taken', String(this.stats.taken[0]), String(this.stats.taken[1]))}${T.map((n, i) => line(n, $(a[i]), $(b[i]))).join('')}</table><div class="row"><button class="btn go" data-a="again">Play again</button><button class="btn" data-a="undo">Take back</button><button class="btn" data-a="title">Menu</button></div></section></div>`;

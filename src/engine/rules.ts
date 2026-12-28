@@ -12,7 +12,7 @@ import { DECK, cardMoney, estate, stakes } from './cards.ts';
 import type { Card } from './cards.ts';
 import type { Side } from './board.ts';
 
-export type Result = { winner: Side | -1; by: 'checkmate' | 'bankrupt' | 'draw' };
+export type Result = { winner: Side | -1; by: 'checkmate' | 'bankrupt' | 'stalemate' | 'repetition' | 'draw' };
 
 export interface State {
   /** Signed piece per square: positive is side 0, negative is side 1. */
@@ -33,10 +33,17 @@ export interface State {
   landed: number;
   /** Turns since anything last changed for good. */
   quiet: number;
+  /** Castling still open, as bits: 1 and 2 are side 0's king and queen side, 4 and 8 side 1's. */
+  castle: number;
+  /** The square a pawn has just stepped over, if a rival pawn stands ready to take it there; otherwise -1. */
+  ep: number;
+  /** Fingerprints of the positions since the last lasting change, to spot repetition. Never edited in place: clones share it. */
+  seen: readonly number[];
   result: Result | null;
 }
 
-export interface Move { from: number; to: number }
+/** `promo` is what a pawn becomes on the last row; a queen if left out. */
+export interface Move { from: number; to: number; promo?: number }
 export type Deal =
   | { kind: 'buy'; at: number; cost: number }
   | { kind: 'build'; at: number; cost: number };
@@ -63,23 +70,25 @@ const BACK = [ROOK, KNIGHT, BISHOP, QUEEN, KING, BISHOP, KNIGHT, ROOK];
 export function newGame(seed = (Math.random() * 2 ** 31) | 0): State {
   const s: State = {
     board: new Int8Array(SQUARES), owner: new Int8Array(SQUARES).fill(-1), level: new Int8Array(SQUARES),
-    cash: [...START_CASH], turn: 0, phase: 'move', debt: 0, debtTo: -1, due: 0, dueTo: -1, seed, drawn: 0, round: 1, landed: -1, quiet: 0, result: null,
+    cash: [...START_CASH], turn: 0, phase: 'move', debt: 0, debtTo: -1, due: 0, dueTo: -1, seed, drawn: 0, round: 1, landed: -1, quiet: 0, castle: 15, ep: -1, seen: [], result: null,
   };
   for (let c = 0; c < N; c++) {
     s.board[sq(c, 0)] = BACK[c]; s.board[sq(c, 1)] = PAWN;
     s.board[sq(c, N - 1)] = -BACK[c]; s.board[sq(c, N - 2)] = -PAWN;
   }
+  s.seen = [fingerprint(s)];
   return s;
 }
 
 export const clone = (s: State): State => ({
   board: s.board.slice(), owner: s.owner.slice(), level: s.level.slice(), cash: [s.cash[0], s.cash[1]],
-  turn: s.turn, phase: s.phase, debt: s.debt, debtTo: s.debtTo, due: s.due, dueTo: s.dueTo, seed: s.seed, drawn: s.drawn, round: s.round, landed: s.landed, quiet: s.quiet, result: s.result,
+  turn: s.turn, phase: s.phase, debt: s.debt, debtTo: s.debtTo, due: s.due, dueTo: s.dueTo, seed: s.seed, drawn: s.drawn, round: s.round, landed: s.landed, quiet: s.quiet, castle: s.castle, ep: s.ep, seen: s.seen, result: s.result,
 });
 
-export const toJSON = (s: State) => ({ ...s, cash: [...s.cash] as State['cash'], board: [...s.board], owner: [...s.owner], level: [...s.level] });
+export const toJSON = (s: State) => ({ ...s, cash: [...s.cash] as State['cash'], board: [...s.board], owner: [...s.owner], level: [...s.level], seen: [...s.seen] });
+/** Saves from before castling and en passant get the starting rights; a king or rook that has left home loses them anyway. */
 export const fromJSON = (j: ReturnType<typeof toJSON>): State => ({
-  ...j, cash: [...j.cash] as State['cash'], board: Int8Array.from(j.board), owner: Int8Array.from(j.owner), level: Int8Array.from(j.level),
+  ...j, castle: j.castle ?? 15, ep: j.ep ?? -1, seen: j.seen ?? [], cash: [...j.cash] as State['cash'], board: Int8Array.from(j.board), owner: Int8Array.from(j.owner), level: Int8Array.from(j.level),
 });
 
 // ---------------------------------------------------------------- money
@@ -152,10 +161,11 @@ export function pseudoTargets(s: State, from: number, out: number[] = []): numbe
     for (const dc of [-1, 1]) {
       if (c + dc < 0 || c + dc >= N) continue;
       const t = sq(c + dc, r);
-      if (s.board[t] && sideOf(s.board[t]) !== side) out.push(t);
+      if (s.board[t] ? sideOf(s.board[t]) !== side : t === s.ep && s.board[sq(c + dc, row(from))] === (side ? PAWN : -PAWN)) out.push(t);
     }
   } else if (type === KNIGHT || type === KING) {
     for (const t of (type === KNIGHT ? HOPS : STEPS)[from]) if (free(t)) out.push(t);
+    if (type === KING && s.castle) castling(s, from, side, out);
   } else {
     const a = type === ROOK ? 4 : 0, b = type === BISHOP ? 4 : 8;
     for (let k = a; k < b; k++) {
@@ -167,6 +177,17 @@ export function pseudoTargets(s: State, from: number, out: number[] = []): numbe
   }
   return out;
 }
+
+/** The king goes two squares towards an unmoved rook. Nothing may stand between them, and it may not start in, cross or reach an attacked square. */
+function castling(s: State, from: number, side: Side, out: number[]) {
+  const home = sq(4, side ? N - 1 : 0), rook = side ? -ROOK : ROOK, foe = other(side), bits = side ? s.castle >> 2 : s.castle; if (from !== home || !(bits & 3)) return;
+  const b = s.board, k = bits & 1 && b[home + 3] === rook && !b[home + 1] && !b[home + 2], q = bits & 2 && b[home - 4] === rook && !b[home - 1] && !b[home - 2] && !b[home - 3];
+  if ((!k && !q) || attacked(s, home, foe)) return;
+  if (k && !attacked(s, home + 1, foe) && !attacked(s, home + 2, foe)) out.push(home + 2);
+  if (q && !attacked(s, home - 1, foe) && !attacked(s, home - 2, foe)) out.push(home - 2);
+}
+/** Castling rights lost when anything leaves or lands on a square. */
+const RIGHTS = Array.from({ length: SQUARES }, (_, i) => (({ [sq(0, 0)]: 2, [sq(4, 0)]: 3, [sq(7, 0)]: 1, [sq(0, N - 1)]: 8, [sq(4, N - 1)]: 12, [sq(7, N - 1)]: 4 }) as Record<number, number>)[i] ?? 0);
 
 /** Can `by` capture on this square right now? */
 export function attacked(s: State, at: number, by: Side): boolean {
@@ -195,18 +216,24 @@ export function kingSquare(s: State, side: Side): number {
 export const inCheck = (s: State, side: Side) => attacked(s, kingSquare(s, side), other(side));
 
 /** Captures (and collects for it), pays rent as far as the cash goes, promotes. No legality checks and no phase change. */
-export function playMove(s: State, m: Move): { rent: number; captured: number; prize: number; promoted: boolean } {
+export function playMove(s: State, m: Move): { rent: number; captured: number; prize: number; promoted: boolean; victim: number; rook: [number, number] | null } {
   const p = s.board[m.from], side = sideOf(p);
-  const captured = s.board[m.to], prize = PIECE_WORTH[Math.abs(captured)];
+  const type = Math.abs(p), passant = type === PAWN && col(m.from) !== col(m.to) && !s.board[m.to], victim = passant ? sq(col(m.to), row(m.from)) : m.to;
+  const captured = s.board[victim], prize = PIECE_WORTH[Math.abs(captured)];
   s.cash[side] += prize;
   const rent = rentFor(s, m.to, side), paid = Math.min(rent, s.cash[side]);
   s.cash[side] -= paid; s.cash[other(side)] += paid; s.debt = rent - paid; s.debtTo = other(side);
   s.landed = m.to;
-  s.quiet = captured || rent || Math.abs(p) === PAWN ? 0 : s.quiet + 1;
-  const promoted = Math.abs(p) === PAWN && row(m.to) === (side ? 0 : N - 1);
-  s.board[m.to] = promoted ? (side ? -QUEEN : QUEEN) : p;
+  s.quiet = captured || rent || type === PAWN ? 0 : s.quiet + 1;
+  const promoted = type === PAWN && row(m.to) === (side ? 0 : N - 1);
+  if (passant) s.board[victim] = 0;
+  s.board[m.to] = promoted ? (side ? -1 : 1) * (m.promo ?? QUEEN) : p;
   s.board[m.from] = 0;
-  return { rent, captured, prize, promoted };
+  const step = m.to - m.from, rook: [number, number] | null = type === KING && Math.abs(step) === 2 ? [step > 0 ? m.to + 1 : m.to - 2, (m.from + m.to) / 2] : null;
+  if (rook) { s.board[rook[1]] = s.board[rook[0]]; s.board[rook[0]] = 0; }
+  s.castle &= ~(RIGHTS[m.from] | RIGHTS[m.to]); s.ep = -1;
+  if (type === PAWN && Math.abs(step) === 2 * N) { const foe = side ? PAWN : -PAWN, c = col(m.to); if ((c > 0 && s.board[m.to - 1] === foe) || (c < N - 1 && s.board[m.to + 1] === foe)) s.ep = (m.from + m.to) / 2; }
+  return { rent, captured, prize, promoted, victim, rook };
 }
 
 /** What landing somewhere would mean for the purse: paid from cash, something has to be sold, or bankruptcy. */
@@ -221,11 +248,14 @@ export function movesFrom(s: State, from: number): { to: number; rent: number; t
     return { to, rent, blocked, toll: !t.debt ? 'cash' : !blocked && covers(t) ? 'sell' : 'ruin' };
   });
 }
+/** What a pawn can become, best first. */
+export const PROMOTIONS = [QUEEN, ROOK, BISHOP, KNIGHT];
 export function legalMoves(s: State, side: Side = s.turn): Move[] {
   const out: Move[] = [];
   for (let i = 0; i < SQUARES; i++) {
     if (!s.board[i] || sideOf(s.board[i]) !== side) continue;
-    for (const m of movesFrom(s, i)) if (!m.blocked) out.push({ from: i, to: m.to });
+    const last = Math.abs(s.board[i]) === PAWN && row(i) === (side ? 1 : N - 2);
+    for (const m of movesFrom(s, i)) if (!m.blocked) { if (last) for (const promo of PROMOTIONS) out.push({ from: i, to: m.to, promo }); else out.push({ from: i, to: m.to }); }
   }
   return out;
 }
@@ -259,7 +289,7 @@ export function possibleSales(s: State): Sale[] {
 }
 export function playSale(s: State, x: Sale): void {
   const me = s.turn, paid = Math.min(s.debt, x.gain);
-  if (x.kind === 'building') s.level[x.at]--; else if (x.kind === 'square') s.owner[x.at] = -1; else s.board[x.at] = 0;
+  if (x.kind === 'building') s.level[x.at]--; else if (x.kind === 'square') s.owner[x.at] = -1; else { s.board[x.at] = 0; s.castle &= ~RIGHTS[x.at]; }
   s.debt -= paid; if (s.debtTo !== -1) s.cash[s.debtTo] += paid; s.cash[me] += x.gain - paid;
 }
 /** Would selling everything clear the debt? */
@@ -381,14 +411,23 @@ export function endTurn(s: State): GameEvent[] {
   if (s.debt) { afterDebt(s); return s.result ? [{ type: 'over', result: s.result }] : []; }
   return startTurn(s);
 }
-/** Opens the move phase, or ends the game: mate, stalemate-as-pass, or a draw. */
+/** A number that stands for everything about a position that matters for repetition: board, property, money, whose turn, and rights. */
+function fingerprint(s: State): number {
+  let a = 2166136261, b = 5381; const mix = (n: number) => { a = Math.imul(a ^ n, 16777619); b = (Math.imul(b, 33) ^ n) | 0; };
+  for (let i = 0; i < SQUARES; i++) { mix(s.board[i] + 8); mix((s.owner[i] + 1) * 8 + s.level[i]); }
+  mix(s.cash[0]); mix(s.cash[1]); mix(s.turn); mix(s.castle); mix(s.ep + 1); return (a >>> 0) * 1048576 + (b >>> 12);
+}
+/** Opens the move phase, or ends the game: mate, stalemate, the third time a position comes up, or a long stretch in which nothing changes. */
 function startTurn(s: State): GameEvent[] {
-  const side = s.turn, 
+  const side = s.turn,
     // Having had to sell the last piece hiding the rival's king counts as giving check: the move passes.
     gave = inCheck(s, other(side)), stuck = gave || legalMoves(s).length === 0, over = (winner: Side | -1, by: Result['by']): GameEvent[] => { s.result = { winner, by }; s.phase = 'over'; return [{ type: 'over', result: s.result }]; };
   s.phase = 'move';
   if (stuck && !gave && inCheck(s, side)) return over(other(side), 'checkmate');
+  if (stuck && !gave) return over(-1, 'stalemate');
+  const now = fingerprint(s); s.seen = s.quiet ? [...s.seen, now] : [now];
+  if (s.seen.filter((x) => x === now).length >= 3) return over(-1, 'repetition');
   if (s.quiet >= QUIET_LIMIT * 2 || s.board.every((p) => !p || Math.abs(p) === KING)) return over(-1, 'draw');
-  if (stuck) { s.quiet++; s.phase = 'deal'; return [{ type: 'pass', side }]; }
+  if (gave) { s.quiet++; s.ep = -1; s.phase = 'deal'; return [{ type: 'pass', side }]; }
   return [];
 }

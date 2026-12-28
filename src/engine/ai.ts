@@ -24,13 +24,17 @@ export interface Persona {
   army: number; land: number; attack: number;
   /** Chance of forgetting to buy or build on a turn. */
   slack?: number;
+  /** Chance of just playing any move that doesn't lose on the spot. */
+  wander?: number;
 }
 
 /** The ids are what saved games and win counts are stored under, so they stay as they are. */
 export const PERSONAS: Persona[] = [
-  { id: 'penny', name: 'Sam', title: 'Letting agent, first week', blurb: 'Buys whatever is nearest. Rarely looks past the next move.', time: 250, depth: 1, noise: 420, army: 0.7, land: 0.9, attack: 0.2, slack: 0.3 },
-  { id: 'baron', name: 'Claire', title: 'Old money, new hotels', blurb: 'Builds early, squeezes rents and races to complete colour sets.', time: 450, depth: 2, noise: 25, army: 1, land: 1.15, attack: 1 },
-  { id: 'madame', name: 'Victor', title: 'Undefeated since the war', blurb: 'Reads several turns ahead and will happily trade a street for your king.', time: 900, depth: 5, noise: 0, army: 1.15, land: 1, attack: 1.6 },
+  { id: 'lily', name: 'Lily', title: 'Beginner', blurb: 'Still learning, often moves at random.', time: 200, depth: 1, noise: 700, army: 0.6, land: 0.8, attack: 0, slack: 0.5, wander: 0.45 },
+  { id: 'penny', name: 'Sam', title: 'Easy', blurb: 'Buys what’s nearest, rarely looks ahead.', time: 250, depth: 1, noise: 420, army: 0.7, land: 0.9, attack: 0.2, slack: 0.3 },
+  { id: 'ben', name: 'Ben', title: 'Medium', blurb: 'Sees simple threats, slips now and then.', time: 300, depth: 2, noise: 170, army: 0.9, land: 1, attack: 0.6, slack: 0.12 },
+  { id: 'baron', name: 'Claire', title: 'Hard', blurb: 'Races to complete sets and build.', time: 450, depth: 2, noise: 25, army: 1, land: 1.15, attack: 1 },
+  { id: 'madame', name: 'Victor', title: 'Expert', blurb: 'Reads several turns ahead.', time: 900, depth: 5, noise: 0, army: 1.15, land: 1, attack: 1.6 },
 ];
 
 export interface Turn { move: Move | null; sales: Sale[]; deals: Deal[] }
@@ -66,7 +70,7 @@ export function evaluate(s: State, w: Pick<Persona, 'army' | 'land' | 'attack'>)
     const o = sideOf(p), t = Math.abs(p), r = o ? N - 1 - row(i) : row(i), centre = 3 - Math.max(Math.abs(col(i) - 3), Math.abs(row(i) - 3));
     let v = PIECE_VALUE[t];
     if (t === PAWN) v += r * r * 5;
-    else if (t === KING) v += r === 0 ? 40 : -12 * r;
+    else if (t === KING) v += r === 0 ? 40 + (col(i) === 2 || col(i) === 6 ? 30 : 0) + ((o ? s.castle >> 2 : s.castle) & 3 ? 14 : 0) : -12 * r;
     else v += centre * 9 + (r > 0 ? 8 : 0);
     score[o] += v * w.army; if (t !== KING && t !== PAWN) force[o] += PIECE_VALUE[t];
     assets[o] += PIECE_WORTH[t] * RESALE;
@@ -261,6 +265,7 @@ export function chooseTurn(state: State, persona: Persona, rand: () => number = 
   options.sort((a, b) => b.score - a.score);
   let best = options[0];
   if (!best) return { move: null, sales: [], deals: [] };
+  if (persona.wander && rand() < persona.wander) { const safe = options.filter((o) => o.score > -WIN / 2); if (safe.length) return safe[(rand() * safe.length) | 0].turn; }
   if (best.next.result && best.score >= WIN / 2) return best.turn;
   let pool = options.slice(0, 160);
   try {

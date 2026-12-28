@@ -84,7 +84,7 @@ export const RESALE = 0.5;
 /** Nothing is paid out each round: this, rent and captures are all the money there is. */
 export const START_CASH: [number, number] = [1500, 1500];
 /** Rounds with no capture, pawn move, rent, purchase or building before the game is called a draw. */
-export const QUIET_LIMIT = 40;
+export const QUIET_LIMIT = 50;
 
 export const buildCost = (s: number, toLevel: number) => r5(priceOf(s) * BUILD_FACTOR[toLevel]);
 export const baseRent = (s: number, level: number) => r5(priceOf(s) * RENT_FACTOR[level]);
