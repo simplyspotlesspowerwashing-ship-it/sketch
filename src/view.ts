@@ -18,5 +18,5 @@ export interface View {
   /** The picked-up piece follows the pointer. Only the flat board does this. */
   drag(x: number, y: number): void;
   pick(x: number, y: number, prefer?: (s: number) => boolean): number;
-  screenOf(s: number): [number, number]; labelAt(s: number): [number, number]; floatAt(s: number, k: number): [number, number];
+  screenOf(s: number): [number, number]; labelAt(s: number, corner?: boolean): [number, number]; floatAt(s: number, k: number): [number, number];
 }

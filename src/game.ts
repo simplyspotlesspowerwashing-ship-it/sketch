@@ -19,7 +19,7 @@ const $ = (n: number) => '$' + n.toLocaleString('en-US');
 /** Sets light enough to need dark lettering on their deed. */
 const pale = (id: number) => (id === 9 || id === 2 || id === 6 ? 'pale' : '');
 const store = { get<T>(k: string, d: T): T { try { return JSON.parse(localStorage.getItem('rr.' + k) ?? 'null') ?? d; } catch { return d; } }, set(k: string, v: unknown) { try { localStorage.setItem('rr.' + k, JSON.stringify(v)); } catch { /* private window */ } } };
-interface Tag { el: HTMLElement; s: number; k: number; float: boolean; w?: number }
+interface Tag { el: HTMLElement; s: number; k: number; to?: string; float: boolean; w?: number }
 type Look = '3d' | '2d';
 const forced = new URLSearchParams(location.search).get('q') as Quality | null, asked = new URLSearchParams(location.search).get('view') as Look | null;
 
@@ -357,6 +357,12 @@ export class Game {
     const why = this.whyNot(s); if (why) { play('no'); this.toast(why, 3.4); }
     this.inspect = s === this.inspect || s < 0 || !isLot(s) ? -1 : s; this.draw();
   }
+  /** Plain reason the chosen piece can't move. */
+  private whyStuck(reach: number): string {
+    const s = this.state!, king = Math.abs(s.board[this.sel]) === KING, check = inCheck(s, s.turn);
+    if (!reach) return 'It’s boxed in and can’t move yet.'; if (king) return 'Every square it could reach is under attack.';
+    return check ? 'You’re in check, and it can’t stop that.' : 'It has to stay: it’s shielding your king.';
+  }
   /** Plain reason something can't be sold right now. */
   private whyKeep(at: number): string {
     const s = this.state!, me = s.turn, list = this.sales(), p = at < 0 ? 0 : s.board[at]; if (at < 0) return '';
@@ -367,6 +373,7 @@ export class Game {
   /** Plain reason a square can't be bought or built on right now, for the side to move. */
   private whyNot(at: number): string {
     const s = this.state!, me = s.turn, sqn = squareName(at); if (at < 0) return '';
+    if (at !== s.landed && s.board[at] && sideOf(s.board[at]) === me && s.owner[at] !== me) return 'You’ve already moved. End your turn when you’re done.';
     if (isChance(at)) return at === s.landed ? '' : 'Chance squares can’t be bought. Land on one to draw a card.';
     if (!isLot(at)) return `${sqn} is a plain square. Only coloured squares are for sale.`;
     const D = DISTRICTS[districtOf[at]], o = s.owner[at];
@@ -410,16 +417,16 @@ export class Game {
 
   // ------------------------------------------------------------ board markers
   private clearTags() { for (const t of this.tags) if (!t.el.classList.contains('float')) t.el.remove(); this.tags = this.tags.filter((t) => t.el.classList.contains('float')); }
-  private tag(s: number, text: string, cls: string) { const el = document.createElement('div'); el.className = `tag ${cls}${this.stage.flat && !this.state!.board[s] ? ' big' : ''}`; el.textContent = text; this.tagBox.append(el); this.tags.push({ el, s, k: 0, float: false }); }
+  private tag(s: number, text: string, cls: string) { const el = document.createElement('div'); el.className = `tag ${cls}`; el.textContent = text; this.tagBox.append(el); this.tags.push({ el, s, k: 0, float: false }); }
   private float(s: number, text: string, neg = false) { const el = document.createElement('div'); el.className = 'tag float' + (neg ? ' neg' : ''); el.textContent = text; this.tagBox.append(el); const t: Tag = { el, s, k: 0, float: true }; this.tags.push(t); void this.stage.tween(1.5, (k) => { t.k = k; el.style.opacity = String(Math.min(1, (1 - k) * 2.5)); }).then(() => { el.remove(); this.tags = this.tags.filter((q) => q !== t); }); }
   private placeTags() {
     if (this.screen === 'title') this.aimTitle();
     const put: [number, number, number][] = [];
     for (const t of this.tags) {
-      const [px, py] = t.float ? this.stage.floatAt(t.s, t.k) : this.stage.labelAt(t.s), half = (t.w ??= t.el.offsetWidth) / 2 + (this.stage.flat ? 2 : 14), x = Math.max(half, Math.min(innerWidth - half, px)); let y = py;
+      const [px, py] = t.float ? this.stage.floatAt(t.s, t.k) : this.stage.labelAt(t.s, t.el.classList.contains('add')), half = (t.w ??= t.el.offsetWidth) / 2 + (this.stage.flat ? 2 : 14), x = Math.max(half, Math.min(innerWidth - half, px)); let y = py;
       // Neighbouring tags step down instead of covering each other.
       if (!t.float && !this.stage.flat) { for (const [a, b, w] of put) if (Math.abs(a - x) < w + half - 25 && Math.abs(b - y) < 21) y = b + 21; put.push([x, y, half]); }
-      t.el.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-50%)`;
+      const to = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-50%)`; if (to !== t.to) t.el.style.transform = t.to = to;
     }
   }
   private marks() {
@@ -432,21 +439,27 @@ export class Game {
       // Every square the piece may go to looks the same. Judging which is good, or dangerous, is the player's job.
       for (const t of this.targets()) {
         if (this.opts.hints && !t.blocked) m.set(t.to, 'go');
-        // The plain board already prints the rent on every empty square.
-        if (t.rent && !t.blocked && !(this.stage.flat && !s.board[t.to])) this.tag(t.to, this.stage.flat ? $(t.rent) : `${$(t.rent)} rent`, 'rent');
+        if (t.rent && !t.blocked) this.tag(t.to, this.stage.flat ? $(t.rent) : `${$(t.rent)} rent`, 'rent');
       }
     }
-    if (!this.busy && s.phase === 'deal') for (const d of this.deals()) { const f = d.at === this.focus; if (f) m.set(d.at, 'deal'); this.tag(d.at, $(d.cost), `${d.kind} deal ${f ? 'focus ' : ''}${canAfford(s, d) ? '' : 'no'}`); }
-    if (!this.busy && s.phase === 'debt') for (const x of this.sales()) { const f = x.at === this.focus; if (f) m.set(x.at, 'deal'); this.tag(x.at, `+${$(x.gain)}`, `deal sale ${f ? 'focus' : ''}`); }
+    if (!this.busy && s.phase === 'deal') for (const d of this.deals()) { const f = d.at === this.focus; if (f) m.set(d.at, 'deal'); if (this.stage.flat) { if (d.kind === 'build' && !f) this.tag(d.at, '+', 'deal add'); } else this.tag(d.at, $(d.cost), `${d.kind} deal ${f ? 'focus ' : ''}${canAfford(s, d) ? '' : 'no'}`); }
+    if (!this.busy && s.phase === 'debt') for (const x of this.sales()) { const f = x.at === this.focus; if (f) m.set(x.at, 'deal'); if (this.stage.flat) { if (!f) this.tag(x.at, '−', 'deal sale add'); } else this.tag(x.at, `+${$(x.gain)}`, `deal sale ${f ? 'focus' : ''}`); }
     this.stage.mark(m); this.stage.setLift(this.sel);
   }
 
   // ------------------------------------------------------------ interface
   toast(t: string, seconds = 2.7) { if (!t) return; this.ui.querySelector('.toast')?.remove(); const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; d.style.animationDuration = `${seconds}s`; this.ui.append(d); setTimeout(() => d.remove(), seconds * 1000); this.say(t); }
+  /** Swaps in only the panels that changed, so a click doesn't rebuild the page or restart what is moving. */
+  private patch(box: Element, html: string | DocumentFragment | Element) {
+    let from: DocumentFragment | Element; if (typeof html === 'string') { const t = document.createElement('template'); t.innerHTML = html; from = t.content; } else from = html;
+    const old = [...box.children].filter((e) => !e.classList.contains('toast')), now = [...from.children];
+    if (old.length !== now.length) { for (const e of old) e.remove(); box.prepend(...now); return; }
+    old.forEach((e, i) => { const n = now[i]; if ((e.id === 'deed' && n.id === 'deed') || e.isEqualNode(n)) return; if (e.className === 'side' && n.className === 'side') this.patch(e, n); else e.replaceWith(n); });
+  }
   private draw() {
-    const keep = this.ui.querySelector('.toast'), id = (document.activeElement as HTMLElement | null)?.dataset?.a, scroll = this.ui.querySelector('.sheet')?.scrollTop ?? 0;
-    this.ui.innerHTML = (this.screen === 'title' ? this.titleHTML() : this.playHTML()) + (this.screen === 'over' ? this.overHTML() : '') + (this.sheet === 'help' ? this.helpHTML() : this.sheet === 'menu' ? this.menuHTML() : '');
-    if (keep) this.ui.append(keep); if (id && id !== 'sheet') this.ui.querySelector<HTMLElement>(`[data-a="${id}"]`)?.focus({ preventScroll: true });
+    const id = (document.activeElement as HTMLElement | null)?.dataset?.a, scroll = this.ui.querySelector('.sheet')?.scrollTop ?? 0;
+    this.patch(this.ui, (this.screen === 'title' ? this.titleHTML() : this.playHTML()) + (this.screen === 'over' ? this.overHTML() : '') + (this.sheet === 'help' ? this.helpHTML() : this.sheet === 'menu' ? this.menuHTML() : ''));
+    if (id && id !== 'sheet') this.ui.querySelector<HTMLElement>(`[data-a="${id}"]`)?.focus({ preventScroll: true });
     const sh = this.ui.querySelector('.sheet'); if (sh) sh.scrollTop = scroll;
     this.marks(); if (this.screen === 'play') this.drawDeed();
   }
@@ -480,7 +493,7 @@ export class Game {
       const al = inCheck(s, me) ? `<div class="alert">${this.mode === 'duo' ? `${this.name(me)} is` : 'You are'} in check.</div>` : '', who = this.mode === 'duo' ? `<b>${this.name(me)} to move.</b> ` : '<b>Your move.</b> ';
       if (this.sel < 0) return wrap(`<p class="hint">${who}${s.round <= 2 ? 'Land on a coloured square and you can buy it.' : 'Choose a piece.'}</p>`, al);
       const t = this.targets(), ok = t.some((q) => !q.blocked);
-      return wrap(`<p class="hint"><b>${PIECE_NAME[Math.abs(s.board[this.sel])]}.</b> ${ok ? 'Choose where it goes.' : 'It has no legal move.'}</p>`, al);
+      return wrap(`<p class="hint"><b>${PIECE_NAME[Math.abs(s.board[this.sel])]}.</b> ${ok ? 'Choose where it goes.' : this.whyStuck(t.length)}</p>`, al);
     }
     if (s.phase === 'card') {
       const { card, money, at } = cardEffect(s), n = money[0];
@@ -490,22 +503,22 @@ export class Game {
       const list = this.sales(), x = list.find((q) => q.at === this.focus), sqn = x ? squareName(x.at) : '', pieces = list[0]?.kind === 'piece';
       const name = !x ? '' : x.kind === 'building' ? `the ${LEVEL_NAME[s.level[x.at]].toLowerCase()} on ${sqn}` : x.kind === 'square' ? `${sqn}, ${DISTRICTS[districtOf[x.at]].name}` : `your ${PIECE_NAME[Math.abs(s.board[x.at])].toLowerCase()} on ${sqn}`;
       const tail = !x ? '' : x.gain >= s.debt ? ` Clears the debt${x.gain > s.debt ? ` and leaves you ${$(x.gain - s.debt)}` : ''}.` : ` You would still owe ${$(s.debt - x.gain)}.`;
-      return wrap(`<div class="row act"><div class="what grow" style="--d:var(--alert)"><b>${x ? `Sell ${name}?` : 'Choose something to sell'}</b><span>${pieces ? 'No property left, so pieces have to go.' : 'Tap any price on the board to sell that instead.'}${tail}</span></div><button class="btn go" data-a="confirm" ${x ? '' : 'disabled'}>Sell ${x ? `+${$(x.gain)}` : ''}<kbd>B</kbd></button></div>`, `<div class="alert">${this.mode === 'duo' ? `${this.name(me)} owes` : 'You owe'} ${s.debtTo === foe && s.landed >= 0 && !isChance(s.landed) ? `${$(s.debt)} rent` : `${s.debtTo === foe ? (this.name(foe) === 'You' ? 'you' : this.name(foe)) : 'the bank'} ${$(s.debt)}${s.landed < 0 ? ' from their card' : ''}`}</div>`);
+      return wrap(`<div class="row act"><div class="what grow" style="--d:var(--alert)"><b>${x ? `Sell ${name}?` : 'Choose something to sell'}</b><span>${pieces ? 'No property left, so pieces have to go.' : `Tap ${this.stage.flat ? 'any − on the board' : 'any price on the board'} to sell that instead.`}${tail}</span></div><button class="btn go" data-a="confirm" ${x ? '' : 'disabled'}>Sell ${x ? `+${$(x.gain)}` : ''}<kbd>B</kbd></button></div>`, `<div class="alert">${this.mode === 'duo' ? `${this.name(me)} owes` : 'You owe'} ${s.debtTo === foe && s.landed >= 0 && !isChance(s.landed) ? `${$(s.debt)} rent` : `${s.debtTo === foe ? (this.name(foe) === 'You' ? 'you' : this.name(foe)) : 'the bank'} ${$(s.debt)}${s.landed < 0 ? ' from their card' : ''}`}</div>`);
     }
     const all = this.deals(), d = all.find((q) => q.at === this.focus), short = !!d && !canAfford(s, d); let what: string, go = '';
     if (d) {
       const D = DISTRICTS[districtOf[d.at]], sqn = squareName(d.at), t = clone(s), lvl = s.level[d.at]; if (d.kind === 'build') t.level[d.at]++; else t.owner[d.at] = me;
       const have = lotsHeld(t, D.id, me), rent = $(rentFor(t, d.at, foe));
       const head = d.kind === 'buy' ? `Buy ${sqn}, ${D.name}?` : `Build ${this.a(lvl + 1)} on ${sqn}?`;
-      const sub = short ? `It costs ${$(d.cost)}. You have ${$(cash)}.` : d.kind === 'build' ? `Rent there goes from ${$(rentOf(s, d.at))} to ${rent}.${lvl ? '' : ' Rival rooks, bishops and queens can’t pass it.'}` : `Your rival pays ${rent} to land here. ${have === D.lots.length ? 'Completes the set.' : `${have} of ${D.lots.length} of this colour.`}`;
+      const sub = short ? `It costs ${$(d.cost)}. You have ${$(cash)}.` : d.kind === 'build' ? `Rent there goes from ${$(rentOf(s, d.at))} to ${rent}.` : `Your rival pays ${rent} to land here. ${have === D.lots.length ? 'Completes the set.' : `${have} of ${D.lots.length} of this colour.`}`;
       what = `<div class="what grow" style="--d:${D.color}"><b>${head}</b><span>${sub}</span></div>`; go = `<button class="btn go" data-a="confirm" ${short ? 'disabled' : ''}>${d.kind === 'build' ? 'Build' : 'Buy'} ${$(d.cost)}<kbd>B</kbd></button>`;
-    } else what = `<div class="what grow"><b>Build, or end your turn</b><span>${this.whyNot(s.landed)} Tap a house price to build there.</span></div>`;
+    } else what = `<div class="what grow"><b>Build, or end your turn</b><span>${this.whyNot(s.landed)} ${this.stage.flat ? 'Tap a +' : 'Tap a house price'} to build there.</span></div>`;
     return wrap(`<div class="row act">${what}${go}<button class="btn ${go && !short ? '' : 'go'}" data-a="end">End turn<kbd>E</kbd></button></div>`);
   }
   private drawDeed() {
     const box = this.ui.querySelector('#deed'); if (!box || !this.state) return; const s = this.state, touch = matchMedia('(hover: none)').matches;
-    const at = this.inspect >= 0 ? this.inspect : !touch && this.hoverSq >= 0 && isLot(this.hoverSq) ? this.hoverSq : this.focus >= 0 && !this.busy && isLot(this.focus) ? this.focus : -1;
-    if (at < 0 || this.screen !== 'play') { box.innerHTML = ''; return; }
+    const at = this.inspect >= 0 ? this.inspect : this.stage.flat ? -1 : !touch && this.hoverSq >= 0 && isLot(this.hoverSq) ? this.hoverSq : this.focus >= 0 && !this.busy && isLot(this.focus) ? this.focus : -1;
+    if (at < 0 || this.screen !== 'play') { if (box.firstChild) box.innerHTML = ''; return; }
     const D = DISTRICTS[districtOf[at]], o = s.owner[at], full = setOwner(s, D.id) >= 0;
     const rows = [0, 1, 2, 3, 4].map((l) => `<tr class="${o >= 0 && s.level[at] === l ? 'at' : ''}"><td>${LEVEL_NAME[l]}${this.stage.flat && l ? ` <span class="lv">${levelIcon(l)}</span>` : ''}</td><td>${$(l ? buildCost(at, l) : priceOf(at))}</td><td>${$(baseRent(at, l))}</td></tr>`).join('');
     const note = `${o < 0 ? 'For sale. Land here to buy it.' : `${this.name(o as Side) === 'You' ? 'Yours' : `${this.name(o as Side)}’s`}.`} ${full ? 'Full set: build it up evenly.' : `Townhouses and up need all ${D.lots.length} squares of this colour.`}`;
@@ -521,12 +534,12 @@ export class Game {
       '<svg viewBox="0 0 62 62"><rect width="62" height="62" fill="#14263c"/><path d="M16 48h30l-3-8H19zM20 38h22l4-16-8 6-7-13-7 13-8-6z" fill="#ffcf5c"/></svg>'];
     const rows: [string, string][] = [
       ['Move one piece', 'A full chess army with the usual moves, including the pawn’s double first step. There is no castling or en passant.'],
-      ['Land on a colour to buy it', 'If the square you land on is coloured and nobody owns it, you can buy it. It stays yours even if your piece leaves or is taken. A red square is yours and a blue one is your rival’s; the figure on it is the rent. The two rows each side starts on are never for sale.'],
+      ['Land on a colour to buy it', 'If the square you land on is coloured and nobody owns it, you can buy it. It stays yours even if your piece leaves or is taken. A red square is yours and a blue one is your rival’s. The two rows each side starts on are never for sale.'],
       ['Build to raise the rent', 'After moving you can build on your squares: cottage, townhouses, mansion, castle. One cottage is always allowed. To go higher you need all 3 squares of that colour, and you build them up evenly. There is no limit on how many colours you own. A rival who lands on your square pays you rent.'],
       ['Chance', `Landing on a gold question mark draws one of ${DECK.length} cards: windfalls, taxes, repairs for every building you own, or a bill for your rival. Amounts double after round ${STEP}, triple after round ${STEP * 2}, and so on.`],
       ['Sell up if you can’t pay', `A bill you can’t cover has to be raised by selling, at half price: buildings and squares first, then your pieces. Taking a rival piece pays its full worth: ${[PAWN, KNIGHT, BISHOP, ROOK, QUEEN].map((p) => `${PIECE_NAME[p].toLowerCase()} ${$(PIECE_WORTH[p])}`).join(', ')}.`],
       ['Two ways to win', `Checkmate the king, or bankrupt your rival so they have nothing left to sell. You each start with ${$(START_CASH[0])} and get no pay between turns. If nothing changes for ${QUIET_LIMIT} rounds, it’s a draw.`]];
-    return `<div class="veil"><section class="sheet" role="dialog" aria-label="How to play"><button class="x" data-a="sheet" aria-label="Close">${ICON.close}</button><h2>How to play</h2><ul class="rules">${rows.map(([h, t], i) => `<li>${art[i]}<div><b>${h}</b><span>${t}</span></div></li>`).join('')}</ul><p style="font-size:15px;color:#3d4c61;margin-bottom:20px">${this.stage.flat ? 'Tap a piece and then a square, or drag it. A coloured strip shows which set a square belongs to, a red or blue frame who owns it, and small houses what is built there.' : 'Drag the background to turn the board, right-drag or use two fingers to slide it, scroll or pinch to zoom in on the spot you point at.'}</p><button class="btn go" data-a="sheet">${this.screen === 'title' ? 'Close' : 'Play'}</button></section></div>`;
+    return `<div class="veil"><section class="sheet" role="dialog" aria-label="How to play"><button class="x" data-a="sheet" aria-label="Close">${ICON.close}</button><h2>How to play</h2><ul class="rules">${rows.map(([h, t], i) => `<li>${art[i]}<div><b>${h}</b><span>${t}</span></div></li>`).join('')}</ul><p style="font-size:15px;color:#3d4c61;margin-bottom:20px">${this.stage.flat ? 'Tap a piece and then a square, or drag it. The strip on a square is its set’s colour, and the houses on it are what’s built there. Red squares are yours, blue ones your rival’s. Tap an empty square to see its prices and rent.' : 'Drag the background to turn the board, right-drag or use two fingers to slide it, scroll or pinch to zoom in on the spot you point at.'}</p><button class="btn go" data-a="sheet">${this.screen === 'title' ? 'Close' : 'Play'}</button></section></div>`;
   }
   private menuHTML() {
     const o = this.opts, seg = (k: string, list: [string, string][], cur: unknown) => `<div class="seg">${list.map(([v, l]) => `<button class="btn ${String(cur) === v ? 'on' : ''}" aria-pressed="${String(cur) === v}" data-a="opt" data-v="${k}=${v}">${l}</button>`).join('')}</div>`, yn: [string, string][] = [['true', 'On'], ['false', 'Off']];

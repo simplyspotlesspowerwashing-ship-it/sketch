@@ -137,9 +137,6 @@ function SQUARE_RAYS() {
   }));
 }
 
-/** A rival's building is a wall: you may stop on it (and pay), never pass it. */
-const isWall = (s: State, at: number, side: Side) => s.level[at] > 0 && s.owner[at] !== side;
-
 /** Every square this piece could reach, ignoring rent and king safety. */
 export function pseudoTargets(s: State, from: number, out: number[] = []): number[] {
   const p = s.board[from], side = sideOf(p), type = Math.abs(p);
@@ -149,8 +146,8 @@ export function pseudoTargets(s: State, from: number, out: number[] = []): numbe
     if (r < 0 || r >= N) return out;
     if (!s.board[sq(c, r)]) {
       out.push(sq(c, r));
-      // The usual double step from the starting row, unless a rival building is in the way.
-      if (row(from) === (side ? N - 2 : 1) && !s.board[sq(c, r + dr)] && !isWall(s, sq(c, r), side)) out.push(sq(c, r + dr));
+      // The usual double step from the starting row.
+      if (row(from) === (side ? N - 2 : 1) && !s.board[sq(c, r + dr)]) out.push(sq(c, r + dr));
     }
     for (const dc of [-1, 1]) {
       if (c + dc < 0 || c + dc >= N) continue;
@@ -164,7 +161,7 @@ export function pseudoTargets(s: State, from: number, out: number[] = []): numbe
     for (let k = a; k < b; k++) {
       for (const t of RAYS[from][k]) {
         if (free(t)) out.push(t);
-        if (s.board[t] || isWall(s, t, side)) break;
+        if (s.board[t]) break;
       }
     }
   }
@@ -187,7 +184,6 @@ export function attacked(s: State, at: number, by: Side): boolean {
     for (const t of RAYS[at][k]) {
       const p = b[t];
       if (p) { if (p === slider || p === sign * QUEEN) return true; break; }
-      if (isWall(s, t, by)) break;
     }
   }
   return false;
@@ -245,8 +241,7 @@ export function possibleSales(s: State): Sale[] {
     for (const l of d.lots) {
       if (s.owner[l] !== side) continue;
       // A full set comes down as evenly as it went up, and keeps its land until the last building is gone.
-      // A building shielding its owner's king has to stay, like a pinned piece.
-      if (s.level[l] > 0) { if ((!full || s.level[l] === top) && !(s.level[l] === 1 && !checked && bares(s, l, side))) out.push({ kind: 'building', at: l, gain: Math.round(buildCost(l, s.level[l]) * RESALE) }); }
+      if (s.level[l] > 0) { if (!full || s.level[l] === top) out.push({ kind: 'building', at: l, gain: Math.round(buildCost(l, s.level[l]) * RESALE) }); }
       else if (!full || !top) out.push({ kind: 'square', at: l, gain: Math.round(priceOf(l) * RESALE) });
     }
   }
@@ -262,8 +257,6 @@ export function possibleSales(s: State): Sale[] {
   }
   return out.length ? out : unmask;
 }
-/** Would knocking this cottage down open a line onto the king? */
-function bares(s: State, l: number, side: Side) { s.level[l] = 0; const open = inCheck(s, side); s.level[l] = 1; return open; }
 export function playSale(s: State, x: Sale): void {
   const me = s.turn, paid = Math.min(s.debt, x.gain);
   if (x.kind === 'building') s.level[x.at]--; else if (x.kind === 'square') s.owner[x.at] = -1; else s.board[x.at] = 0;
@@ -291,8 +284,8 @@ export function giftSquare(s: State, side: Side): number {
 }
 /** Square a storm would hit: the dearest building, tallest in its set so the set stays even. */
 export function stormSquare(s: State, side: Side): number {
-  let best = -1; const checked = inCheck(s, side);
-  for (const d of SETS) { const full = setOwner(s, d.id) === side, top = Math.max(...d.lots.map((l) => s.level[l])); for (const l of d.lots) if (s.owner[l] === side && s.level[l] && (!full || s.level[l] === top) && (s.level[l] > 1 || checked || !bares(s, l, side)) && (best < 0 || lotValue(l, s.level[l]) > lotValue(best, s.level[best]))) best = l; }
+  let best = -1;
+  for (const d of SETS) { const full = setOwner(s, d.id) === side, top = Math.max(...d.lots.map((l) => s.level[l])); for (const l of d.lots) if (s.owner[l] === side && s.level[l] && (!full || s.level[l] === top) && (best < 0 || lotValue(l, s.level[l]) > lotValue(best, s.level[best]))) best = l; }
   return best;
 }
 /** What the top card does in this position: money for the drawer and the rival, and the square it changes. */

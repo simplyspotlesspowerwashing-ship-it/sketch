@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CHANCE, STEP, RESALE, isChance, DISTRICTS, SETS, SQUARES, N, districtOf, isLot, sq, row, KING, PAWN, ROOK, QUEEN, KNIGHT, BISHOP, PIECE_WORTH, START_CASH, QUIET_LIMIT, TOP, priceOf, buildCost, baseRent } from '../src/engine/board.ts';
 import {
-  newGame, clone, legalMoves, movesFrom, pseudoTargets, rentFor, attacked, makeMove, makeDeal, endTurn, possibleDeals, canAfford, legalDeals, setOwner, forSale, makeSale, possibleSales,
+  newGame, clone, legalMoves, movesFrom, playMove, pseudoTargets, rentFor, attacked, makeMove, makeDeal, endTurn, possibleDeals, canAfford, legalDeals, setOwner, forSale, makeSale, possibleSales,
   inCheck, buildBlock, topCard, cardEffect, drawCard, toJSON, fromJSON, rng,
 } from '../src/engine/rules.ts';
 import type { State } from '../src/engine/rules.ts';
@@ -40,15 +40,13 @@ describe('board', () => {
 });
 
 describe('movement', () => {
-  it('lets you pass your own buildings but stops at a rival building', () => {
-    const s = empty();
-    const r = sq(0, 3); s.board[r] = ROOK;
-    const wall = sq(2, 3);
-    s.owner[wall] = 0; s.level[wall] = 1;
-    expect(pseudoTargets(s, r)).toContain(sq(6, 3));
-    s.owner[wall] = 1;
-    expect(pseudoTargets(s, r)).toContain(wall);
-    expect(pseudoTargets(s, r)).not.toContain(sq(4, 3));
+  it('is ordinary chess: the known number of legal lines, whatever is built', () => {
+    const count = (s: State, depth: number): number => { let n = 0; for (const m of legalMoves(s)) { if (depth === 1) { n++; continue; } const t = clone(s); playMove(t, m); t.turn = t.turn ? 0 : 1; t.debt = 0; n += count(t, depth - 1); } return n; };
+    for (const built of [false, true]) { const s = newGame(1); if (built) for (let i = 0; i < SQUARES; i++) if (isLot(i)) { s.owner[i] = i % 2; s.level[i] = 1 + (i % TOP); } expect([1, 2, 3, 4].map((d) => count(s, d))).toEqual([20, 400, 8902, 197281]); }
+  }, 30000);
+  it('lets every piece pass any building', () => {
+    const s = empty(), r = sq(0, 3); s.board[r] = ROOK;
+    for (const o of [0, 1]) { s.owner[sq(3, 3)] = o; s.level[sq(3, 3)] = 1; expect(pseudoTargets(s, r)).toContain(sq(6, 3)); }
   });
   it('charges rent from cash first and turns the rest into a debt', () => {
     const at = sq(4, 2), go = (cash: number, level = 2) => { const s = empty(); s.board[sq(1, 2)] = ROOK; s.owner[at] = 1; s.level[at] = level; s.cash = [cash, 100]; const toll = movesFrom(s, sq(1, 2)).find((m) => m.to === at)!.toll; makeMove(s, { from: sq(1, 2), to: at }); return { s, toll }; };
@@ -93,11 +91,10 @@ describe('movement', () => {
     expect(makeMove(s, { from: sq(2, 6), to: sq(2, 7) }).promoted).toBe(true);
     expect(s.board[sq(2, 7)]).toBe(QUEEN);
   });
-  it('gives pawns a double first step that a piece or rival building blocks', () => {
+  it('gives pawns a double first step that only a piece can block', () => {
     const s = newGame(), a = sq(1, 1), to = () => pseudoTargets(s, a).sort((x, y) => x - y);
     expect(to()).toEqual([sq(1, 2), sq(1, 3)]);
-    s.owner[sq(1, 2)] = 1; s.level[sq(1, 2)] = 1; expect(to()).toEqual([sq(1, 2)]);
-    s.owner[sq(1, 2)] = 0; expect(to()).toEqual([sq(1, 2), sq(1, 3)]);
+    s.owner[sq(1, 2)] = 1; s.level[sq(1, 2)] = 1; expect(to()).toEqual([sq(1, 2), sq(1, 3)]);
     s.board[sq(1, 2)] = -KNIGHT; expect(to()).toEqual([]);
     s.board[sq(1, 2)] = 0; s.board[sq(1, 3)] = -KNIGHT; expect(to()).toEqual([sq(1, 2)]);
     expect(pseudoTargets(s, sq(5, 6)).sort((x, y) => x - y)).toEqual([sq(5, 4), sq(5, 5)]);
@@ -154,9 +151,6 @@ describe('property', () => {
     it('never sells the king, or a piece shielding it', () => {
       const s = owe(9999); s.board[sq(0, 3)] = QUEEN; s.board[sq(0, 6)] = -ROOK; s.board[sq(2, 1)] = PAWN; expect(possibleSales(s).map((x) => x.at)).toEqual([sq(2, 1)]);
       makeSale(s, possibleSales(s)[0]); expect(s.result).toEqual({ winner: 1, by: 'bankrupt' });
-    });
-    it('keeps a cottage that is shielding the king', () => {
-      const s = owe(9999), a = SETS[0].lots[0], c = a % N; s.board[sq(0, 0)] = 0; s.board[sq(c, 0)] = KING; s.board[sq(c, 6)] = -ROOK; s.owner[a] = 0; s.level[a] = 1; expect(inCheck(s, 0)).toBe(false); expect(possibleSales(s).some((x) => x.at === a)).toBe(false);
     });
     it('money is never created or lost by rent and sales', () => {
       const s = owe(300), total = () => s.cash[0] + s.cash[1]; own(s, 3, 0); s.board[sq(3, 1)] = ROOK; while (s.phase === 'debt') { const x = possibleSales(s)[0], was = total(); makeSale(s, x); expect(total()).toBe(was + x.gain); } expect(s.cash[1]).toBe(300);
@@ -230,9 +224,6 @@ describe('chance', () => {
     let s = ready('Friendly builder', { lots }); expect(cardEffect(s).at).toBe(b); drawCard(s); expect([a, b, c].map((l) => s.level[l])).toEqual([4, 4, 3]);
     s = ready('Storm damage', { lots }); expect(cardEffect(s).at).toBe(a); drawCard(s); expect([a, b, c].map((l) => s.level[l])).toEqual([3, 3, 3]);
     for (const t of ['Friendly builder', 'Storm damage']) { s = ready(t); expect(cardEffect(s).at).toBe(-1); const was = [...s.level]; drawCard(s); expect([...s.level]).toEqual(was); expect(s.phase).toBe('deal'); }
-  });
-  it('a storm never opens a line onto its own king', () => {
-    const s = ready('Storm damage'), l = SETS[0].lots[0], f = l % N; s.board[0] = 0; s.board[sq(f, 0)] = KING; s.board[sq(f, 6)] = -ROOK; for (let r = 1; r < 6; r++) if (s.board[sq(f, r)] > 0) s.board[sq(f, r)] = 0; s.owner[l] = 0; s.level[l] = 1; expect(inCheck(s, 0)).toBe(false); drawCard(s); expect(inCheck(s, 0)).toBe(false); expect(s.level[l]).toBe(1);
   });
   it('a bill from the bank goes to the bank, one from the rival to the rival', () => {
     let s = ready('Income tax', { cash: [50, 10] }); drawCard(s); expect([s.phase, s.debt, s.debtTo, ...s.cash]).toEqual(['debt', 150, -1, 0, 10]); makeSale(s, possibleSales(s)[0]); expect([s.debt, ...s.cash]).toEqual([75, 0, 10]); expect(s.result).toEqual({ winner: 1, by: 'bankrupt' });
