@@ -1,0 +1,82 @@
+/* Bad Town hub: the home page, each game's page (top bar + game) and the coming-soon pages. Built by scripts/build-site.mjs. */
+@font-face { font-family: 'Fredoka'; font-weight: 300 700; font-display: swap; src: url('/fonts/fredoka.woff2') format('woff2'); }
+@font-face { font-family: 'Space Grotesk'; font-weight: 300 700; font-display: swap; src: url('/fonts/space-grotesk.woff2') format('woff2'); }
+@font-face { font-family: 'Inter'; font-weight: 100 900; font-display: swap; src: url('/fonts/inter.woff2') format('woff2'); }
+:root { --ink: #1C1A17; --ground: #F4F2ED; --white: #FFFFFF; --soft: #4A4640; --muted: #5E5952; --accent: #C2381B; --head: 'Space Grotesk', Inter, system-ui, sans-serif; }
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { font-family: Inter, system-ui, -apple-system, sans-serif; color: var(--ink); background: var(--ground); -webkit-text-size-adjust: 100%; }
+a { color: var(--ink); }
+a:hover { color: var(--accent); }
+a:focus-visible, button:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; border-radius: 6px; }
+.wrap { max-width: 1240px; margin: 0 auto; padding-left: 24px; padding-right: 24px; }
+
+/* the logo */
+.logo { text-decoration: none; display: inline-block; flex: 0 0 auto; white-space: nowrap; }
+.logo span { font-family: Fredoka, system-ui, sans-serif; background: var(--ink); color: var(--ground); border-radius: 10px; padding: 5px 14px; font-weight: 700; font-size: 24px; transform: rotate(-2deg); display: inline-block; }
+.logo:hover span { color: var(--white); }
+
+/* home */
+.site-head { border-bottom: 2px solid var(--ink); }
+.site-head .wrap { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; justify-content: space-between; padding-top: 14px; padding-bottom: 14px; }
+.site-head nav { display: flex; flex-wrap: wrap; gap: 4px; font-weight: 600; font-size: 16px; }
+.site-head nav a { padding: 10px 14px; text-decoration: none; }
+.hero { display: flex; flex-wrap: wrap; gap: 32px; align-items: flex-end; justify-content: space-between; padding-top: 64px; padding-bottom: 40px; }
+.hero > div { flex: 1 1 520px; min-width: 0; display: flex; flex-direction: column; gap: 18px; }
+.kicker { margin: 0; font-weight: 600; font-size: 15px; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
+.hero h1 { margin: 0; font-family: var(--head); font-weight: 700; font-size: clamp(46px, 7vw, 96px); line-height: .98; letter-spacing: -.02em; }
+.lede { margin: 0; font-size: 20px; line-height: 1.5; max-width: 560px; color: var(--soft); }
+.btn { display: inline-block; text-decoration: none; font-weight: 600; font-size: 18px; padding: 15px 24px; border: 2px solid var(--ink); border-radius: 14px; }
+.btn.primary { background: var(--accent); color: var(--white); box-shadow: 4px 4px 0 var(--ink); }
+.btn.primary:hover { color: var(--white); transform: translate(-1px, -1px); box-shadow: 5px 5px 0 var(--ink); }
+.btn.plain { background: var(--ground); color: var(--ink); }
+.games { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 18px; padding-top: 8px; padding-bottom: 64px; }
+.card { min-width: 0; text-decoration: none; background: var(--white); border: 2px solid var(--ink); border-radius: 18px; overflow: hidden; display: flex; flex-direction: column; transition: transform .15s; }
+.card.live { box-shadow: 4px 4px 0 var(--ink); }
+.card:hover { transform: translateY(-4px); color: var(--ink); }
+.cover { position: relative; aspect-ratio: 4 / 5; border-bottom: 2px solid var(--ink); overflow: hidden; display: grid; place-items: center; }
+.cover img { width: 100%; height: 100%; object-fit: cover; object-position: 42% 50%; display: block; }
+.cover b { font-family: var(--head); font-weight: 700; font-size: 96px; }
+.tag { position: absolute; top: 12px; left: 12px; background: var(--ink); color: var(--white); font-weight: 600; font-size: 12px; letter-spacing: .06em; padding: 4px 10px; border-radius: 99px; }
+.card-body { padding: 16px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
+.card h2 { margin: 0; font-family: var(--head); font-weight: 700; font-size: 22px; line-height: 1.15; }
+.card p { margin: 0; font-size: 15px; line-height: 1.45; color: var(--soft); }
+.card .go { margin-top: auto; padding-top: 8px; font-weight: 600; font-size: 15px; color: var(--accent); }
+.card .go.soon { color: var(--muted); }
+.about { border-top: 2px solid var(--ink); background: var(--white); }
+.about .wrap { display: flex; flex-wrap: wrap; gap: 24px 48px; padding-top: 48px; padding-bottom: 48px; }
+.about h2 { flex: 1 1 300px; margin: 0; font-family: var(--head); font-weight: 700; font-size: 36px; line-height: 1.1; }
+.about p { flex: 2 1 420px; margin: 0; font-size: 18px; line-height: 1.6; color: var(--soft); }
+.site-foot .wrap { display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; padding-top: 22px; padding-bottom: 22px; font-size: 15px; color: var(--muted); }
+
+/* a game's page: the top bar, then the game filling the rest of the screen */
+body.game-page { background: var(--ink); min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; }
+.topbar { background: var(--ground); border-bottom: 2px solid var(--ink); flex: 0 0 auto; }
+.topbar .wrap { display: flex; gap: 10px 18px; align-items: center; justify-content: space-between; padding-top: 8px; padding-bottom: 8px; }
+.topbar .here { display: flex; gap: 12px; align-items: center; min-width: 0; }
+.topbar .logo span { font-size: 20px; padding: 4px 12px; }
+.topbar .name { display: flex; flex-direction: column; min-width: 0; }
+.topbar .name b { font-family: var(--head); font-size: 17px; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.topbar .name small { font-size: 13px; color: var(--muted); }
+.topbar nav { display: flex; gap: 6px; align-items: center; flex: 0 0 auto; }
+.chip { text-decoration: none; min-width: 44px; height: 44px; padding: 0 10px; display: grid; place-items: center; border-radius: 12px; border: 2px solid var(--ink); font-family: var(--head); font-weight: 700; font-size: 17px; }
+.chip[aria-current="page"] { outline: 2px solid var(--ink); outline-offset: 2px; }
+.chip:hover { transform: translateY(-1px); }
+.back { text-decoration: none; padding: 10px 8px 10px 12px; font-weight: 600; font-size: 15px; white-space: nowrap; }
+.stage { flex: 1 1 auto; display: flex; min-height: 0; }
+.stage iframe { flex: 1; width: 100%; border: 0; display: block; background: #E4D9C3; }
+.soon { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 48px 16px 56px; text-align: center; color: var(--ground); }
+.soon .badge { width: 120px; height: 120px; border-radius: 26px; border: 2px solid var(--ground); display: grid; place-items: center; font-family: var(--head); font-weight: 700; font-size: 64px; }
+.soon h1 { margin: 0; font-family: var(--head); font-weight: 700; font-size: clamp(34px, 5vw, 56px); line-height: 1.05; }
+.soon p { margin: 0; font-size: 18px; line-height: 1.5; color: #BDB7AD; max-width: 520px; }
+.soon .row { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; margin-top: 8px; }
+.soon .btn { border-color: var(--ground); box-shadow: none; }
+
+/* phones: the bar keeps the logo, the game's name and the way back; the game switcher appears on wider screens */
+@media (max-width: 720px) {
+  .topbar .chip { display: none; }
+  .topbar .name small { display: none; }
+  .topbar .wrap { padding-left: 12px; padding-right: 8px; }
+  .hero { padding-top: 40px; }
+}
+@media (prefers-reduced-motion: reduce) { .card, .chip, .btn { transition: none; } .card:hover, .chip:hover, .btn.primary:hover { transform: none; } }

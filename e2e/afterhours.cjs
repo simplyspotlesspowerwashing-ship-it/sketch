@@ -10,7 +10,7 @@ const { chromium } = require('playwright');
   await ctx.addInitScript((sv) => { if (!localStorage.getItem('badtown.v1')) localStorage.setItem('badtown.v1', sv); }, seed);
   const pg = await ctx.newPage();
   const errs = []; pg.on('pageerror', (e) => errs.push(String(e)));
-  await pg.goto(process.env.URL ?? 'http://localhost:4173/');
+  await pg.goto(process.env.URL ?? 'http://localhost:4173/mayor/play/');
   const save = () => pg.evaluate(() => JSON.parse(localStorage.getItem('badtown.v1')));
   const drag = async (d) => {
     const card = await pg.locator('.card:not(.result)').first().boundingBox();

@@ -2,7 +2,7 @@
   "name": "Mayor of Bad Town",
   "short_name": "Bad Town",
   "description": "A free daily comedy card game. Run the worst town in the county: 20 problems a day, yes or no, and an election every night.",
-  "start_url": "/",
+  "start_url": "/mayor/",
   "display": "standalone",
   "background_color": "#F2EBDD",
   "theme_color": "#F2EBDD",

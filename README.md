@@ -17,6 +17,16 @@ npm run scores                          # day-score distribution by play style
 
 Node 22.18+ is required: the simulator runs the TypeScript sources directly. Triple-tap the title for the dev panel (dev and preview builds only).
 
+## The Bad Town site (badtowngame.com)
+
+badtowngame.com is the Bad Town hub: a home page with one card per game, and a page for each game with the Bad Town top bar (logo home, a button per game, "All games") and the game loading underneath, only once that page is opened.
+
+- `site/games.json`: the list of games. Order, name, one-line pitch, colours, cover, and `"status": "live"` or `"soon"`. Every card, top bar and coming-soon page is built from it.
+- `scripts/build-site.mjs`: builds the home page, `/<slug>/` for each game and the sitemap into `dist/`, and copies `public/` (domain, icons, fonts, 404) to the site root. `npm run build` runs it after the game's build.
+- Mayor of Bad Town builds into `dist/mayor/play/` (`vite.config.ts`) and shows at **badtowngame.com/mayor/**. Same domain, so saved games, the Scrapbook and the visitor counter carry over.
+
+**Adding a game:** put its built files in `dist/<slug>/play/` during the build (its own build step in `package.json`, or a folder of static files copied there), set its entry in `site/games.json` to `"status": "live"`, and give it a cover in `site/covers/`. The build stops if a live game has no `index.html`, so a broken page can't go out.
+
 ## Layout
 
 ```

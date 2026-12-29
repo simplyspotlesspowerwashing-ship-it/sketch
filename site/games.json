@@ -1,0 +1,54 @@
+[
+  {
+    "slug": "mayor",
+    "name": "Mayor of Bad Town",
+    "short": "Mayor",
+    "kind": "Daily card game",
+    "pitch": "A daily yes-or-no card game. Keep the town happy or get voted out.",
+    "status": "live",
+    "cover": "covers/mayor.png",
+    "coverAlt": "Cover art: a cartoon town hall and high street",
+    "color": "#9DBF8A",
+    "ink": "#1C1A17"
+  },
+  {
+    "slug": "game-2",
+    "name": "Game 2",
+    "short": "2",
+    "kind": "Coming soon",
+    "pitch": "In the works. It will turn up here when it's ready.",
+    "status": "soon",
+    "color": "#2F5BEA",
+    "ink": "#FFFFFF"
+  },
+  {
+    "slug": "game-3",
+    "name": "Game 3",
+    "short": "3",
+    "kind": "Coming soon",
+    "pitch": "In the works. It will turn up here when it's ready.",
+    "status": "soon",
+    "color": "#FFC531",
+    "ink": "#1C1A17"
+  },
+  {
+    "slug": "game-4",
+    "name": "Game 4",
+    "short": "4",
+    "kind": "Coming soon",
+    "pitch": "In the works. It will turn up here when it's ready.",
+    "status": "soon",
+    "color": "#1C1A17",
+    "ink": "#F4F2ED"
+  },
+  {
+    "slug": "game-5",
+    "name": "Game 5",
+    "short": "5",
+    "kind": "Coming soon",
+    "pitch": "In the works. It will turn up here when it's ready.",
+    "status": "soon",
+    "color": "#C2381B",
+    "ink": "#FFFFFF"
+  }
+]

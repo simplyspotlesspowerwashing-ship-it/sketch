@@ -2,9 +2,9 @@
 Fonts and the favicon are embedded; links to files that only exist on a real host are dropped.
 Run after `npm run build`:  python3 sim/bundle.py"""
 import base64, glob, re
-h = open('dist/index.html').read()
-js = open(glob.glob('dist/assets/*.js')[0]).read().replace('</script', '<\\/script')
-css = open(glob.glob('dist/assets/*.css')[0]).read()
+h = open('dist/mayor/play/index.html').read()
+js = open(glob.glob('dist/mayor/play/assets/*.js')[0]).read().replace('</script', '<\\/script')
+css = open(glob.glob('dist/mayor/play/assets/*.css')[0]).read()
 def data(path, mime): return f"data:{mime};base64,{base64.b64encode(open('dist' + path, 'rb').read()).decode()}"
 css = re.sub(r"url\((['\"]?)(?:\.\./|/)(fonts/[^'\")]+\.woff2)\1\)", lambda m: f"url('{data('/' + m.group(2), 'font/woff2')}')", css)
 h = re.sub(r'<script type="module"[^>]*></script>', '', h)

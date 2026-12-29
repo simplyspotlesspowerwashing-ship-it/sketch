@@ -9,7 +9,7 @@ const { chromium } = require('playwright');
   await ctx.addInitScript((o) => { if (!localStorage.getItem('badtown.v1')) localStorage.setItem('badtown.v1', JSON.stringify({ schema: 1, state: null, playerSeed: 'smoke', muted: true, introSeen: '', tutorialDone: false, dayOffset: 0, weeksDone: o, dayDoneOn: '', scrapbook: [], career: { terms: 0, wins: 0, best: 0, weeks: [] }, deeds: [] })); }, Number(week) - 1);
   const pg = await ctx.newPage();
   const errs = []; pg.on('pageerror', (e) => errs.push(String(e)));
-  await pg.goto(process.env.URL ?? 'http://localhost:4173/');
+  await pg.goto(process.env.URL ?? 'http://localhost:4173/mayor/play/');
   let swipes = 0, days = 0, recalls = 0, reveals = 0, sneaks = { ok: 0, caught: 0 }, ribbons = { hit: 0, miss: 0 }, shots = new Set();
   const shot = async (name) => { if (!shots.has(name)) { shots.add(name); await pg.screenshot({ path: `${out}/${name}.png` }); } };
   for (let i = 0; i < 2000; i++) {
