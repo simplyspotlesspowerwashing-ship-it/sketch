@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Ride the Twister</title>
+<meta name="claude:search" content="A one-button 3D arcade game. You are sucked into a tornado: click to leap between flying cows, school buses, sharks and pianos, grab ledges, catch lassos and throw them to save yourself, and climb 12,000 feet to the sunlit eye of the storm. Realistic stormy prairie look, slate cloud and cream horizon. A short climb with a real finish; timing jumper, tornado game.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chonburi&family=Barlow+Condensed:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="view" aria-label="Ride the Twister game view"></canvas>
+<div id="hud" hidden>
+  <div id="alt"><b id="feet">0</b><span>feet</span></div>
+  <div id="tape" aria-hidden="true"><i id="mine"></i><i id="bestmark"></i><span style="bottom:100%">The eye</span><span style="bottom:68%">Cloud base</span><span style="bottom:0">Kansas</span></div>
+  <div id="ropes" aria-label="Lasso throws left"></div>
+  <div id="call" aria-live="polite"></div>
+</div>
+<div id="tip"></div>
+<section id="title">
+  <h1>Ride the Twister</h1>
+  <p>Get sucked in. Leap from cow to school bus to flying piano. The only way out is up.</p>
+  <button id="go">Jump in</button>
+  <small id="how">Click, tap or press space to leap. Do it in mid-air to throw a lasso, or right as an edge comes in reach to grab on and climb up.</small>
+</section>
+<section id="end" hidden>
+  <figure><canvas id="snap" width="640" height="400"></canvas><figcaption id="cap"></figcaption></figure>
+  <div>
+    <h2 id="head"></h2>
+    <p id="why"></p>
+    <dl id="stats"></dl>
+    <div class="row"><button id="again">Ride again</button><button id="copy" class="alt">Copy my brag</button></div>
+  </div>
+</section>
+<section id="paused" hidden><h2>Holding on</h2><button id="resume">Keep climbing</button></section>
+<nav><button id="snd" aria-label="Sound on"></button><button id="pause" aria-label="Pause" hidden></button></nav>
+<div id="load"><p>The sky is turning green</p><i><b id="bar"></b></i></div>
+<script src="js/gl.js"></script>
+<script src="js/models.js"></script>
+<script src="js/cast.js"></script>
+<script src="js/debris.js"></script>
+<script src="js/shaders.js"></script>
+<script src="js/game.js"></script>
+<script src="js/render.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

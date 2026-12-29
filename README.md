@@ -17,15 +17,16 @@ npm run scores                          # day-score distribution by play style
 
 Node 22.18+ is required: the simulator runs the TypeScript sources directly. Triple-tap the title for the dev panel (dev and preview builds only).
 
-## The Bad Town site (badtowngame.com)
+## The Bad Town Games site (badtowngame.com)
 
-badtowngame.com is the Bad Town hub: a home page with one card per game, and a page for each game with the Bad Town top bar (logo home, a button per game, "All games") and the game loading underneath, only once that page is opened.
+Home is a shuffling deck of games with real gameplay clips; clicking the front card opens that game. `/games/` lists them all with thumbnails, plus `/about/` and `/suggest/`. Each game has its own page (`/<slug>/`) that loads the game in its own frame, only when opened, so games can't slow down or break each other.
 
-- `site/games.json`: the list of games. Order, name, one-line pitch, colours, cover, and `"status": "live"` or `"soon"`. Every card, top bar and coming-soon page is built from it.
-- `scripts/build-site.mjs`: builds the home page, `/<slug>/` for each game and the sitemap into `dist/`, and copies `public/` (domain, icons, fonts, 404) to the site root. `npm run build` runs it after the game's build.
-- Mayor of Bad Town builds into `dist/mayor/play/` (`vite.config.ts`) and shows at **badtowngame.com/mayor/**. Same domain, so saved games, the Scrapbook and the visitor counter carry over.
+- `site/games.json`: the games, in order. Name, one-line pitch, card colour, `"status": "live"` or `"soon"`, clip shape (`wide` or `phone`), and which artifact version a copied game came from.
+- `site/clips/<slug>.mp4`, `.jpg` (first frame) and `-thumb.jpg`: the clip and pictures.
+- `site/deck.js`, `site/site.css`, `scripts/build-site.mjs`: the deck, the look, the build.
+- `site/suggest.json`: create it as `{"to": "https://..."}` (a form link) to open the suggestion box.
 
-**Adding a game:** put its built files in `dist/<slug>/play/` during the build (its own build step in `package.json`, or a folder of static files copied there), set its entry in `site/games.json` to `"status": "live"`, and give it a cover in `site/covers/`. The build stops if a live game has no `index.html`, so a broken page can't go out.
+**The games.** Mayor of Bad Town's code is this repo. The others are exact copies of their artifacts in `games/<slug>/`: never edit them here. Edit a game in its own chat, update its artifact, then copy the artifact's files over `games/<slug>/`, refresh `games/SHA256SUMS` from the fingerprints the artifact lists, and update `source.version` in `site/games.json`. The build stops if any copied file doesn't match its fingerprint.
 
 ## Layout
 

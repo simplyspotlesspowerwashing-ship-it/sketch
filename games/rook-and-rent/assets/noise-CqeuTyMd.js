@@ -1,0 +1,6 @@
+function e(e,t){let n=Math.imul(e|0,374761393)+Math.imul(t|0,668265263);return(((n=Math.imul(n^n>>>13,0x4bf19f61))^n>>>16)>>>0)/4294967296}var t=e=>e*e*e*(e*(e*6-15)+10);function n(n,r){let i=Math.floor(n),a=Math.floor(r),o=t(n-i),s=t(r-a),c=e(i,a),l=e(i+1,a),u=e(i,a+1),d=e(i+1,a+1);return c+(l-c)*o+(u-c)*s+(c-l-u+d)*o*s}function r(e,t,r=4){let i=0,a=.5,o=0;for(let s=0;s<r;s++){i+=a*n(e,t),o+=a,a*=.5;let r=e*1.6-t*1.2+7.3;t=e*1.2+t*1.6+3.1,e=r}return i/o}var i=(e,t,n)=>{let r=Math.min(1,Math.max(0,(n-e)/(t-e)));return r*r*(3-2*r)},a=(e,t,n)=>e+(t-e)*n,o=`
+float h21(vec2 p){ p = fract(p*vec2(123.34, 456.21)); p += dot(p, p+45.32); return fract(p.x*p.y); }
+float vnoise(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*f*(f*(f*6.-15.)+10.);
+  return mix(mix(h21(i),h21(i+vec2(1,0)),f.x), mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x), f.y); }
+float fbm2(vec2 p){ float s=0., a=.5; for(int i=0;i<4;i++){ s+=a*vnoise(p); p=mat2(1.6,1.2,-1.2,1.6)*p+7.3; a*=.5; } return s/.9375; }
+`,s={k:1};export{a,e as i,s as n,n as o,r,i as s,o as t};
