@@ -27,20 +27,20 @@ for (const g of games) {
 mkdirSync(DIST, { recursive: true });
 cpSync('public', DIST, { recursive: true });
 cpSync('site/clips', `${DIST}/clips`, { recursive: true });
-for (const f of ['site.css', 'deck.js']) cpSync(`site/${f}`, `${DIST}/${f}`);
+for (const f of ['site.css', 'deck.js', 'full.js']) cpSync(`site/${f}`, `${DIST}/${f}`);
 const v = (f) => `/${f}?v=${sha(`site/${f}`).slice(0, 10)}`;
 
-const page = ({ title, description, path, noindex, cls = '', og = '/og-games.jpg', body }) => `<!doctype html>
+const page = ({ title, description, path, noindex, cls = '', og = '/og-games.jpg', viewport = ', viewport-fit=cover', head = '', icon = '/apple-touch-icon.png', body }) => `<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1${viewport}">
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(description)}">
 ${noindex ? '<meta name="robots" content="noindex">' : `<link rel="canonical" href="${ORIGIN}${path}">`}
 <meta name="theme-color" content="#14162E">
 <link rel="icon" type="image/png" href="/favicon.png">
-<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="apple-touch-icon" href="${icon}">
 <link rel="preload" href="/fonts/fredoka.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="${v('site.css')}">
 <meta property="og:type" content="website">
@@ -49,7 +49,7 @@ ${noindex ? '<meta name="robots" content="noindex">' : `<link rel="canonical" hr
 <meta property="og:title" content="${esc(title)}">
 <meta property="og:description" content="${esc(description)}">
 <meta property="og:image" content="${ORIGIN}${og}">
-<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:card" content="summary_large_image">${head}
 </head>
 <body class="${cls}">
 ${body}
@@ -114,13 +114,23 @@ ${to ? `<p>Tell us what you'd want to play. One sentence is plenty. Two of our g
 ${foot('/suggest/')}` }));
 
 // ---------- each game's page ----------
+// a "full" game: no bar, and its own home-screen app (opens full screen and sideways)
+const fullHead = (g) => {
+  writeFileSync(`${DIST}/${g.slug}/app.webmanifest`, JSON.stringify({ id: `/${g.slug}/`, name: g.name, short_name: g.name, description: g.pitch, start_url: `/${g.slug}/`, scope: `/${g.slug}/`, display: 'fullscreen', orientation: 'landscape', background_color: '#14162E', theme_color: '#14162E', icons: [{ src: `/clips/${g.slug}-icon.png`, sizes: '512x512', type: 'image/png' }] }));
+  return `\n<link rel="manifest" href="/${g.slug}/app.webmanifest">\n<meta name="apple-mobile-web-app-capable" content="yes">\n<meta name="apple-mobile-web-app-title" content="${esc(g.name)}">`;
+};
+const fullBody = (g) => `<a id="back" href="/games/" aria-label="All games"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a>
+<div id="gate" hidden><div class="start"><h1>${esc(g.name)}</h1><button class="cta" id="go" type="button">Play</button><p class="hint">For full screen on iPhone: tap Share, then Add to Home Screen.</p></div>
+<div class="sideways"><h1>Turn your phone sideways</h1><p>Not turning? Switch off rotation lock.</p></div><a class="out" href="/games/">All games</a></div>
+`;
 const first = games.find(live);
 for (const g of games) write(`/${g.slug}/`, page(live(g) ? {
   title: `${g.name} · Bad Town Games`, description: g.pitch, path: `/${g.slug}/`, cls: 'playing', og: g.slug === 'mayor' ? '/og.png' : `/clips/${g.slug}.jpg`,
   // The game loads only here, in its own frame. It gets the keyboard as soon as it is ready, and whenever the player comes back to the tab.
-  body: `${gameBar(g.name)}
+  ...(g.full && { viewport: '', head: fullHead(g), icon: `/clips/${g.slug}-icon.png` }),
+  body: `${g.full ? fullBody(g) : gameBar(g.name)}
 <main class="stage"><iframe id="play" src="/${g.slug}/play/" title="${esc(g.name)}" allow="autoplay; fullscreen; clipboard-write; gamepad" allowfullscreen></iframe></main>
-<script>(() => { const f = document.getElementById('play'), go = () => { if (document.activeElement === document.body || document.activeElement === f) f.contentWindow.focus(); }; f.addEventListener('load', go); addEventListener('focus', go); })();</script>`,
+<script>(() => { const f = document.getElementById('play'), go = () => { if (document.activeElement === document.body || document.activeElement === f) f.contentWindow.focus(); }; f.addEventListener('load', go); addEventListener('focus', go); })();</script>${g.full ? `\n<script src="${v('full.js')}"></script>` : ''}`,
 } : {
   title: `${g.name} · Bad Town Games`, description: g.pitch, path: `/${g.slug}/`, noindex: true,
   body: `${gameBar(g.name)}

@@ -23,6 +23,7 @@ Home is a shuffling deck of games with real gameplay clips; clicking the front c
 
 - `site/games.json`: the games, in order. Name, one-line pitch, card colour, `"status": "live"` or `"soon"`, clip shape (`wide` or `phone`), and which artifact version a copied game came from.
 - `site/clips/<slug>.mp4`, `.jpg` (first frame) and `-thumb.jpg`: the clip and pictures.
+- `"full": true` in `games.json` (King Tide): no bar; phones start full screen and sideways (`site/full.js`). Needs `site/clips/<slug>-icon.png`, its home-screen icon.
 - `site/deck.js`, `site/site.css`, `scripts/build-site.mjs`: the deck, the look, the build.
 - `site/suggest.json`: create it as `{"to": "https://..."}` (a form link) to open the suggestion box.
 

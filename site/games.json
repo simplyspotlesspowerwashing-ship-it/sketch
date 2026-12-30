@@ -1,5 +1,5 @@
 [
-  { "slug": "king-tide", "name": "King Tide", "status": "live", "color": "#5FC3C9", "clip": "wide",
+  { "slug": "king-tide", "name": "King Tide", "status": "live", "color": "#5FC3C9", "clip": "wide", "full": true,
     "pitch": "Build up an island, train an army, then sail over and take someone else's.",
     "source": { "artifact": "5ffb4911-bab7-475b-9a39-0a6b9079c56e", "version": "1798567714-b749" } },
   { "slug": "ride-the-twister", "name": "Ride the Twister", "status": "live", "color": "#A9B8C4", "clip": "wide",
