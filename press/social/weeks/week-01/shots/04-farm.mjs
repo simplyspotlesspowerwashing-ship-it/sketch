@@ -1,8 +1,0 @@
-import kingtide from '../../../tools/kingtide.mjs';
-export default kingtide({ seconds: 9.6, seed: 12, warm: 30,
-  stage(k) { const { S, me } = k; k.h = S.houses[me]; k.h.coin = 9999; k.h.res = [999, 999, 999, 999];
-    const L = S.islands.filter((i) => i.kind !== 'exchange' && i.kind !== 'home' && i.plots.length).sort((a, b) => a.crest - b.crest), i = k.i = L[0]; i.owner = me; i.foes = []; S.units = S.units.filter((u) => u.post !== i.id); S.index();
-    k.lord.x = k.lord.px = i.x; k.lord.z = k.lord.pz = i.z; k.lord.y = i.top; S.boats.length = 0;
-    S.n = 1; S.levelY = S.highs[1]; S.t = 1; S.fate = 'spring'; k.hi = S.highs[1]; k.res = i.plots.map((p, n) => { const r = S.cmd(me, { type: 'build', island: i.id, plot: n, what: 'farm' }); if (p.b) p.done = 0; return r.ok ? 'ok' : r.why; }); k.lord.x = k.lord.px = i.x - 20; },
-  at(k, t, i) { const { S } = k; S.hold = true; const e = Math.min(1, Math.max(0, (t - .3) / 7.4)); S.highs[S.n] = k.hi + 4.6 * e * e * (3 - 2 * e); if (!i) window.__log('info', { k: JSON.stringify({ res: k.res, isl: [k.i.name, k.i.kind, k.i.x | 0, k.i.z | 0, k.i.r | 0, k.i.top, k.i.crest], plots: k.i.plots.map((p) => [p.x | 0, p.z | 0, p.b, p.lv]), highs: S.highs.map((x) => +x.toFixed(1)), rise: S.rise, all: S.islands.map((q) => q.name + ' ' + (q.x | 0) + ',' + (q.z | 0) + ' top' + q.top.toFixed(1)) }) }); if (i % 45 === 0) window.__log('w', { k: S.levelY.toFixed(2) + ' ' + k.i.drowned }); },
-  cam(k) { const p = k.i.plots.find((q) => q.b) || k.i.plots[0], d = Math.hypot(p.x, p.z), ux = p.x / d, uz = p.z / d; return { eye: [p.x + ux * 17 + uz * 2, k.i.top + 6.4, p.z + uz * 17 - ux * 2], at: [p.x - ux * 6 + uz * 3.6, k.i.top + 3.4, p.z - uz * 6 - ux * 3.6], fov: 60 }; } });

@@ -4,13 +4,13 @@ There are no past results, so this week has no "variations on a winner". It is 1
 
 | Day | AM | PM |
 |---|---|---|
-| 1 | 1 Twister: the shark | 2 Mayor: the goat |
-| 2 | 3 Rook & Rent: checkmate, unpaid | 4 King Tide: the low farm |
-| 3 | 5 Mayor: the police dog | 6 Twister: one bus |
-| 4 | 7 King Tide: right behind you | 8 Rook & Rent: the free queen |
-| 5 | 9 Twister: which jump | 10 Mayor: the candle |
-| 6 | 11 Mayor: the seagull | 12 King Tide: the sea monster |
-| 7 | 13 Rook & Rent: queen for rent | 14 Twister: the way out |
+| 1 | 6 Twister: one bus | 12 King Tide: the sea monster |
+| 2 | 10 Mayor: the candle | 1 Twister: the shark |
+| 3 | 2 Mayor: the goat | 3 Rook & Rent: checkmate, unpaid |
+| 4 | 14 Twister: the way out | 8 Rook & Rent: the free queen |
+| 5 | 11 Mayor: the seagull | 9 Twister: which jump |
+| 6 | 7 King Tide: right behind you | 13 Rook & Rent: queen for rent |
+| 7 | 5 Mayor: the police dog | 4 King Tide: the frozen sea |
 
 ## Rules for all 14
 - 1080x1920, 30fps. Text clear of the top 220px, bottom 420px, right 140px. Hook text is on frame one, no fade.
@@ -23,7 +23,7 @@ There are no past results, so this week has no "variations on a winner". It is 1
 
 ---
 
-## 1. The shark · Ride the Twister · Day 1 AM
+## 1. The shark · Ride the Twister · Day 2 PM
 - **Shape:** bad idea, no alternative. **Length:** 11s
 - **Hypothesis:** an impossible object in frame one stops more people than danger alone.
 - **Hook:** `The only place left to land is a shark.`
@@ -42,7 +42,7 @@ There are no past results, so this week has no "variations on a winner". It is 1
 - **Pinned comment:** Shark or cow. You only get one. badtowngame.com
 - **Cover:** 1.2s, feet just above the shark.
 
-## 2. The goat · Mayor of Bad Town · Day 1 PM
+## 2. The goat · Mayor of Bad Town · Day 3 AM
 - **Source:** `ep04-pebbles-hedge.mp4`. **Shape:** escalating consequence. **Length:** 10.2s
 - **Hypothesis:** opening on the consequence, then the question, holds better than opening on the question.
 - **Hook:** `I told the goat no.` (covers the "POV" label; stays through the card)
@@ -61,7 +61,7 @@ There are no past results, so this week has no "variations on a winner". It is 1
 - **Pinned comment:** Yes or no to the goat? Twenty more like him at badtowngame.com
 - **Cover:** source 6.0s, goat eating the TOWN HALL sign.
 
-## 3. Checkmate, unpaid · Rook & Rent · Day 2 AM
+## 3. Checkmate, unpaid · Rook & Rent · Day 3 PM
 - **Shape:** rule-break. **Length:** 12s
 - **Hypothesis:** breaking a rule everyone knows beats explaining a new one.
 - **Hook:** `He just checkmated me. I'm about to win.`
@@ -81,26 +81,24 @@ There are no past results, so this week has no "variations on a winner". It is 1
 - **Pinned comment:** The rent gets paid before the king falls. Argue with that here, or at badtowngame.com
 - **Cover:** 5.0s, queen on the castle square, king ringed red.
 
-## 4. The low farm · King Tide · Day 2 PM
-- **Shape:** slow disaster, one locked camera. **Length:** 11s
-- **Hypothesis:** watching something slowly go under holds people without any joke.
-- **Hook:** `The sea rises every round. I built low.`
+## 4. The frozen sea · King Tide · Day 7 PM
+- **Shape:** your protection turns against you. **Length:** 9.4s
+- **Hypothesis:** one big, strange change to the whole picture can hold people without a joke.
+- **Hook:** `The sea was my wall.`
 - **Beats**
-  - 0.0–2.0 Farm at eye level, water already at the fence and moving. Camera locked for the whole shot.
-  - 2.0–4.5 Water covers the field. Text: `This is fine.` Lapping, a creak.
-  - 4.5–7.0 Up the walls. Text: `It's waterfront now.` **[hit: low groan]**
-  - 7.0–8.5 Only the roof. Then nothing. **[hit: one bubble]**
-  - 8.5–9.5 Flat sea, silence. Far off, the rival's castle, high and dry. Text: `He built higher.`
-- **Payoff:** the dry castle behind it, 8.5s.
-- **Ending:** end card 9.5–11.0. Loops to the farm intact.
-- **Setup note:** start the shot as the tide turns. The game's rise takes about 5.5s, so it may be slowed slightly. Choose an island with a stone castle behind it. If buildings vanish instead of going under, stop on the roofline.
-- **Caption:** The price should have told me something.
-- **YouTube title:** I built my farm on the lowest island
-- **Hashtags:** #strategygame #medieval #browsergame #indiegame
-- **Pinned comment:** Cheap land or high land? You find out at badtowngame.com
-- **Cover:** 4.5s, water halfway up the walls.
+  - 0.0–0.8 Cold open: a blue army running across ice at the camera.
+  - 0.8–3.3 Open water in front of a castle turns to ice. Text: `Then it froze.` **[hit]**
+  - 3.3–7.9 The army comes back, closer and closer. Text: `They can walk now.` The lead shield fills the screen. **[hit]**
+- **Payoff:** 7.9s.
+- **Ending:** end card 7.9–9.4. Loops to the army.
+- **Setup note:** replaces the low farm, which was cut: that house was scenery, not the player's, and real drowned buildings vanish. The freeze only happens in winter matches. Soldiers do walk over the ice and attack.
+- **Caption:** I'd stopped building walls.
+- **YouTube title:** The sea was my wall. Then it froze.
+- **Hashtags:** #medieval #strategygame #winter #browsergame
+- **Pinned comment:** The ice does break again. Ideally while they're on it. badtowngame.com
+- **Cover:** 6.3s, army up close on white ice.
 
-## 5. The police dog · Mayor of Bad Town · Day 3 AM
+## 5. The police dog · Mayor of Bad Town · Day 7 AM
 - **Source:** `ep07-biscuit-arrest.mp4`. **Shape:** the viewer knows first. **Length:** 11.5s
 - **Hypothesis:** letting the viewer spot the answer early keeps them watching to be proved right.
 - **Hook:** `Three suspects. One missing sausage.`
@@ -119,7 +117,7 @@ There are no past results, so this week has no "variations on a winner". It is 1
 - **Pinned comment:** When did you spot it? He's one of your problems at badtowngame.com
 - **Cover:** source 9.5s, dog in the police car.
 
-## 6. One bus · Ride the Twister · Day 3 PM
+## 6. One bus · Ride the Twister · Day 1 AM
 - **Shape:** two rivals, one space. **Length:** 9s
 - **Hypothesis:** a person as the threat holds better than the storm.
 - **Hook:** `Someone's already on my school bus.`
@@ -138,7 +136,7 @@ There are no past results, so this week has no "variations on a winner". It is 1
 - **Pinned comment:** He would have done the same. badtowngame.com
 - **Cover:** 2.5s, hanging from the bus, stranger above.
 
-## 7. Right behind you · King Tide · Day 4 AM
+## 7. Right behind you · King Tide · Day 6 AM
 - **Shape:** first-person joke. **Length:** 10s
 - **Hypothesis:** first person with your own hands in frame reads as "I could be doing this".
 - **Hook:** `I told them I'd be right behind them.`
@@ -176,7 +174,7 @@ There are no past results, so this week has no "variations on a winner". It is 1
 - **Pinned comment:** $150 for a queen. Is that actually a bad deal? badtowngame.com
 - **Cover:** 1.0s, glowing line from rook to queen.
 
-## 9. Which jump · Ride the Twister · Day 5 AM
+## 9. Which jump · Ride the Twister · Day 5 PM
 - **Shape:** prediction. **Length:** 14s
 - **Hypothesis:** a guess made in the first two seconds keeps people to the end.
 - **Hook:** `One of these four jumps goes wrong. Pick one.`
@@ -195,7 +193,7 @@ There are no past results, so this week has no "variations on a winner". It is 1
 - **Pinned comment:** Which one did you pick? You can miss it yourself at badtowngame.com
 - **Cover:** 1.0s, four numbered objects.
 
-## 10. The candle · Mayor of Bad Town · Day 5 PM
+## 10. The candle · Mayor of Bad Town · Day 2 AM
 - **Source:** `ep01-pip-candle.mp4`. **Shape:** dread, then bang. **Length:** 9.7s
 - **Hypothesis:** an obviously bad decision needs no explaining and holds until it goes wrong.
 - **Hook:** `I let the baby dragon light the candle.`
@@ -214,7 +212,7 @@ There are no past results, so this week has no "variations on a winner". It is 1
 - **Pinned comment:** He did ask nicely. Your turn to say no: badtowngame.com
 - **Cover:** source 8.0s, everyone black with soot, dragon clean.
 
-## 11. The seagull · Mayor of Bad Town · Day 6 AM
+## 11. The seagull · Mayor of Bad Town · Day 5 AM
 - **Source:** `ep03-lorraine-gifts.mp4`. **Shape:** things pile up. **Length:** 11.3s
 - **Hypothesis:** a visible pile that grows holds attention by itself.
 - **Hook:** `I accepted one chip from a seagull.`
@@ -231,7 +229,7 @@ There are no past results, so this week has no "variations on a winner". It is 1
 - **Pinned comment:** At what point would you have closed the window? badtowngame.com
 - **Cover:** source 10.0s, raccoon in the bin beside the clock.
 
-## 12. The sea monster · King Tide · Day 6 PM · WILD SWING
+## 12. The sea monster · King Tide · Day 1 PM · WILD SWING
 - **Shape:** the genre changes without warning. **Length:** 11s
 - **Hypothesis:** one big, strange change to the whole picture can beat a joke.
 - **Hook:** `I was told this was a farming game.`
@@ -250,7 +248,7 @@ There are no past results, so this week has no "variations on a winner". It is 1
 - **Pinned comment:** It doesn't come every match. That's the worst part. badtowngame.com
 - **Cover:** 6.7s, monster over the sinking ship.
 
-## 13. Queen for rent · Rook & Rent · Day 7 AM
+## 13. Queen for rent · Rook & Rent · Day 6 PM
 - **Shape:** a price put on something you'd never sell. **Length:** 11s
 - **Hypothesis:** a money problem reaches people who do not play chess.
 - **Hook:** `He's selling his queen to pay the rent.`
@@ -269,7 +267,7 @@ There are no past results, so this week has no "variations on a winner". It is 1
 - **Pinned comment:** The queen, or all eight pawns. Same money. Which goes? badtowngame.com
 - **Cover:** 0.5s, queen with the price tag.
 
-## 14. The way out · Ride the Twister · Day 7 PM
+## 14. The way out · Ride the Twister · Day 4 AM
 - **Shape:** climb and release. **Length:** 14s
 - **Hypothesis:** a beautiful payoff can hold as well as a funny one.
 - **Hook:** `The only way out of this tornado is up.`

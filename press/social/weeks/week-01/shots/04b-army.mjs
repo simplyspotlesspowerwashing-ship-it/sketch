@@ -1,0 +1,5 @@
+import kingtide from '../../../tools/kingtide.mjs';
+export default kingtide({ seconds: 5.8, fate: 'winter', seed: 12, warm: 260,
+  stage(k) { const { S, me } = k; S.n = S.frost[0].n; S.frost[0].st = 1; S.t = 34.9; const h = k.h = k.isl[k.lord.home], d = Math.hypot(h.x, h.z), x = h.x / d, z = h.z / d; k.u = [x, z]; k.lord.x = k.lord.px = h.x + x * 20; k.lord.z = k.lord.pz = h.z + z * 20; k.e = (me + 1) % 4; S.units = S.units.filter((u) => u.post !== h.id); },
+  at(k, t, i) { const { S } = k, h = k.h, [x, z] = k.u; if (!i) { const c = h.r + 34; k.a = k.men(45, k.e, h.x - x * c, h.z - z * c, 'shield', { cols: 9, post: h.id }); k.a.forEach((u) => { u.y = u.py = S.levelY; }); } if (i % 30 === 0) { const u = k.a[4]; window.__log('i', { k: [S.frost[0].st, S.t.toFixed(1), u.x - h.x | 0, u.y.toFixed(1), u.z - h.z | 0, Math.hypot(u.x - h.x, u.z - h.z) | 0, k.a.filter((q) => q.swim).length, h.r].join(' ') }); } },
+  cam(k, t) { const h = k.h, [x, z] = k.u, L = k.S.levelY, ex = h.x - 4.5 - t * .2, ez = h.z - 42 - t * .2, dx = -x * .5 - .36, dz = -z * .5 - .36; return { eye: [ex, L + 1.5, ez], at: [ex + dx * 30, L + 3.4, ez + dz * 30], fov: 58 }; } });
