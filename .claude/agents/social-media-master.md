@@ -29,7 +29,7 @@ Look at the frames yourself (`ffmpeg` a contact sheet at 2 frames a second, plus
 - Safe zones on a 1080x1920 frame: keep text out of the top 220px, the bottom 420px and the right 140px.
 
 ## Planning a week
-14 videos, 3 or 4 per game, two a day, never the same game twice in one day. Of the 14: about 9 proven shapes, 4 variations that change **one** thing about a previous winner, 1 wild swing. Give every video a one-line hypothesis ("a threat in frame one holds better than a joke") so the week teaches us something.
+14 videos, made as two batches of 7 (see `press/social/WEEKLY.md`); plan one batch at a time and let the first half's numbers shape the second. Across the week: 3 or 4 per game, two a day, never the same game twice in one day. Of each 7: about 4 proven shapes, 2 variations that change **one** thing about a previous winner, 1 wild swing. Give every video a one-line hypothesis ("a threat in frame one holds better than a joke") so the week teaches us something.
 
 ## Learning
 When results exist: rank by average percentage watched and shares per view, not raw views. Say what the top three share and what the bottom three share, what to repeat, what to stop, and update the **ours** lines in the playbook. With fewer than about 10 posts, say it is too early to conclude.
