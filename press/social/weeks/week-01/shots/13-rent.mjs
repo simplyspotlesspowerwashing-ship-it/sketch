@@ -1,0 +1,4 @@
+import rook from '../../../tools/rook.mjs';
+export default rook({ seconds: 10.2, mode: 'duo', fen: '3q2k1/pppppppp/2b2n2/8/8/8/5PPP/3R2K1', own: { e4: [0, 4], d4: [0, 4], e3: [0, 4] }, cash: [700, 400], turn: 1,
+  async play(g, sq, st) { await st.wait(.7); await g.doMove({ from: sq('f6'), to: sq('e4') }); await st.wait(1.1); g.begin(); g.busy = false; g.draw(); await st.wait(1.7); const s = g.sales(); window.__log('sales', { k: s.map((x) => x.at + ':' + x.gain).join(' ') }); const q = s.find((x) => x.at === sq('d8')); g.focus = q.at; g.draw(); await st.wait(.9); g.busy = true; await g.doSale(q); g.clearTags(); },
+  cam: (t) => (t < 3.3 ? { yaw: .3, pitch: .45, dist: 9, x: .6, y: .2, z: -.6 } : t < 5.9 ? { yaw: .12, pitch: .75, dist: 13.5, x: 0, y: .2, z: -2 } : { yaw: .3, pitch: .4, dist: 7.5, x: -.4, y: .5, z: -3 }) });

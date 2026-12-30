@@ -1,0 +1,4 @@
+import rook from '../../../tools/rook.mjs';
+export default rook({ seconds: 11.6, fen: '6k1/5pp1/7q/8/8/8/8/3RKR2', own: { e3: [0, 4], e4: [0, 4], d4: [0, 4] }, cash: [900, 300], turn: 1,
+  async play(g, sq, st) { await st.wait(.35); await g.doMove({ from: sq('h6'), to: sq('e3') }); st.mark([[sq('e1'), 'check'], [sq('e3'), 'deal']]); await st.wait(3.2); for (let n = 0; n < 6 && !g.state.result && g.state.phase === 'debt'; n++) { const s = g.sales(), q = [...s].sort((a, b) => a.gain - b.gain)[0]; await g.doSale(q); st.mark([[sq('e1'), 'check']]); await st.wait(.42); } window.__log('result', { k: JSON.stringify(g.state.result) }); g.begin(); },
+  cam: (t) => (t < 3.3 ? { yaw: .02, pitch: .33, dist: 10.5 - t * .25, x: .5, y: .35, z: 1.4 } : t < 5.2 ? { yaw: .42, pitch: .52, dist: 7.6, x: .5, y: .5, z: 1.5 } : t < 7.9 ? { yaw: .16, pitch: .6, dist: 13, x: 1.1, y: .2, z: -.6 } : { yaw: -.05, pitch: .42, dist: 11, x: .5, y: .5, z: .8 }) });

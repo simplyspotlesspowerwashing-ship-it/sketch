@@ -19,7 +19,7 @@ const opt = (k, d) => { const i = args.indexOf(`--${k}`); return i >= 0 ? args[i
 const stills = opt('stills', null);
 const workers = +opt('workers', 4);
 const silent = args.includes('--silent');
-const outDir = path.join(here, 'out');
+const outDir = opt('out', path.join(here, 'out'));
 fs.mkdirSync(outDir, { recursive: true });
 
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2', '.json': 'application/json' };
@@ -30,7 +30,7 @@ const server = http.createServer((req, res) => {
   fs.createReadStream(p).pipe(res);
 });
 await new Promise((r) => server.listen(0, '127.0.0.1', r));
-const url = `http://127.0.0.1:${server.address().port}/press/skits/${skit}/index.html`;
+const url = `http://127.0.0.1:${server.address().port}/press/skits/${skit}/index.html${args.includes('--clean') ? '?clean' : ''}`;
 
 const browser = await chromium.launch();
 const open = async () => {
