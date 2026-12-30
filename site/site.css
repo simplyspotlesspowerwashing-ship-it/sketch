@@ -134,3 +134,4 @@ body.playing { height: 100vh; height: 100dvh; overflow: hidden; }
 @media (max-width: 480px) { .bar .name { display: none; } }
 @media (max-height: 480px) { .playing .bar { padding-top: 4px; padding-bottom: 6px; } .playing .logo { font-size: 16px; } }
 @media (prefers-reduced-motion: reduce) { .game, .flip { transition: none; } .tuck, .sway { animation: none; } }
+@media (max-width: 380px) { .line .thumb { width: 76px; height: 60px; } .line { grid-template-columns: 76px 1fr auto; gap: 8px 10px; } .line h2 { font-size: 19px; } .line .go { padding: 11px 16px; } }

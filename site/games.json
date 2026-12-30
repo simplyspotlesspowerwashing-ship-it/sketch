@@ -14,6 +14,8 @@
     "pitch": "Chess, but the squares are for sale. Checkmate them or bankrupt them.",
     "about": "It's proper chess, but the middle of the board is for sale. Land on a square and you can buy it. Collect a colour, build it up, and charge rent every time the other side lands there. Win by checkmate or by leaving them broke.",
     "source": { "artifact": "11af6f4d-41be-45c7-93d4-c331112bff5b", "version": "1798421677-5f21" } },
-  { "slug": "game-5", "name": "Game five", "status": "soon", "color": "#D37BEA",
-    "pitch": "We're still making this one." }
+  { "slug": "longshadow", "name": "Longshadow", "status": "live", "color": "#F2A65A", "clip": "wide",
+    "pitch": "Race a solar car against the sunset. Shadows drain the battery.",
+    "about": "Your car runs on sunlight and the sun is going down. Light charges it, shadow drains it, and the shadows keep getting longer. There's a new track every day, from red desert to blue ice. Finish one and you unlock Infinity: sunrise to sunset, no finish line.",
+    "source": { "artifact": "4d7cca0b-3f0c-4050-91fc-2e1428a50db6", "version": "1798655056-a498" } }
 ]
