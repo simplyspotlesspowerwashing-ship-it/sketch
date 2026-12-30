@@ -10,3 +10,8 @@ Everything here is real and recordable with `tools/capture.mjs` (we control the 
 **Mayor of Bad Town** (2D cartoon, yes/no cards). Best sold through the "Would you approve it?" cartoon skits: seven are finished and good (see `press/publish/EPISODES.md`: Pip's candle, Gerald Pond, Lorraine's peace offering, the hedge, the waiter, the picnic, the sausage thief). 13 to 16 seconds. They need sound and a Bad Town Games end card.
 
 Audio is synthesised by us and baked in: no trending tracks can be attached to a scheduled post.
+
+## Proven on camera (week 1)
+- **King Tide:** the sea monster sinking a warship (event `beast`), the sea freezing over (event `winter`), the tide drowning a farm, an army running in at a castle gate. All staged with `tools/kingtide.mjs`.
+- **Ride the Twister:** landing on and being bucked off the shark, lasso saves, hanging from and booting a rival off a bus, lightning on the object you are standing on, a near miss with the game's own distance, the climb out through the eye.
+- **Rook & Rent:** checkmate that bankrupts the winner, a queen standing on a rented square, choosing what to sell. The board is the game's own; positions are set up.

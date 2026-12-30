@@ -208,7 +208,7 @@ There are no past results, so this week has no "variations on a winner". It is 1
   - 8.2–9.7 End card.
 - **Payoff:** 5.0s; second laugh is the candle still lit.
 - **Ending:** cough into the stamp.
-- **Caption:** The candle is still lit, so technically.
+- **Caption:** He did light it.
 - **YouTube title:** I let a baby dragon light the birthday cake
 - **Hashtags:** #dragon #animation #cartoon #browsergame
 - **Pinned comment:** He did ask nicely. Your turn to say no: badtowngame.com

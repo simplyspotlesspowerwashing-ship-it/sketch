@@ -17,7 +17,6 @@ def pluck(m, d=.5, soft=.5):
     y *= np.minimum(1, np.arange(n)[::-1] / (.05 * SR)); return y / (np.abs(y).max() + 1e-9)
 def tom(f=70, d=.5, g=1): t = T(d); return g * (np.sin(2 * np.pi * (f * t + f * .5 * (1 - np.exp(-t * 28)) / 28 * 6)) * np.exp(-t * 7) + .25 * lp(noise(d), 900) * np.exp(-t * 40))
 def boom(d=1.4): t = T(d); y = np.sin(2 * np.pi * (38 * t + 3.2 * (1 - np.exp(-t * 14)))) * np.exp(-t * 3) + .5 * lp(noise(d), 500) * np.exp(-t * 7); return np.tanh(y * 1.6)
-def crunch(d=.22): t = T(d); y = np.zeros(len(t))
 def crunch(d=.24):
     y = np.zeros(int(d * SR))
     for k in range(9): i = int(rng.uniform(0, .13) * SR); g = bp(noise(.03), rng.uniform(1400, 4200), .6) * np.exp(-T(.03) * 130); y[i:i + len(g)] += g[:len(y) - i]
@@ -37,7 +36,14 @@ def siren(d=1.6): t = T(d); f = 640 + 210 * np.sign(np.sin(2 * np.pi * 1.7 * t))
 def rise(d=1.0): t = T(d); return np.sin(2 * np.pi * (180 * t + 170 * t * t / d)) * (t / d) ** 2 * .6 + bp(noise(d), 2500, 1) * (t / d) ** 3 * .5
 def low(d=2.2): t = T(d); return (np.sin(2 * np.pi * 46 * t) + .6 * np.sin(2 * np.pi * 69.4 * t + np.sin(3 * t))) * np.sin(np.pi * t / d) * .7
 def bubble(): t = T(.18); return np.sin(2 * np.pi * (260 * t + 1500 * t * t)) * np.exp(-t * 16)
-HIT = dict(boom=boom, crunch=crunch, stamp=stamp, whoosh=whoosh, pop=pop, bell=bell, fire=fire, crash=crash, scratch=scratch, sniff=sniff, siren=siren, rise=rise, low=low, bubble=bubble, tom=tom, coin=lambda: np.concatenate([bell(88, .08), bell(93, .7)]))
+def cowbell(d=.5): t = T(d); return bp(np.sign(np.sin(2 * np.pi * 548 * t)) + np.sign(np.sin(2 * np.pi * 812 * t)), 1100, 1.1) * (np.exp(-t * 22) + .25 * np.exp(-t * 7)) * .7
+def cuffs(): y = np.zeros(int(.3 * SR)); [y.__setitem__(slice(i, i + 4800), y[i:i + 4800] + bp(noise(.1), 4200, .3) * np.exp(-T(.1) * 90) + .3 * np.sin(2 * np.pi * 3100 * T(.1)) * np.exp(-T(.1) * 60)) for i in (0, 3400, 6400)]; return y / np.abs(y).max()
+def puff(d=.35): t = T(d); return lp(noise(d), 1500) * np.minimum(1, t * 60) * np.exp(-t * 13) * 1.4
+def sting():  # two notes under the end card
+    y = np.zeros(int(1.4 * SR))
+    for m, t, g in [(55, 0, .7), (67, 0, .5), (60, .17, .8), (72, .17, .6), (76, .17, .35)]: p = pluck(m, 1.2, .7); i = int(t * SR); y[i:i + len(p)] += g * p[:len(y) - i]
+    return y / np.abs(y).max()
+HIT = dict(cowbell=cowbell, cuffs=cuffs, puff=puff, sting=sting, boom=boom, crunch=crunch, stamp=stamp, whoosh=whoosh, pop=pop, bell=bell, fire=fire, crash=crash, scratch=scratch, sniff=sniff, siren=siren, rise=rise, low=low, bubble=bubble, tom=tom, coin=lambda: np.concatenate([bell(88, .08), bell(93, .7)]))
 def bed(style, d):
     y = np.zeros(int((d + 2) * SR))
     def put(x, t, g):
