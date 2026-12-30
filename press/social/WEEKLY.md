@@ -18,7 +18,7 @@ Read this top to bottom, then do it. It takes roughly two to three hours, mostly
 5. **Cut.** Write `weeks/week-NN/edits.mjs`, then `node tools/edit.mjs <week dir> <footage dir> [id]`. Look at a contact sheet of every video. Run `tools/check.sh <week dir>`: the only black or frozen stretch should be the end card. Check text does not cover the action and loudness is near -14 LUFS.
 6. **Review.** The `social-media-master` agent scores every finished video from its own frames. Fix what it sends back. Nothing under 10 ships; replace it if you must.
 7. **Package.** `python3 tools/package.py weeks/week-NN <first Monday>`. It must print no problems.
-8. **Deliver.** Google Drive folder "Badtown Skits" (`1UmjF9fBUTyqYieUUY8ldgbemgABPIark`): make "Week NN", upload the 14 `.mp4`, the covers and `POSTING.md`. Put nothing outside that folder. Upload by file reference, not by pasting bytes.
+8. **Deliver.** Google Drive folder "Badtown Skits" (`1UmjF9fBUTyqYieUUY8ldgbemgABPIark`): make "Week NN", upload the 14 `.mp4`, the covers and `POSTING.md`. Put nothing outside that folder. Upload by file reference, not by pasting bytes. The connector takes about 7 MB a file: send bigger ones to the owner in the chat, or as smaller copies if the owner has said yes to that. For images set `disableConversionToGoogleType`, or they turn into Google Docs. Results come back in the "Week NN results" sheet in that folder: copy them to `results/`.
 9. **Commit and push** everything except `out/`. No pull request.
 10. **Report** in a few lines: the 14 hooks, the review scores, what last week's numbers changed, and anything that failed. If Drive is not connected, say so first and send the videos in the chat instead.
 
