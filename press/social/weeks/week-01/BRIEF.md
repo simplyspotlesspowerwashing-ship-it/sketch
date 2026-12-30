@@ -90,7 +90,7 @@ There are no past results, so this week has no "variations on a winner". It is 1
   - 2.0–4.5 Water covers the field. Text: `This is fine.` Lapping, a creak.
   - 4.5–7.0 Up the walls. Text: `It's waterfront now.` **[hit: low groan]**
   - 7.0–8.5 Only the roof. Then nothing. **[hit: one bubble]**
-  - 8.5–9.5 Flat sea, silence. Far off, the rival's castle, high and dry. Text: `He built on the hill.`
+  - 8.5–9.5 Flat sea, silence. Far off, the rival's castle, high and dry. Text: `He built higher.`
 - **Payoff:** the dry castle behind it, 8.5s.
 - **Ending:** end card 9.5–11.0. Loops to the farm intact.
 - **Setup note:** start the shot as the tide turns. The game's rise takes about 5.5s, so it may be slowed slightly. Choose an island with a stone castle behind it. If buildings vanish instead of going under, stop on the roofline.
@@ -146,7 +146,7 @@ There are no past results, so this week has no "variations on a winner". It is 1
   - 0.0–2.0 First person, sword and shield in frame, a crowd of our soldiers running at a stone castle gate. Shouting, boots.
   - 2.0–4.5 They go in. We slow down. Text: `I am.`
   - 4.5–6.5 We stop outside. Fighting echoes from the arch. Text: `Quite far behind them.`
-  - 6.5–7.3 The noise stops. Text: `Good. They've finished.`
+  - 6.5–7.3 The noise stops. A straggler runs past. Text: `Now I'm behind him too.`
   - 7.3–8.5 We step through. Enemy soldiers, all facing us. One sword swing. **[hit: clang]** Cut.
 - **Payoff:** 7.3s.
 - **Ending:** end card 8.5–10.0. The clang becomes the opening shout.
