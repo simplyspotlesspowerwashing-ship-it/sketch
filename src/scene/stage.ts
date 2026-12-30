@@ -25,7 +25,7 @@ export class Stage implements View {
   private board = new THREE.Group();
   private pieces = new Map<number, THREE.Mesh>(); private marks: THREE.Mesh[] = []; private tweens: { t: number; d: number; fn: (k: number) => void; done: () => void }[] = [];
   private lifted = -1; private hover = -1; speed = 1; private lift = new Map<THREE.Mesh, number>(); onFrame: (dt: number) => void = () => {};
-  private last = 0; private slow = 0; private frames = 0; onSlow: () => void = () => {}; orbit = false; private coinGeo: THREE.BufferGeometry; private coinMat: THREE.Material;
+  private last = 0; orbit = false; private coinGeo: THREE.BufferGeometry; private coinMat: THREE.Material;
 
   constructor(canvas: HTMLCanvasElement, quality: Quality) {
     this.world = new World(canvas, quality);
@@ -53,16 +53,13 @@ export class Stage implements View {
   show(on: boolean) {
     if (on === this.on) return; this.on = on;
     if (!on) { const t = this.tweens; this.tweens = []; for (const q of t) { q.fn(1); q.done(); } return; }
-    this.resize(); this.frames = 0; requestAnimationFrame((t) => { this.last = t; this.loop(t); });
+    this.resize(); requestAnimationFrame((t) => { this.last = t; this.loop(t); });
   }
   resize() { this.world.resize(); }
   private loop = (now: number) => {
     if (!this.on) return; requestAnimationFrame(this.loop);
     const raw = (now - this.last) / 1000; this.last = now;
     if (raw > 0.6) { this.step(0.05, 0.3); return; }
-    // Drop to a lighter renderer if the first seconds run badly.
-    this.frames++;
-    if (this.frames > 40) { this.slow = this.slow * 0.97 + raw * 0.03; if (this.frames > 170 && this.slow > 0.034) { this.frames = 0; this.slow = 0; this.onSlow(); } } else this.slow = 0.016;
     this.step(Math.min(raw, 0.05), Math.min(raw, 0.3));
   };
   /** `dt` drives water, smoke and springs, which misbehave in big steps; `real` drives the game's own pace, so a slow machine drops frames but never plays slower. */
@@ -82,7 +79,11 @@ export class Stage implements View {
     this.life.update(dt, this.lots, w.canvas.height, w.camera.fov);
     w.update(dt); this.onFrame(dt); w.render(dt);
   }
-  tween(d: number, fn: (k: number) => void): Promise<void> { if (!this.on) { fn(1); return Promise.resolve(); } return new Promise((done) => this.tweens.push({ t: 0, d, fn, done })); }
+  tween(d: number, fn: (k: number) => void): Promise<void> { if (!this.on) { fn(1); return Promise.resolve(); } return new Promise((done) => {
+      // Phones can draw slowly, or stop drawing altogether. A timer sees the step through either way, so the game never waits on a frame.
+      const q = { t: 0, d, fn, done: () => { clearTimeout(late); done(); } }, late = setTimeout(() => { const i = this.tweens.indexOf(q); if (i < 0) return; this.tweens.splice(i, 1); try { fn(1); } catch (e) { console.warn(e); } done(); }, (d / this.speed) * 1000 + 150); this.tweens.push(q);
+    });
+  }
   wait(d: number) { return this.tween(d, () => {}); }
 
   /** Match the scene to a state without animation. */

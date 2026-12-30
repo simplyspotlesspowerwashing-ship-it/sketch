@@ -11,7 +11,7 @@ export const levelIcon = (l: number) => (l >= TOP ? CASTLE : HOUSE.repeat(l));
 interface Man { el: HTMLElement; p: number; x: number; y: number }
 
 export class Flat implements View {
-  readonly flat = true; speed = 1; orbit = false; onFrame: (dt: number) => void = () => {}; onSlow = () => {};
+  readonly flat = true; speed = 1; orbit = false; onFrame: (dt: number) => void = () => {};
   private el = document.createElement('div'); private cells: HTMLElement[] = []; private lots: HTMLElement[] = []; private marks: HTMLElement[] = [];
   pieces = new Map<number, Man>(); private lifted = -1; private box = { x: 0, y: 0, s: 60 }; private titled = false;
   private tweens: { t: number; d: number; fn: (k: number) => void; done: () => void }[] = []; private on = false; private last = 0;
@@ -39,7 +39,11 @@ export class Flat implements View {
     const left = run.filter((t) => { t.t += (dt * this.speed) / t.d; const k = Math.min(1, t.t); try { t.fn(k); } catch (e) { console.warn(e); } if (k >= 1) t.done(); return k < 1; });
     this.tweens = left.concat(this.tweens); this.onFrame(dt);
   };
-  tween(d: number, fn: (k: number) => void): Promise<void> { if (!this.on) { fn(1); return Promise.resolve(); } return new Promise((done) => this.tweens.push({ t: 0, d, fn, done })); }
+  tween(d: number, fn: (k: number) => void): Promise<void> { if (!this.on) { fn(1); return Promise.resolve(); } return new Promise((done) => {
+      // Phones can draw slowly, or stop drawing altogether. A timer sees the step through either way, so the game never waits on a frame.
+      const q = { t: 0, d, fn, done: () => { clearTimeout(late); done(); } }, late = setTimeout(() => { const i = this.tweens.indexOf(q); if (i < 0) return; this.tweens.splice(i, 1); try { fn(1); } catch (e) { console.warn(e); } done(); }, (d / this.speed) * 1000 + 150); this.tweens.push(q);
+    });
+  }
   /** Pauses are shorter than in the town: there is less to watch. */
   wait(d: number) { return this.tween(d * 0.7, () => {}); }
 

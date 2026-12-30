@@ -418,7 +418,7 @@ function fingerprint(s: State): number {
   mix(s.cash[0]); mix(s.cash[1]); mix(s.turn); mix(s.castle); mix(s.ep + 1); return (a >>> 0) * 1048576 + (b >>> 12);
 }
 /** Opens the move phase, or ends the game: mate, stalemate, the third time a position comes up, or a long stretch in which nothing changes. */
-function startTurn(s: State): GameEvent[] {
+export function startTurn(s: State): GameEvent[] {
   const side = s.turn,
     // Having had to sell the last piece hiding the rival's king counts as giving check: the move passes.
     gave = inCheck(s, other(side)), stuck = gave || legalMoves(s).length === 0, over = (winner: Side | -1, by: Result['by']): GameEvent[] => { s.result = { winner, by }; s.phase = 'over'; return [{ type: 'over', result: s.result }]; };

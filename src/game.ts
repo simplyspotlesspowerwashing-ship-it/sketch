@@ -5,7 +5,7 @@ import { row, DISTRICTS, SETS, SQUARES, STEP, TOP, QUIET_LIMIT, START_CASH, N, P
 import type { Side } from './engine/board.ts';
 import {
   newGame, clone, toJSON, fromJSON, movesFrom, makeMove, makeDeal, makeSale, possibleSales, cardEffect, drawCard, endTurn, possibleDeals, canAfford, legalDeals, inCheck, setsHeld, lotsHeld, setOwner, kingSquare,
-  PROMOTIONS, netWorth, sideOf, other, buildBlock, rentFor, rentOf,
+  PROMOTIONS, startTurn, legalMoves, netWorth, sideOf, other, buildBlock, rentFor, rentOf,
 } from './engine/rules.ts';
 import type { Deal, Move, Sale, State } from './engine/rules.ts';
 import { DECK, cardText, stakes } from './engine/cards.ts';
@@ -29,15 +29,14 @@ export class Game {
   stage: View; private views: Partial<Record<Look, View>> = {}; private switching = false; ui = document.querySelector<HTMLElement>('#ui')!; tagBox = document.querySelector<HTMLElement>('#tags')!;
   state: State | null = null; mode: 'ai' | 'duo' = 'ai'; persona: Persona = PERSONAS[0]; busy = false; screen: 'title' | 'play' | 'over' = 'title';
   sel = -1; focus = -1; hoverSq = -1; inspect = -1; private history: ReturnType<typeof toJSON>[] = []; private log: string[] = []; private lastMove: Move | null = null; private tags: Tag[] = []; private sheet: string | null = null; private run = 0; private ledger = false; private shown = [0, 0]; private stats = { rent: [0, 0], taken: [0, 0] };
-  private worker: Worker | null = null; private waiting = new Map<number, (t: Turn | null) => void>(); private ask = 0; private lost = 0;
-  opts = store.get('opts', { quality: 'auto' as Quality | 'auto', sfx: true, music: true, hints: true, view: '3d' as Look }); private auto: Quality;
+  private worker: Worker | null = null; private waiting = new Map<number, (t: Turn | null) => void>(); private ask = 0; private lost = 0; private ready = false;
+  opts = store.get('opts', { quality: 'medium' as Quality, sfx: true, music: true, hints: true, view: '3d' as Look });
 
   constructor() {
-    const phone = Math.min(innerWidth, innerHeight) < 600 || /Android|iPhone|iPad/.test(navigator.userAgent);
-    this.auto = store.get('auto', phone ? 'medium' : 'high') as Quality;
+    if (!['high', 'medium', 'low'].includes(this.opts.quality)) this.opts.quality = 'medium'; // saved when there was an automatic setting
     this.stage = this.views['2d'] = new Flat();
     setSfx(this.opts.sfx); setMusic(this.opts.music);
-    this.hire();
+    this.hire(); setInterval(() => this.watch(), 1000);
     this.bind(); this.bindBoard(this.stage.world.canvas);
   }
   /** Starts with the chosen board. If the town can't be drawn on this machine, the plain board takes over. */
@@ -51,10 +50,9 @@ export class Game {
   /** The 3D scene is only downloaded and built the first time it is wanted. */
   private async town(): Promise<View> {
     if (this.views['3d']) return this.views['3d'];
-    const [{ Stage }, { detail }] = await Promise.all([import('./scene/stage.ts'), import('./scene/noise.ts')]), first = forced ?? (this.opts.quality === 'auto' ? this.auto : this.opts.quality); detail.k = { high: 1, medium: 0.6, low: 0.35 }[first];
+    const [{ Stage }, { detail }] = await Promise.all([import('./scene/stage.ts'), import('./scene/noise.ts')]), first = forced ?? this.opts.quality; detail.k = { high: 1, medium: 0.6, low: 0.35 }[first];
     const v = new Stage(document.querySelector('#view')!, first); this.bindBoard(v.world.canvas);
     v.world.canvas.addEventListener('webglcontextlost', () => this.dropTown(v));
-    v.onSlow = () => { if (forced || this.opts.quality !== 'auto' || this.auto === 'low') return; this.auto = this.auto === 'high' ? 'medium' : 'low'; store.set('auto', this.auto); v.world.setQuality(this.auto); };
     return (this.views['3d'] = v);
   }
   /** The device took its graphics memory back, which leaves the town blank. The game carries on in 2D, and the town is built afresh if asked for. */
@@ -65,11 +63,17 @@ export class Game {
   }
   private lastFault = '';
   /** Last resort if something unforeseen goes wrong in a turn: redraw from the game's own record and carry on, so a fault never ends the game. */
-  private rescue(e: unknown) {
-    console.warn(e); const s = this.state; if (!s || this.screen !== 'play') return; const spot = `${s.round}/${s.turn}/${s.phase}`, again = spot === this.lastFault, side = s.turn; this.lastFault = spot; this.run++; this.dropCard();
-    // The same fault twice: finish the rival's turn without any show.
-    if (again && !this.human(side)) for (let n = 0; n < 60 && !s.result && s.turn === side; n++) { if (s.phase === 'card') drawCard(s); else if (s.phase === 'debt') makeSale(s, possibleSales(s)[0]); else if (s.phase === 'move') makeMove(s, anyTurn(s).move!); else endTurn(s); }
+  private rescue(e: unknown, force = false) {
+    console.warn(e); const s = this.state; if (!s || this.screen !== 'play') return; const spot = `${s.round}/${s.turn}/${s.phase}`, again = force || spot === this.lastFault, side = s.turn; this.lastFault = spot; this.run++; this.dropCard();
+    // The same fault twice, or no sign of life: finish the rival's turn without any show.
+    if (again && !this.human(side)) for (let n = 0; n < 60 && !s.result && s.turn === side; n++) { if (s.phase === 'card') drawCard(s); else if (s.phase === 'debt') makeSale(s, possibleSales(s)[0]); else if (s.phase === 'move') { const m = anyTurn(s).move; if (m) makeMove(s, m); else startTurn(s); } else endTurn(s); }
     this.stage.sync(s); this.begin();
+  }
+  private pulse = ''; private still = 0;
+  /** Looks in every second. If the game is busy but nothing in it has changed for six, the turn is finished without any show. */
+  private watch() {
+    const s = this.state, busy = s && this.screen === 'play' && this.busy && !s.result, now = busy ? [this.run, s.round, s.turn, s.phase, s.debt, s.cash, this.log.length].join() : '';
+    this.still = busy && now === this.pulse ? this.still + 1 : 0; this.pulse = now; if (this.still >= 6) { this.still = 0; this.rescue('The turn stopped, so it was finished.', true); }
   }
   /** Puts a board on screen in place of the other. The game itself, even a rival's turn in progress, carries on. */
   private adopt(v: View) {
@@ -134,6 +138,7 @@ export class Game {
   // ------------------------------------------------------------ turns
   private begin() {
     const s = this.state!; this.sel = this.focus = -1; this.promo = null;
+    if (!s.result && s.phase === 'move' && !legalMoves(s).length) startTurn(s); // a save from before stalemate was a draw
     if (s.result) { this.finish(); return; }
     if (this.human(s.turn)) {
       this.busy = false;
@@ -143,10 +148,10 @@ export class Game {
   }
   /** Starts the thinking off the main thread. After two failures the page does it itself, in short bursts. */
   private hire() {
-    this.worker = null; if (this.lost >= 2) return;
+    this.worker = null; this.ready = false; if (this.lost >= 2) return;
     try {
       const w = new Worker(new URL('./engine/ai.worker.ts', import.meta.url), { type: 'module' }); this.worker = w;
-      w.onmessage = (e) => { const f = this.waiting.get(e.data.id); this.waiting.delete(e.data.id); f?.(e.data.turn); };
+      w.onmessage = (e) => { if (e.data.ready) { if (this.worker === w) this.ready = true; return; } const f = this.waiting.get(e.data.id); this.waiting.delete(e.data.id); f?.(e.data.turn); };
       w.onerror = () => { if (this.worker === w) this.fire(); };
     } catch { this.lost = 2; }
   }
@@ -158,8 +163,8 @@ export class Game {
   private think(s: State): Promise<Turn> {
     const here = () => { try { return chooseTurn(s, { ...this.persona, time: Math.min(this.persona.time, 120) }); } catch (e) { console.warn(e); return anyTurn(s); } };
     return new Promise((done) => {
-      if (!this.worker) { setTimeout(() => done(here()), 30); return; }
-      const id = ++this.ask, late = setTimeout(() => { if (this.waiting.has(id)) this.fire(); }, this.persona.time + 1500);
+      if (!this.worker || !this.ready) { setTimeout(() => done(here()), 30); return; }
+      const id = ++this.ask, late = setTimeout(() => { if (this.waiting.has(id)) this.fire(); }, this.persona.time + 600);
       this.waiting.set(id, (t) => { clearTimeout(late); if (t) this.lost = 0; done(t ?? here()); }); this.worker.postMessage({ id, state: toJSON(s), persona: this.persona.id });
     });
   }
@@ -169,7 +174,7 @@ export class Game {
     while (!s.result && s.turn === side) {
       if (s.phase === 'card') { await this.doCard(); if (gone()) return; continue; }
       const debt = s.phase === 'debt', [t] = await Promise.all([this.think(clone(s)), this.stage.wait(0.3)]); if (gone()) return;
-      if (t.move) { await this.doMove(t.move); if (gone()) return; }
+      if (!t.move && s.phase === 'move') t.move = anyTurn(s).move; if (t.move) { await this.doMove(t.move); if (gone()) return; }
       for (const x of t.sales) {
         if (s.result) break;
         this.stage.mark([[x.at, 'deal']]); await this.stage.wait(0.1); if (gone()) return;
@@ -192,7 +197,7 @@ export class Game {
     el.innerHTML = `<div class="flip"><div class="back"><i>?</i></div><article class="${good ? 'good' : 'bad'}"><header>Chance${times > 1 ? `<span>×${times}</span>` : ''}</header><h3>${card.title}</h3><p>${cardText(card, times)}</p><strong class="num">${money[0] ? `${money[0] > 0 ? '+' : '−'}${$(Math.abs(money[0]))}` : at >= 0 ? squareName(at) : card.do.kind === 'gift' || card.do.kind === 'storm' ? '' : '$0'}</strong><footer>${none || (both ? `${this.name(other(me))} ${this.name(other(me)) === 'You' ? 'pay' : 'pays'} ${$(-money[1])}` : this.human(me) && this.mode === 'ai' ? '&nbsp;' : `Drawn by ${this.name(me)}`)}</footer></article></div>`;
     document.body.append(el); this.stage.chanceAt(s.landed); play('card'); this.say(`Chance. ${card.title}. ${cardText(card, times)}`);
     if (this.human(me)) { this.save(); await this.stage.wait(0.8); if (run === this.run) { this.busy = false; this.draw(); } return; }
-    await this.stage.wait(2.4); if (run === this.run) await this.takeCard();
+    await this.stage.wait(1.9); if (run === this.run) await this.takeCard();
   }
   private dropCard() { document.querySelectorAll('.chance').forEach((e) => { if (e.classList.contains('out')) return; e.classList.add('out'); setTimeout(() => e.remove(), 260); }); }
   /** Does what the card says. */
@@ -253,7 +258,7 @@ export class Game {
     if (d.kind === 'build') { this.stage.built(d.at); await this.stage.wait(this.human(me) ? 1.3 : 0.3); }
     else {
       this.card(`<div class="sold p${me}"><header class="${pale(lot.id)}" style="background:${lot.color}"><h3>${lot.name}</h3><span>${squareName(d.at)}</span></header><dl><dt>Rent to land here</dt><dd>${$(rentFor(s, d.at, other(me)))}</dd><dt>Squares of this colour</dt><dd>${lotsHeld(s, lot.id, me)} of ${lot.lots.length}</dd></dl><i>Sold</i><footer>${this.name(me) === 'You' ? 'Yours' : `${this.name(me)}’s`} to keep, unless a debt forces a sale</footer></div>`, 2, `${this.name(me)} bought ${squareName(d.at)}, ${lot.name}. ${lotsHeld(s, lot.id, me)} of ${lot.lots.length} of this colour.`);
-      void this.stage.claimed(d.at, me); await this.stage.wait(this.human(me) ? 1.05 : 0.7);
+      void this.stage.claimed(d.at, me); await this.stage.wait(this.human(me) ? 1.05 : 0.5);
     }
     if (run !== this.run) return;
     if (setOwner(s, lot.id) !== before) { this.toast(`${this.name(me)} ${this.name(me) === 'You' ? 'own' : 'owns'} all of ${lot.name}, and can now build it up evenly to castles.`, 4); this.stage.mark(lot.lots.map((l) => [l, 'deal'] as [number, Mark])); play('coin'); await this.stage.wait(this.human(me) ? 1 : 0.5); if (run !== this.run) return; this.stage.mark([]); }
@@ -435,7 +440,7 @@ export class Game {
     else if (a === 'ledger') { this.ledger = !this.ledger; this.draw(); }
     else if (a === 'promo') { const m = this.promo; this.promo = null; if (m && !this.busy) void this.playerMove({ ...m, promo: +v }); }
     else if (a === 'confirm') this.confirm(); else if (a === 'end' && !this.busy) void this.endTurn();
-    else if (a === 'opt') { const [k, x] = v.split('='); const o = this.opts as Record<string, unknown>; if (k !== 'view') o[k] = x === 'true' ? true : x === 'false' ? false : x; store.set('opts', o); if (k === 'sfx') setSfx(this.opts.sfx); if (k === 'music') setMusic(this.opts.music); if (k === 'view') { void this.setView(x as Look); return; } if (k === 'quality') this.stage.world.setQuality(this.opts.quality === 'auto' ? this.auto : this.opts.quality); this.draw(); }
+    else if (a === 'opt') { const [k, x] = v.split('='); const o = this.opts as Record<string, unknown>; if (k !== 'view') o[k] = x === 'true' ? true : x === 'false' ? false : x; store.set('opts', o); if (k === 'sfx') setSfx(this.opts.sfx); if (k === 'music') setMusic(this.opts.music); if (k === 'view') { void this.setView(x as Look); return; } if (k === 'quality') this.stage.world.setQuality(this.opts.quality); this.draw(); }
   }
 
   // ------------------------------------------------------------ board markers
@@ -567,7 +572,7 @@ export class Game {
   }
   private menuHTML() {
     const o = this.opts, seg = (k: string, list: [string, string][], cur: unknown) => `<div class="seg">${list.map(([v, l]) => `<button class="btn ${String(cur) === v ? 'on' : ''}" aria-pressed="${String(cur) === v}" data-a="opt" data-v="${k}=${v}">${l}</button>`).join('')}</div>`, yn: [string, string][] = [['true', 'On'], ['false', 'Off']];
-    return `<div class="veil"><section class="sheet" role="dialog" aria-label="Settings"><button class="x" data-a="sheet" aria-label="Close">${ICON.close}</button><h2>${this.screen === 'title' ? 'Settings' : 'Paused'}</h2><div class="opts"><div>Board<div class="seg">${this.lookButtons()}</div></div><div>Sound effects${seg('sfx', yn, o.sfx)}</div><div>Music${seg('music', yn, o.music)}</div><div>Show where a piece can move${seg('hints', yn, o.hints)}</div>${this.stage.flat ? '' : `<div>Graphics${seg('quality', [['auto', 'Auto'], ['high', 'High'], ['medium', 'Medium'], ['low', 'Low']], o.quality)}</div>`}</div>${this.screen === 'title' ? '' : '<div class="row"><button class="btn go" data-a="sheet">Resume</button><button class="btn" data-a="again">Restart</button><button class="btn" data-a="title">Leave game</button></div>'}</section></div>`;
+    return `<div class="veil"><section class="sheet" role="dialog" aria-label="Settings"><button class="x" data-a="sheet" aria-label="Close">${ICON.close}</button><h2>${this.screen === 'title' ? 'Settings' : 'Paused'}</h2><div class="opts"><div>Board<div class="seg">${this.lookButtons()}</div></div><div>Sound effects${seg('sfx', yn, o.sfx)}</div><div>Music${seg('music', yn, o.music)}</div><div>Show where a piece can move${seg('hints', yn, o.hints)}</div>${this.stage.flat ? '' : `<div>Graphics${seg('quality', [['high', 'High'], ['medium', 'Medium'], ['low', 'Low']], o.quality)}</div>`}</div>${this.screen === 'title' ? '' : '<div class="row"><button class="btn go" data-a="sheet">Resume</button><button class="btn" data-a="again">Restart</button><button class="btn" data-a="title">Leave game</button></div>'}</section></div>`;
   }
   private overHTML() {
     const s = this.state!, r = s.result!, w = r.winner as Side | -1, win = w < 0 ? 'A draw' : this.mode === 'duo' ? `${this.name(w === 1 ? 1 : 0)} wins` : w ? `${this.persona.name} wins` : 'You win', side: Side = w === 1 ? 1 : 0, l = this.name(other(side));

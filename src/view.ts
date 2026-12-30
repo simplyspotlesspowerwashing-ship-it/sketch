@@ -7,7 +7,7 @@ export interface View {
   readonly flat: boolean;
   /** The camera. The flat board has none, so its version ignores everything. */
   world: { canvas: HTMLElement; goal: Eye; view: Eye; home: { dist: number; x: number; z: number }; camera: { fov: number }; fit(pitch: number, yaw: number, r: { l: number; r: number; t: number; b: number }): Partial<Eye>; setSoft(on: boolean): void; settle(): void; zoom(f: number, x: number, y: number): void; setQuality(q: Quality): void };
-  speed: number; orbit: boolean; onFrame: (dt: number) => void; onSlow: () => void;
+  speed: number; orbit: boolean; onFrame: (dt: number) => void;
   /** Turned off, a view finishes its animations at once and stops drawing. */
   show(on: boolean): void;
   tween(d: number, fn: (k: number) => void): Promise<void>; wait(d: number): Promise<void>;

@@ -30,11 +30,11 @@ export interface Persona {
 
 /** The ids are what saved games and win counts are stored under, so they stay as they are. */
 export const PERSONAS: Persona[] = [
-  { id: 'lily', name: 'Lily', title: 'Beginner', blurb: 'Still learning, often moves at random.', time: 200, depth: 1, noise: 700, army: 0.6, land: 0.8, attack: 0, slack: 0.5, wander: 0.45 },
-  { id: 'penny', name: 'Sam', title: 'Easy', blurb: 'Buys what’s nearest, rarely looks ahead.', time: 250, depth: 1, noise: 420, army: 0.7, land: 0.9, attack: 0.2, slack: 0.3 },
-  { id: 'ben', name: 'Ben', title: 'Medium', blurb: 'Sees simple threats, slips now and then.', time: 300, depth: 2, noise: 170, army: 0.9, land: 1, attack: 0.6, slack: 0.12 },
-  { id: 'baron', name: 'Claire', title: 'Hard', blurb: 'Races to complete sets and build.', time: 450, depth: 2, noise: 25, army: 1, land: 1.15, attack: 1 },
-  { id: 'madame', name: 'Victor', title: 'Expert', blurb: 'Reads several turns ahead.', time: 900, depth: 5, noise: 0, army: 1.15, land: 1, attack: 1.6 },
+  { id: 'lily', name: 'Lily', title: 'Beginner', blurb: 'Still learning, often moves at random.', time: 120, depth: 1, noise: 700, army: 0.6, land: 0.8, attack: 0, slack: 0.5, wander: 0.45 },
+  { id: 'penny', name: 'Sam', title: 'Easy', blurb: 'Buys what’s nearest, rarely looks ahead.', time: 150, depth: 1, noise: 420, army: 0.7, land: 0.9, attack: 0.2, slack: 0.3 },
+  { id: 'ben', name: 'Ben', title: 'Medium', blurb: 'Sees simple threats, slips now and then.', time: 250, depth: 2, noise: 170, army: 0.9, land: 1, attack: 0.6, slack: 0.12 },
+  { id: 'baron', name: 'Claire', title: 'Hard', blurb: 'Races to complete sets and build.', time: 350, depth: 2, noise: 25, army: 1, land: 1.15, attack: 1 },
+  { id: 'madame', name: 'Victor', title: 'Expert', blurb: 'Reads several turns ahead.', time: 600, depth: 5, noise: 0, army: 1.15, land: 1, attack: 1.6 },
 ];
 
 export interface Turn { move: Move | null; sales: Sale[]; deals: Deal[] }
@@ -225,12 +225,13 @@ export function chooseTurn(state: State, persona: Persona, rand: () => number = 
   const side = state.turn;
   // A bill comes first. What to do next is a fresh decision once it is paid.
   if (state.phase === 'debt') { const sales: Sale[] = []; settle(clone(state), sales); return { move: null, sales, deals: [] }; }
-  const search = new Search(persona, performance.now() + persona.time);
+  const search = new Search(persona, performance.now() + (state.phase === 'move' ? persona.time : Math.min(persona.time, 200)));
   type Option = { turn: Turn; next: State; score: number; bias: number };
   const options: Option[] = [];
   const moves: (Move | null)[] = state.phase === 'move' ? legalMoves(state) : [null];
   const sign = side ? -1 : 1, idle = !!persona.slack && rand() < persona.slack;
   for (const m of moves) {
+    if (options.length && performance.now() > search.deadline + 150) break; // a very slow machine goes with what it has looked at
     const t = clone(state), sales: Sale[] = [];
     if (m) makeMove(t, m);
     if (t.debt && !settle(t, sales)) { options.push({ turn: { move: m, sales, deals: [] }, next: t, score: -WIN, bias: 0 }); t.result ??= { winner: other(side), by: 'bankrupt' }; continue; }
