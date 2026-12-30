@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Longshadow</title>
+<meta name="claude:search" content="Longshadow is a 3D browser racing game where you drive a solar race car against a real-time sunset. Sunlight charges the car and shadows drain it, so the fastest line changes as shadows grow. A new track and biome arrives each day with a shared leaderboard, and the day’s fastest driver wins a one-off car themed to that place. An endless run from sunrise to sunset crosses all 17 places in random order. Realistic time-trial racer with obstacles; keyboard, gamepad and touch.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@500;600;700;800&family=Instrument+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js"}}</script>
+</head>
+<body>
+<canvas id="view" aria-label="Race view"></canvas>
+<div id="grade"></div>
+
+<section id="load" role="status"><h1>Longshadow</h1><p id="loadmsg">Reading today’s light</p><div class="bar"><i id="loadbar"></i></div></section>
+
+<main id="menu" hidden>
+  <header><b class="logo">Longshadow</b><nav><button id="bSound" class="txt" aria-pressed="true">Sound on</button><button id="bQual" class="txt">Quality: auto</button><button id="bHelp" class="txt">How to drive</button></nav></header>
+  <div class="hero">
+    <p id="mDay" class="day"></p>
+    <h1 id="mName"></h1>
+    <p id="mTwist" class="twist"></p>
+    <div class="go"><button id="bRace" class="main">Race today’s track</button><button id="bInf" class="alt">Infinity</button><button id="bGar" class="alt">Garage</button></div>
+    <p id="mNote" class="note"></p>
+    <div class="pz"><button id="mPrize"><img id="pzImg" alt=""><span id="pzTx"></span></button><button id="mWon" hidden></button></div>
+  </div>
+  <aside id="board"><div class="bh"><h2 id="bTitle">Today’s times</h2><span id="bMode"></span></div><p id="bHow" hidden>To post times and win cars, ask the game’s owner to add you as an Editor.</p><ol id="rows"></ol><label class="nm">Driver name <input id="name" maxlength="16" autocomplete="off" spellcheck="false" placeholder="Your name"></label></aside>
+  <div id="cal" role="list" aria-label="Fourteen days of tracks"></div>
+</main>
+
+<section id="garage" hidden><header><h2>Garage</h2><span id="gCount"></span><button class="txt" id="gClose">Close</button></header>
+  <div class="gi"><p id="gKind"></p><h1 id="gName"></h1><p id="gText"></p><p id="gStat"></p><button class="main" id="gUse">Drive this car</button><p id="gNote" class="note"></p></div><div id="gRow"></div></section>
+<section id="pick" class="sheet" hidden><div class="in"><div class="sh"><h2>Infinity</h2><button class="txt x" data-close>Close</button></div><p>One endless race through all 17 places, in a new random order every run. You start at sunrise and drive until sunset. Speed makes the day last longer; slowing down or crashing burns through it. When the sun goes down, the run is over.</p><div id="grid" aria-hidden="true"></div><button class="main" id="iGo">Start the run</button><h3>Longest runs</h3><ol id="iRows"></ol></div></section>
+<section id="help" class="sheet" hidden><div class="in small"><div class="sh"><h2>How to drive</h2><button class="txt x" data-close>Close</button></div>
+  <p>Your car runs on sunlight, and the sun sets while you race. In the light you charge. In shadow you only spend. The glowing bar on the tail is your battery.</p>
+  <dl><dt>Steer</dt><dd>← → or A D</dd><dt>Drive / brake</dt><dd>↑ ↓ or W S</dd><dt>Boost</dt><dd>Hold Space or Shift</dd><dt>Camera</dt><dd>C</dd><dt>Back on road</dt><dd>R</dd><dt>Pause</dt><dd>Esc or P</dd></dl>
+  <p>Each day’s fastest driver wins that place’s own car and keeps it in their garage. Nobody else can drive it.</p>
+  <p>On a phone the car accelerates by itself: touch the left or right side to steer, and use the two buttons to brake and boost. Gamepads work too.</p></div></section>
+
+<div id="hud" hidden>
+  <div id="sky"><svg viewBox="0 0 300 64" aria-hidden="true"><path id="arc" d="M10 54 Q150 -26 290 54" /><path id="hor" d="M0 54H300"/><circle id="sundot" r="6"/></svg><b id="clock">0:00.0</b></div>
+  <div id="spd"><b id="kmh">0</b><span>km/h</span><div id="chg"><i id="chf"></i></div><em id="chl">Charging</em></div>
+  <div id="prog"><i id="pf"></i><u id="gp" hidden></u></div><div id="msg"></div>
+  <button id="bPause" class="txt" aria-label="Pause">Pause</button>
+  <div id="touch"><button id="tBrake">Brake</button><button id="tBoost">Boost</button></div>
+</div>
+<section id="pause" class="sheet mid" hidden><div class="in tiny"><h2>Paused</h2><button class="main" id="pGo">Resume</button><button class="alt" id="pRe">Restart</button><button class="alt" id="pMenu">Leave race</button></div></section>
+<section id="end" hidden><div class="card"><p id="eTop"></p><h2 id="eTime"></h2><p id="eSub"></p><p id="ePrize"></p><ol id="eRows"></ol><div class="go"><button class="main" id="eRe">Race again</button><button class="alt" id="eMenu">Menu</button></div></div></section>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

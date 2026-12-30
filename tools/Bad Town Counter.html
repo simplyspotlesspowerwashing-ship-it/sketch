@@ -39,7 +39,7 @@
 <h2>The whole site</h2>
 <div class="tiles" id="siteTiles"></div>
 <div class="wide"><table>
-  <thead><tr><th>Date</th><th>People</th><th>New</th><th>Home page</th><th>King Tide</th><th>Ride the Twister</th><th>Mayor</th><th>Rook &amp; Rent</th><th>From TikTok</th><th>From Instagram</th><th>From YouTube</th></tr></thead>
+  <thead><tr><th>Date</th><th>People</th><th>New</th><th>Home page</th><th>King Tide</th><th>Ride the Twister</th><th>Mayor</th><th>Rook &amp; Rent</th><th>Longshadow</th><th>From TikTok</th><th>From Instagram</th><th>From YouTube</th></tr></thead>
   <tbody id="siteRows"></tbody>
 </table></div>
 <p class="note">
@@ -98,7 +98,7 @@ async function pool(tasks, n = 12) { const out = new Array(tasks.length); let i 
 // o1 = arrived (a new player's first screen), c1/c5/c10 = cards answered, f = finished Day 1 on their first day
 const STEPS = [['o1', 'Arrived'], ['c1', 'Answered 1st card'], ['c5', 'Answered 5 cards'], ['c10', 'Answered 10 cards'], ['f', 'Finished Day 1']];
 const SITE_START = '2026-12-30';
-const SITE = ['s', 'sn', 'p-home', 'p-king-tide', 'p-ride-the-twister', 'p-mayor', 'p-rook-and-rent', 'from-tiktok', 'from-instagram', 'from-youtube'];
+const SITE = ['s', 'sn', 'p-home', 'p-king-tide', 'p-ride-the-twister', 'p-mayor', 'p-rook-and-rent', 'p-longshadow', 'from-tiktok', 'from-instagram', 'from-youtube'];
 let run = 0;
 async function loadSite(n, today, mine) {
   const dates = Array.from({ length: n }, (_, i) => { const d = new Date(today); d.setDate(d.getDate() - i); return localKey(d); }).filter((d) => d >= SITE_START);
@@ -106,7 +106,7 @@ async function loadSite(n, today, mine) {
   const vals = await pool(keys.map((k) => () => get(k)));
   if (mine !== run) return;
   const all = vals.slice(dates.length * SITE.length), sum = (i) => dates.reduce((t, _, r) => t + vals[r * SITE.length + i], 0);
-  $('siteTiles').innerHTML = [[sum(0), `daily visitors added up, last ${n} days`], [sum(1), 'new people'], [sum(7), 'from TikTok'], [sum(8), 'from Instagram'], [sum(9), 'from YouTube'], [all[1], 'new people, all time']]
+  $('siteTiles').innerHTML = [[sum(0), `daily visitors added up, last ${n} days`], [sum(1), 'new people'], [sum(8), 'from TikTok'], [sum(9), 'from Instagram'], [sum(10), 'from YouTube'], [all[1], 'new people, all time']]
     .map(([b, s]) => `<div class="tile"><b>${b}</b><small>${s}</small></div>`).join('');
   $('siteRows').innerHTML = dates.map((d, r) => { const v = vals.slice(r * SITE.length, (r + 1) * SITE.length); return `<tr class="${v[0] ? '' : 'zero'}"><td>${d}</td>${v.map((x) => `<td>${x}</td>`).join('')}</tr>`; }).join('');
 }
