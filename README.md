@@ -19,9 +19,9 @@ Node 22.18+ is required: the simulator runs the TypeScript sources directly. Tri
 
 ## The Bad Town Games site (badtowngame.com)
 
-Home is a shuffling deck of games with real gameplay clips; clicking the front card opens that game. `/games/` lists them all with thumbnails, plus `/about/` and `/suggest/`. Each game has its own page (`/<slug>/`) that loads the game in its own frame, only when opened, so games can't slow down or break each other.
+Home is a shuffling deck of games with real gameplay clips; clicking the front card opens that game. A button turns the card over to its description. `/games/` lists them all with thumbnails, plus `/about/` and `/suggest/`. Each game has its own page (`/<slug>/`) that loads the game in its own frame, only when opened, so games can't slow down or break each other.
 
-- `site/games.json`: the games, in order. Name, one-line pitch, card colour, `"status": "live"` or `"soon"`, clip shape (`wide` or `phone`), and which artifact version a copied game came from.
+- `site/games.json`: the games, in order. Name, one-line pitch, description (`about`: the back of the card and the All games page), card colour, `"status": "live"` or `"soon"`, clip shape (`wide` or `phone`), and which artifact version a copied game came from.
 - `site/clips/<slug>.mp4`, `.jpg` (first frame) and `-thumb.jpg`: the clip and pictures.
 - `"full": true` in `games.json` (King Tide): no bar; phones start full screen and sideways (`site/full.js`). Needs `site/clips/<slug>-icon.png`, its home-screen icon.
 - `site/deck.js`, `site/site.css`, `scripts/build-site.mjs`: the deck, the look, the build.

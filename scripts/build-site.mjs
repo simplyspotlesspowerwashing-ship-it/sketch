@@ -65,13 +65,20 @@ const bar = (at) => `<header class="bar">${logo}<nav class="links" aria-label="M
 const foot = (at) => `<nav class="foot" aria-label="More">${links(at)}</nav>`;
 const gameBar = (name) => `<header class="bar"><span class="here">${logo}<span class="name">${esc(name)}</span></span><a class="to" href="/games/">All games</a></header>`;
 const star = (box) => `<svg viewBox="${box}" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="260" height="467" fill="#F4DFFA"/><path class="sway" d="M130 124l34 82 90 6-69 58 22 88-77-48-77 48 22-88-69-58 90-6z" fill="#C65BE0"/><circle cx="110" cy="244" r="9" fill="#14162E"/><circle cx="150" cy="244" r="9" fill="#14162E"/><path d="M112 272q18 16 36 0" fill="none" stroke="#14162E" stroke-width="8" stroke-linecap="round"/></svg>`;
+const turnIcon = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.5-3.5L3 10M3 4v6h6M4 13a8 8 0 0 0 14.5 3.5L21 14M21 20v-6h-6"/></svg>';
 const live = (g) => g.status === 'live';
 
 // ---------- home ----------
-const card = (g, i) => `<a class="game p${Math.min(i, 4)}" href="/${g.slug}/" style="background: ${esc(g.color)}"${i ? ' aria-hidden="true" tabindex="-1"' : ''}>
-  <span class="words"><h2>${esc(g.name)}</h2><p>${esc(g.pitch)}</p>${live(g) ? '<span class="cta">Play</span>' : '<span class="soon-tag">Coming soon</span>'}</span>
-  <span class="view"><span class="screen ${live(g) ? g.clip : 'phone'}">${live(g) ? `<video src="/clips/${g.slug}.mp4" poster="/clips/${g.slug}.jpg" muted loop playsinline preload="${i ? 'none' : 'auto'}" aria-hidden="true"></video>` : star('0 0 260 467')}</span></span>
-</a>`;
+// The front opens the game wherever it is clicked; a separate button turns the card over to its description, which opens the game too.
+const card = (g, i) => `<article class="game p${Math.min(i, 4)}" style="--card: ${esc(g.color)}"${i ? ' inert' : ''}>
+<div class="flip">
+  <div class="face front"><a class="hit" href="/${g.slug}/">
+    <span class="words"><h2>${esc(g.name)}</h2><p>${esc(g.pitch)}</p>${live(g) ? '<span class="cta">Play</span>' : '<span class="soon-tag">Coming soon</span>'}</span>
+    <span class="view"><span class="screen ${live(g) ? g.clip : 'phone'}">${live(g) ? `<video src="/clips/${g.slug}.mp4" poster="/clips/${g.slug}.jpg" muted loop playsinline preload="${i ? 'none' : 'auto'}" aria-hidden="true"></video>` : star('0 0 260 467')}</span></span>
+  </a>${g.about ? `<button class="turn" type="button">${turnIcon}Flip to see what it's about</button>` : ''}</div>${g.about ? `
+  <div class="face rear" inert><a class="hit" href="/${g.slug}/"><h2>${esc(g.name)}</h2><p>${esc(g.about)}</p><span class="cta">Play</span></a><button class="turn" type="button">${turnIcon}Flip back</button></div>` : ''}
+</div>
+</article>`;
 write('/', page({ title: 'Bad Town Games · Free browser games', description: `Free games you can play in your browser: ${games.filter(live).map((g) => g.name).join(', ')}.`, path: '/', body: `${bar('/')}
 <main class="home">
 <h1 hidden>Bad Town Games</h1>
@@ -88,7 +95,7 @@ write('/games/', page({ title: 'All games · Bad Town Games', description: `Ever
 <main class="all">
 <h1>All games</h1>
 <ul>
-${games.map((g) => `<li><a class="line" href="/${g.slug}/"><span class="thumb" style="background: ${esc(g.color)}">${live(g) ? `<img src="/clips/${g.slug}-thumb.jpg" alt="" loading="lazy">` : star('0 150 260 180')}</span><span class="about"><h2>${esc(g.name)}</h2>${live(g) ? `<p>${esc(g.pitch)}</p>` : ''}</span>${live(g) ? '<span class="go">Play</span>' : '<span class="wait">Coming soon</span>'}</a></li>`).join('\n')}
+${games.map((g) => `<li><a class="line" href="/${g.slug}/"><span class="thumb" style="background: ${esc(g.color)}">${live(g) ? `<img src="/clips/${g.slug}-thumb.jpg" alt="">` : star('0 150 260 180')}</span><h2>${esc(g.name)}</h2><p>${esc(g.about ?? g.pitch)}</p>${live(g) ? '<span class="go">Play</span>' : '<span class="wait">Coming soon</span>'}</a></li>`).join('\n')}
 </ul>
 </main>
 ${foot('/games/')}` }));

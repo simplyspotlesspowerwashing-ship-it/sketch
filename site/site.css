@@ -30,8 +30,18 @@ a:focus-visible, button:focus-visible { outline: 4px solid #FFF; outline-offset:
 /* home: the deck */
 .home { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
 .deck { position: relative; flex: 1 1 auto; min-height: 440px; width: min(1240px, calc(100% - 72px)); margin: 14px auto 58px; }
-.game { position: absolute; inset: 0; border-radius: 36px; overflow: hidden; color: var(--navy); display: flex; transition: transform .6s cubic-bezier(.3,1.2,.5,1); transform-origin: 50% 100%; }
-.words { flex: 1 1 50%; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 22px; padding: 40px 0 40px clamp(28px, 5vw, 72px); }
+.flip { position: absolute; inset: 0; transform-style: preserve-3d; transition: transform .6s cubic-bezier(.4,.1,.3,1); }
+.flip.over { transform: rotateY(180deg); }
+.face { position: absolute; inset: 0; border-radius: 36px; overflow: hidden; background: var(--card); -webkit-backface-visibility: hidden; backface-visibility: hidden; }
+.rear { transform: rotateY(180deg); }
+.face .hit { position: absolute; inset: 0; display: flex; border-radius: inherit; }
+.face .hit:focus-visible { outline-offset: -8px; }
+.rear .hit { flex-direction: column; justify-content: center; gap: 20px; padding: 32px clamp(28px, 5vw, 72px) 92px; }
+.rear h2 { margin: 0; font-weight: 700; font-size: clamp(30px, 4vw, 56px); line-height: 1.05; }
+.rear p { margin: 0; font-weight: 500; font-size: clamp(19px, 2vw, 28px); line-height: 1.4; max-width: 34em; }
+.turn { position: absolute; z-index: 2; left: clamp(28px, 5vw, 72px); bottom: 26px; min-height: 48px; display: inline-flex; align-items: center; gap: 10px; padding: 0 20px; border: 0; border-radius: 99px; background: #FFF; color: var(--navy); font-weight: 600; font-size: 17px; }
+.game { position: absolute; inset: 0; color: var(--navy); perspective: 1800px; transition: transform .6s cubic-bezier(.3,1.2,.5,1); transform-origin: 50% 100%; }
+.words { flex: 1 1 50%; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 22px; padding: 40px 0 84px clamp(28px, 5vw, 72px); }
 .words h2 { margin: 0; font-weight: 700; font-size: clamp(42px, 6.4vw, 92px); line-height: 1.03; letter-spacing: -.01em; text-wrap: balance; }
 .words p { margin: 0; font-size: clamp(18px, 1.8vw, 24px); line-height: 1.35; font-weight: 500; max-width: 420px; }
 .cta { align-self: flex-start; background: var(--navy); color: #FFF; font-weight: 600; font-size: 22px; padding: 15px 38px; border-radius: 99px; }
@@ -46,6 +56,7 @@ a:focus-visible, button:focus-visible { outline: 4px solid #FFF; outline-offset:
 .p2 { transform: translateY(36px) scale(.93) rotate(-1.4deg); z-index: 3; }
 .p3, .p4 { transform: translateY(44px) scale(.9); z-index: 2; }
 .game:not(.p0) { pointer-events: none; }
+.game:not(.p0) .turn { visibility: hidden; }
 .game:not(.p0) .view { opacity: 0; transition: opacity .1s .38s; }
 @keyframes tuck { 0% { transform: none; z-index: 9; } 48% { transform: translate(-70%, -3%) rotate(-13deg); z-index: 9; } 49% { z-index: 1; } 100% { transform: translateY(44px) scale(.9); z-index: 1; } }
 .tuck { animation: tuck .8s ease-in-out; }
@@ -56,16 +67,15 @@ a:focus-visible, button:focus-visible { outline: 4px solid #FFF; outline-offset:
 .pause { min-height: 44px; margin-left: 12px; border: 0; background: none; font-weight: 500; font-size: 17px; padding: 0 12px; }
 
 /* all games */
-.all { width: 100%; max-width: 980px; margin: 0 auto; padding: 32px 16px 56px; }
+.all { width: 100%; max-width: 1180px; margin: 0 auto; padding: 32px 16px 56px; }
 .all h1 { margin: 0 0 20px; padding: 0 16px; font-weight: 700; font-size: clamp(42px, 6vw, 72px); line-height: 1; }
 .all ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
 .line { display: flex; align-items: center; gap: 24px; padding: 16px; border-radius: 24px; }
 .line:hover { background: #22254A; }
 .thumb { flex: none; width: 176px; height: 116px; border-radius: 16px; overflow: hidden; }
 .thumb img, .thumb svg { display: block; width: 100%; height: 100%; object-fit: cover; }
-.line .about { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
-.line h2 { margin: 0; font-weight: 700; font-size: clamp(22px, 2.6vw, 32px); line-height: 1.1; }
-.line p { margin: 0; font-size: 18px; line-height: 1.35; color: #C9CBE4; }
+.line h2 { flex: 0 0 210px; margin: 0; font-weight: 700; font-size: clamp(22px, 2.6vw, 32px); line-height: 1.1; }
+.line p { flex: 1; min-width: 0; margin: 0; font-size: 16px; line-height: 1.45; color: #C9CBE4; }
 .line .go { flex: none; background: var(--yellow); color: var(--navy); font-weight: 600; font-size: 19px; padding: 12px 30px; border-radius: 99px; }
 .line .wait { flex: none; color: #B9BCDA; font-weight: 500; font-size: 18px; }
 
@@ -103,7 +113,11 @@ body.playing { height: 100vh; height: 100dvh; overflow: hidden; }
   .foot a:first-child { display: none; }
   .dots { padding-bottom: 4px; }
   .deck { width: calc(100% - 32px); min-height: 400px; margin-bottom: 48px; }
-  .game { flex-direction: column; border-radius: 28px; }
+  .face { border-radius: 28px; }
+  .front .hit { flex-direction: column; }
+  .rear .hit { padding: 24px 24px 80px; gap: 14px; }
+  .rear p { font-size: clamp(16px, 4.4vw, 21px); }
+  .turn { left: 50%; bottom: 16px; translate: -50% 0; font-size: 16px; white-space: nowrap; box-shadow: 0 0 0 5px var(--card); }
   .words { flex: none; padding: 28px 24px 0; gap: 12px; }
   .words p { display: none; }
   .cta { font-size: 18px; padding: 11px 28px; }
@@ -111,12 +125,12 @@ body.playing { height: 100vh; height: 100dvh; overflow: hidden; }
   .screen.phone { top: 20px; width: min(270px, 80%); aspect-ratio: 1/1; }
   .screen.phone video, .screen.phone img { object-position: 50% 58%; }
   .screen.wide { left: 50%; top: 24px; width: 92%; translate: -50% 0; aspect-ratio: 4/3; }
-  .line { gap: 14px; padding: 10px 0; }
+  .line { display: grid; grid-template-columns: 92px 1fr auto; gap: 8px 14px; padding: 14px 0; }
+  .line p { grid-column: 1 / -1; grid-row: 2; font-size: 15px; }
   .thumb { width: 92px; height: 72px; }
   .all h1 { padding: 0; }
-  .line p { display: none; }
   .line .go, .line .wait { font-size: 16px; }
 }
 @media (max-width: 480px) { .bar .name { display: none; } }
 @media (max-height: 480px) { .playing .bar { padding-top: 4px; padding-bottom: 6px; } .playing .logo { font-size: 16px; } }
-@media (prefers-reduced-motion: reduce) { .game { transition: none; } .tuck, .sway { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .game, .flip { transition: none; } .tuck, .sway { animation: none; } }
