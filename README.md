@@ -25,6 +25,7 @@ Home is a shuffling deck of games with real gameplay clips; clicking the front c
 - `site/clips/<slug>.mp4`, `.jpg` (first frame) and `-thumb.jpg`: the clip and pictures.
 - `"full": true` in `games.json` (King Tide): no bar; phones start full screen and sideways (`site/full.js`). Needs `site/clips/<slug>-icon.png`, its home-screen icon.
 - `site/deck.js`, `site/site.css`, `scripts/build-site.mjs`: the deck, the look, the build.
+- `site/count.js`: anonymous daily visit counts for every page, on Abacus: people, new people, each game opened, and arrivals from TikTok, Instagram and YouTube (`?utm_source=tiktok` on any page, or the short links `/tiktok`, `/instagram`, `/youtube`). The browser keeps today's counted names in `badtown.site`. Read them with `tools/Bad Town Counter.html`.
 - `site/suggest.json`: create it as `{"to": "https://..."}` (a form link) to open the suggestion box.
 
 **The games.** Mayor of Bad Town's code is this repo. The others are exact copies of their artifacts in `games/<slug>/`: never edit them here. Edit a game in its own chat, update its artifact, then copy the artifact's files over `games/<slug>/`, refresh `games/SHA256SUMS` from the fingerprints the artifact lists, and update `source.version` in `site/games.json`. The build stops if any copied file doesn't match its fingerprint.

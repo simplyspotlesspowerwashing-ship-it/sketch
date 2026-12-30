@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex">
 <title>Bad Town Counter</title>
 <!-- Private visitor counter for badtowngame.com. Open this file in a browser (double-click). Not part of the game site.
-     Reads the anonymous Abacus counters the game writes (see trackVisit / trackStep in src/ui/platform.ts). -->
+     Reads the anonymous Abacus counters the game writes (site/count.js for the whole site; trackVisit / trackStep in src/ui/platform.ts for the Mayor). -->
 <style>
   body { font-family: system-ui, -apple-system, sans-serif; background: #FBF7EE; color: #29231F; margin: 24px auto; max-width: 980px; padding: 0 16px; }
   h1 { margin: 0 0 4px; } h2 { margin: 18px 0 6px; font-size: 19px; } p.sub { margin: 0 0 12px; color: #6B6257; }
@@ -23,17 +23,31 @@
   th, td { border-bottom: 1px solid #E6DBC6; padding: 7px 9px; text-align: right; } th:first-child, td:first-child { text-align: left; }
   th { font-size: 12px; color: #6B6257; background: #F2EBDD; } tr.zero td { color: #B5AA97; }
   .note { font-size: 13px; color: #6B6257; margin-top: 14px; line-height: 1.5; }
+  .wide { overflow-x: auto; margin-top: 12px; }
   #status { color: #6B6257; font-size: 13px; }
   @media (max-width: 560px) { .step { grid-template-columns: 120px 1fr 70px; font-size: 12px; } }
 </style>
 </head>
 <body>
-<h1>Mayor of Bad Town: visitors</h1>
-<p class="sub">Live counts from badtowngame.com. Anonymous: no cookies, IDs or IP addresses. Dates are each player's own local date.</p>
+<h1>Bad Town Games: visitors</h1>
+<p class="sub">Live counts from badtowngame.com. Anonymous: no cookies, IDs or IP addresses. Dates are each visitor's own local date.</p>
 <div class="bar">
   <label>Show <select id="days"><option selected>7</option><option>14</option><option>30</option><option>60</option><option>90</option></select> days</label>
   <button id="go">Refresh</button> <span id="status"></span>
 </div>
+
+<h2>The whole site</h2>
+<div class="tiles" id="siteTiles"></div>
+<div class="wide"><table>
+  <thead><tr><th>Date</th><th>People</th><th>New</th><th>Home page</th><th>King Tide</th><th>Ride the Twister</th><th>Mayor</th><th>Rook &amp; Rent</th><th>From TikTok</th><th>From Instagram</th><th>From YouTube</th></tr></thead>
+  <tbody id="siteRows"></tbody>
+</table></div>
+<p class="note">
+  Counting for the whole site began on Dec 30, 2026. Everything counts once per browser per day. A game's column is people who opened its page.
+  The <b>From</b> columns need people to tap your profile link: <code>badtowngame.com/tiktok</code>, <code>/instagram</code> or <code>/youtube</code>. Someone who types badtowngame.com after seeing a video counts as a visitor, but nobody can tell where they came from.
+</p>
+
+<h1 style="margin-top:34px">Mayor of Bad Town in detail</h1>
 <div class="tiles" id="tiles"></div>
 
 <h2>Where new players drop off</h2>
@@ -58,21 +72,53 @@ const $ = (id) => document.getElementById(id);
 const pad = (n) => String(n).padStart(2, '0');
 const localKey = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 const pct = (a, b) => (b > 0 ? `${Math.round((100 * a) / b)}%` : '–');
-let failed = 0;
+let failed = 0, gate = Promise.resolve(), sent = [];
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+// the service allows 30 requests every 10 seconds: queue up and stay under it
+const turn = () => (gate = gate.then(async () => { for (;;) { const now = Date.now(); sent = sent.filter((t) => now - t < 10500); if (sent.length < 26) { sent.push(now); return; } await wait(sent[0] + 10550 - now); } }));
+// a day that ended over three days ago can't change: remember it, so the next refresh is quick
+const settled = (key) => { const m = key.match(/-(\d{4})(\d\d)(\d\d)$/); return m && Date.now() - new Date(+m[1], m[2] - 1, +m[3]).getTime() > 4 * 864e5; };
+const mem = { get(k) { try { return localStorage.getItem('btc.' + k); } catch { return null; } }, set(k, v) { try { localStorage.setItem('btc.' + k, v); } catch { /* fine without it */ } } };
 async function get(key) {
-  try { const r = await fetch(API + key, { cache: 'no-store' }); if (r.status === 404) return 0; if (!r.ok) throw new Error(r.status); return (await r.json()).value ?? 0; }
-  catch { failed++; return 0; }
+  const old = settled(key) ? mem.get(key) : null; if (old !== null) return Number(old);
+  for (let t = 0; t < 4; t++) {
+    try {
+      await turn();
+      const r = await fetch(API + key, { cache: 'no-store' });
+      if (r.status === 429) { await wait(10500); continue; }
+      if (!r.ok && r.status !== 404) throw new Error(r.status);
+      const v = r.status === 404 ? 0 : (await r.json()).value ?? 0;
+      if (settled(key)) mem.set(key, v);
+      return v;
+    } catch { await wait(800); }
+  }
+  failed++; return 0;
 }
 async function pool(tasks, n = 12) { const out = new Array(tasks.length); let i = 0; await Promise.all(Array.from({ length: n }, async () => { while (i < tasks.length) { const k = i++; out[k] = await tasks[k](); } })); return out; }
 // o1 = arrived (a new player's first screen), c1/c5/c10 = cards answered, f = finished Day 1 on their first day
 const STEPS = [['o1', 'Arrived'], ['c1', 'Answered 1st card'], ['c5', 'Answered 5 cards'], ['c10', 'Answered 10 cards'], ['f', 'Finished Day 1']];
+const SITE_START = '2026-12-30';
+const SITE = ['s', 'sn', 'p-home', 'p-king-tide', 'p-ride-the-twister', 'p-mayor', 'p-rook-and-rent', 'from-tiktok', 'from-instagram', 'from-youtube'];
+let run = 0;
+async function loadSite(n, today, mine) {
+  const dates = Array.from({ length: n }, (_, i) => { const d = new Date(today); d.setDate(d.getDate() - i); return localKey(d); }).filter((d) => d >= SITE_START);
+  const keys = dates.flatMap((d) => SITE.map((k) => `${k}-${d.replace(/-/g, '')}`)).concat(SITE.map((k) => `${k}-all`));
+  const vals = await pool(keys.map((k) => () => get(k)));
+  if (mine !== run) return;
+  const all = vals.slice(dates.length * SITE.length), sum = (i) => dates.reduce((t, _, r) => t + vals[r * SITE.length + i], 0);
+  $('siteTiles').innerHTML = [[sum(0), `daily visitors added up, last ${n} days`], [sum(1), 'new people'], [sum(7), 'from TikTok'], [sum(8), 'from Instagram'], [sum(9), 'from YouTube'], [all[1], 'new people, all time']]
+    .map(([b, s]) => `<div class="tile"><b>${b}</b><small>${s}</small></div>`).join('');
+  $('siteRows').innerHTML = dates.map((d, r) => { const v = vals.slice(r * SITE.length, (r + 1) * SITE.length); return `<tr class="${v[0] ? '' : 'zero'}"><td>${d}</td>${v.map((x) => `<td>${x}</td>`).join('')}</tr>`; }).join('');
+}
 async function load() {
-  failed = 0; $('status').textContent = 'Loading…';
+  const mine = ++run; failed = 0; $('status').textContent = 'Loading… the first time can take a minute';
   const n = Number($('days').value), today = new Date();
+  await loadSite(n, today, mine); if (mine !== run) return;
   const dates = Array.from({ length: n }, (_, i) => { const d = new Date(today); d.setDate(d.getDate() - i); return localKey(d); });
   const kinds = ['v', 'n', 'd', 'f', 'r', 'm', 'o1', 'c1', 'c5', 'c10'];
   const keys = dates.flatMap((d) => kinds.map((k) => `${k}-${d.replace(/-/g, '')}`)).concat(['v-all', 'n-all', 'd-all']);
   const vals = await pool(keys.map((k) => () => get(k)));
+  if (mine !== run) return;
   const val = Object.fromEntries(keys.map((k, i) => [k, vals[i]]));
   const rows = dates.map((d) => { const c = d.replace(/-/g, ''); const o = {}; for (const k of kinds) o[k] = val[`${k}-${c}`]; return { date: d, ...o }; });
   const sum = (k) => rows.reduce((t, x) => t + (x[k] ?? 0), 0);

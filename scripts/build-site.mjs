@@ -27,10 +27,10 @@ for (const g of games) {
 mkdirSync(DIST, { recursive: true });
 cpSync('public', DIST, { recursive: true });
 cpSync('site/clips', `${DIST}/clips`, { recursive: true });
-for (const f of ['site.css', 'deck.js', 'full.js']) cpSync(`site/${f}`, `${DIST}/${f}`);
+for (const f of ['site.css', 'deck.js', 'full.js', 'count.js']) cpSync(`site/${f}`, `${DIST}/${f}`);
 const v = (f) => `/${f}?v=${sha(`site/${f}`).slice(0, 10)}`;
 
-const page = ({ title, description, path, noindex, cls = '', og = '/og-games.jpg', viewport = ', viewport-fit=cover', head = '', icon = '/apple-touch-icon.png', body }) => `<!doctype html>
+const page = ({ title, description, path, noindex, cls = '', og = '/og-games.jpg', viewport = ', viewport-fit=cover', head = '', icon = '/apple-touch-icon.png', count = '', body }) => `<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -51,7 +51,8 @@ ${noindex ? '<meta name="robots" content="noindex">' : `<link rel="canonical" hr
 <meta property="og:image" content="${ORIGIN}${og}">
 <meta name="twitter:card" content="summary_large_image">${head}
 </head>
-<body class="${cls}">
+<body class="${cls}"${count ? ` data-count="${count}"` : ''}>
+<script src="${v('count.js')}"></script>
 ${body}
 </body>
 </html>
@@ -79,7 +80,7 @@ const card = (g, i) => `<article class="game p${Math.min(i, 4)}" style="--card: 
   <div class="face rear" inert><a class="hit" href="/${g.slug}/"><h2>${esc(g.name)}</h2><p>${esc(g.about)}</p><span class="cta">Play</span></a><button class="turn" type="button">${turnIcon}Flip back</button></div>` : ''}
 </div>
 </article>`;
-write('/', page({ title: 'Bad Town Games · Free browser games', description: `Free games you can play in your browser: ${games.filter(live).map((g) => g.name).join(', ')}.`, path: '/', body: `${bar('/')}
+write('/', page({ title: 'Bad Town Games · Free browser games', description: `Free games you can play in your browser: ${games.filter(live).map((g) => g.name).join(', ')}.`, path: '/', count: 'home', body: `${bar('/')}
 <main class="home">
 <h1 hidden>Bad Town Games</h1>
 <section class="deck" aria-label="Games">
@@ -132,7 +133,7 @@ const fullBody = (g) => `<a id="back" href="/games/" aria-label="All games"><svg
 `;
 const first = games.find(live);
 for (const g of games) write(`/${g.slug}/`, page(live(g) ? {
-  title: `${g.name} · Bad Town Games`, description: g.pitch, path: `/${g.slug}/`, cls: 'playing', og: g.slug === 'mayor' ? '/og.png' : `/clips/${g.slug}.jpg`,
+  title: `${g.name} · Bad Town Games`, description: g.pitch, path: `/${g.slug}/`, cls: 'playing', count: g.slug, og: g.slug === 'mayor' ? '/og.png' : `/clips/${g.slug}.jpg`,
   // The game loads only here, in its own frame. It gets the keyboard as soon as it is ready, and whenever the player comes back to the tab.
   ...(g.full && { viewport: '', head: fullHead(g), icon: `/clips/${g.slug}-icon.png` }),
   body: `${g.full ? fullBody(g) : gameBar(g.name)}
@@ -143,6 +144,13 @@ for (const g of games) write(`/${g.slug}/`, page(live(g) ? {
   body: `${gameBar(g.name)}
 <main class="soon" style="background: ${esc(g.color)}"><div><h1>Not ready yet.</h1><p>${esc(g.pitch)} The others all work.</p><a class="cta" href="/${first.slug}/">Play ${esc(first.name)}</a></div>${star('0 0 260 467')}</main>`,
 }));
+
+// ---------- short links for profiles: /tiktok, /instagram, /youtube ----------
+for (const s of ['tiktok', 'instagram', 'youtube']) write(`/${s}/`, `<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex"><title>Bad Town Games</title>
+<script>location.replace('/?utm_source=${s}');</script><meta http-equiv="refresh" content="1;url=/?utm_source=${s}"></head>
+<body><a href="/?utm_source=${s}">Bad Town Games</a></body></html>
+`);
 
 // ---------- sitemap ----------
 const today = new Date().toISOString().slice(0, 10);
