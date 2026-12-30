@@ -7,10 +7,10 @@ There are no past results, so this week has no "variations on a winner". It is 1
 | 1 | 6 Twister: one bus | 12 King Tide: the sea monster |
 | 2 | 10 Mayor: the candle | 1 Twister: the shark |
 | 3 | 2 Mayor: the goat | 3 Rook & Rent: checkmate, unpaid |
-| 4 | 14 Twister: the way out | 8 Rook & Rent: the free queen |
+| 4 | 14 Twister: the way out | 4 King Tide: the frozen sea |
 | 5 | 11 Mayor: the seagull | 9 Twister: which jump |
 | 6 | 7 King Tide: right behind you | 13 Rook & Rent: queen for rent |
-| 7 | 5 Mayor: the police dog | 4 King Tide: the frozen sea |
+| 7 | 5 Mayor: the police dog | 8 Rook & Rent: the free queen |
 
 ## Rules for all 14
 - 1080x1920, 30fps. Text clear of the top 220px, bottom 420px, right 140px. Hook text is on frame one, no fade.
@@ -81,7 +81,7 @@ There are no past results, so this week has no "variations on a winner". It is 1
 - **Pinned comment:** The rent gets paid before the king falls. Argue with that here, or at badtowngame.com
 - **Cover:** 5.0s, queen on the castle square, king ringed red.
 
-## 4. The frozen sea · King Tide · Day 7 PM
+## 4. The frozen sea · King Tide · Day 4 PM
 - **Shape:** your protection turns against you. **Length:** 9.4s
 - **Hypothesis:** one big, strange change to the whole picture can hold people without a joke.
 - **Hook:** `The sea was my wall.`
@@ -155,7 +155,7 @@ There are no past results, so this week has no "variations on a winner". It is 1
 - **Pinned comment:** You can also go in first. Nobody has to know. badtowngame.com
 - **Cover:** 0.8s, sword, shield, backs of helmets, gate.
 
-## 8. The free queen · Rook & Rent · Day 4 PM
+## 8. The free queen · Rook & Rent · Day 7 PM
 - **Shape:** puzzle with a real answer. **Length:** 12s
 - **Hypothesis:** a chess question gets more comments than a chess joke.
 - **Hook:** `Free queen. Would you take it?`
@@ -288,27 +288,10 @@ There are no past results, so this week has no "variations on a winner". It is 1
 
 ---
 
-## Scores (on paper; rescore the finished videos)
-Out of 2 each. Nothing under 10 is in the plan.
+## Scores (finished videos, out of 12)
+10 or more ships. 8 was fixed after its last review.
 
-| # | Stop | Hook | Hold | Payoff | Want to play | Craft | Total |
-|---|---|---|---|---|---|---|---|
-| 1 | 2 | 2 | 2 | 2 | 2 | 1 | 11 |
-| 2 | 2 | 2 | 2 | 2 | 1 | 2 | 11 |
-| 3 | 1 | 2 | 2 | 2 | 2 | 2 | 11 |
-| 4 | 2 | 2 | 1 | 2 | 1 | 2 | 10 |
-| 5 | 2 | 2 | 2 | 2 | 1 | 2 | 11 |
-| 6 | 2 | 2 | 1 | 2 | 2 | 1 | 10 |
-| 7 | 2 | 2 | 2 | 2 | 1 | 1 | 10 |
-| 8 | 1 | 2 | 2 | 2 | 2 | 2 | 11 |
-| 9 | 2 | 2 | 2 | 1 | 2 | 1 | 10 |
-| 10 | 1 | 2 | 2 | 2 | 1 | 2 | 10 |
-| 11 | 2 | 2 | 2 | 2 | 1 | 2 | 11 |
-| 12 | 2 | 2 | 2 | 2 | 1 | 1 | 10 |
-| 13 | 1 | 2 | 2 | 1 | 2 | 2 | 10 |
-| 14 | 2 | 1 | 2 | 2 | 2 | 2 | 11 |
-
-Craft is 1 where the staging is untested. Make 12, 7 and 4 first; they are the ones most likely to need replacing.
+#12: 11, #6: 11, #14: 11, #3: 11, #4: 11, #1: 10, #2: 10, #10: 10, #11: 10, #5: 10, #7: 10, #9: 10, #13: 10
 
 ## Killed ideas and why
 - **UFO gives you a lift (7).** Nice picture, no trouble. Nothing to wait for.

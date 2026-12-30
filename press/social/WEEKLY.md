@@ -25,6 +25,6 @@ Read this top to bottom, then do it. It takes roughly two to three hours, mostly
 If time or the machine runs out, deliver the finished ones in posting order and say how many are missing. Ten good ones beat fourteen weak ones.
 
 ## Saved for later weeks
-- King Tide: the frozen sea (`fate: 'winter'` in the kit; works, looks good). An army walks across it.
+- King Tide: a warship broadside (its crew fires on its own); an army defending against the ice crossing.
 - Ride the Twister: seed 3 on autopilot lassos the same bucking shark five times in a row (`tools/find-runs.mjs`).
 - Mayor: Gerald renames the town; the crab waiter (needs a closer crop); the rain cloud.
