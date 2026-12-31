@@ -7,15 +7,15 @@
     "pitch": "You're in a tornado. Jump from cow to school bus until you're out.",
     "about": "A tornado has picked you up, along with half of Kansas. Leap from cow to school bus to flying piano, and throw your lasso when you're about to miss. It's all one button. The only way out is up.",
     "source": { "artifact": "98949c9d-9cb5-48c8-a1aa-e7ec83e858b5", "version": "1798566915-072a" } },
+  { "slug": "longshadow", "name": "Longshadow", "status": "live", "color": "#F2A65A", "clip": "wide",
+    "pitch": "Race a solar car against the sunset. Shadows drain the battery.",
+    "about": "Your car runs on sunlight and the sun is going down. Light charges it, shadow drains it, and the shadows keep getting longer. There's a new track every day, from red desert to blue ice. Finish one and you unlock Infinity: sunrise to sunset, no finish line.",
+    "source": { "artifact": "4d7cca0b-3f0c-4050-91fc-2e1428a50db6", "version": "1798655056-a498" } },
   { "slug": "mayor", "name": "Mayor of Bad Town", "status": "live", "color": "#FFC93C", "clip": "phone",
     "pitch": "Say yes or no to whoever walks in. Try to still be mayor tomorrow.",
     "about": "You beat a traffic cone by one vote. Now 20 problems walk into your office every day, some of them geese, and you say yes or no. Keep the people, business, the law, the press and the treasury out of the red, or you're voted out that night." },
   { "slug": "rook-and-rent", "name": "Rook & Rent", "status": "live", "color": "#F0805A", "clip": "wide",
     "pitch": "Chess, but the squares are for sale. Checkmate them or bankrupt them.",
     "about": "It's proper chess, but the middle of the board is for sale. Land on a square and you can buy it. Collect a colour, build it up, and charge rent every time the other side lands there. Win by checkmate or by leaving them broke.",
-    "source": { "artifact": "11af6f4d-41be-45c7-93d4-c331112bff5b", "version": "1798421677-5f21" } },
-  { "slug": "longshadow", "name": "Longshadow", "status": "live", "color": "#F2A65A", "clip": "wide",
-    "pitch": "Race a solar car against the sunset. Shadows drain the battery.",
-    "about": "Your car runs on sunlight and the sun is going down. Light charges it, shadow drains it, and the shadows keep getting longer. There's a new track every day, from red desert to blue ice. Finish one and you unlock Infinity: sunrise to sunset, no finish line.",
-    "source": { "artifact": "4d7cca0b-3f0c-4050-91fc-2e1428a50db6", "version": "1798655056-a498" } }
+    "source": { "artifact": "11af6f4d-41be-45c7-93d4-c331112bff5b", "version": "1798421677-5f21" } }
 ]
