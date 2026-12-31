@@ -30,12 +30,12 @@
   // The game treats the words "permission" and "invalid argument" as "ask the owner for access", so errors here never use them.
   const fail = (status) => Object.assign(new Error(`leaderboard unavailable (${status})`), { code: 'unavailable', status });
   async function call(url, body, token) {
-    const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 9000);
+    let ticks = 0; const ctl = new AbortController(), t = setInterval(() => { if (++ticks > 18) ctl.abort(); }, 500); // 9 seconds, not counting time the page is frozen while the 3D world loads
     try {
       const r = await fetch(url, { method: body ? 'POST' : 'GET', headers: { ...(body && { 'content-type': 'application/json' }), ...(token && { authorization: `Bearer ${token}` }) }, body: body && JSON.stringify(body), signal: ctl.signal });
       if (!r.ok) throw fail(r.status);
       return await r.json();
-    } catch (e) { throw e.code === 'unavailable' ? e : fail('offline'); } finally { clearTimeout(t); }
+    } catch (e) { throw e.code === 'unavailable' ? e : fail('offline'); } finally { clearInterval(t); }
   }
   let token = '', until = 0, signing = null;
   const signIn = () => (signing ??= (async () => {
