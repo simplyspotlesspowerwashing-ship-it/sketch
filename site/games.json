@@ -7,7 +7,7 @@
     "pitch": "You're in a tornado. Jump from cow to school bus until you're out.",
     "about": "A tornado has picked you up, along with half of Kansas. Leap from cow to school bus to flying piano, and throw your lasso when you're about to miss. It's all one button. The only way out is up.",
     "source": { "artifact": "98949c9d-9cb5-48c8-a1aa-e7ec83e858b5", "version": "1798566915-072a" } },
-  { "slug": "longshadow", "name": "Longshadow", "status": "live", "color": "#F2A65A", "clip": "wide",
+  { "slug": "longshadow", "name": "Longshadow", "status": "live", "color": "#F2A65A", "clip": "wide", "board": true,
     "pitch": "Race a solar car against the sunset. Shadows drain the battery.",
     "about": "Your car runs on sunlight and the sun is going down. Light charges it, shadow drains it, and the shadows keep getting longer. There's a new track every day, from red desert to blue ice. Finish one and you unlock Infinity: sunrise to sunset, no finish line.",
     "source": { "artifact": "4d7cca0b-3f0c-4050-91fc-2e1428a50db6", "version": "1798655056-a498" } },

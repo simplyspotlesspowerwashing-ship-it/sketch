@@ -27,8 +27,17 @@ for (const g of games) {
 mkdirSync(DIST, { recursive: true });
 cpSync('public', DIST, { recursive: true });
 cpSync('site/clips', `${DIST}/clips`, { recursive: true });
-for (const f of ['site.css', 'deck.js', 'full.js', 'count.js']) cpSync(`site/${f}`, `${DIST}/${f}`);
+for (const f of ['site.css', 'deck.js', 'full.js', 'count.js', 'board.js']) cpSync(`site/${f}`, `${DIST}/${f}`);
 const v = (f) => `/${f}?v=${sha(`site/${f}`).slice(0, 10)}`;
+
+// Shared leaderboard: a game with "board": true gets one extra line in its published page, which loads site/board.js.
+// Its files in games/ stay exact copies. Off until site/firebase.json ({"project": "...", "key": "..."}, both public) exists.
+const store = existsSync('site/firebase.json') ? JSON.parse(readFileSync('site/firebase.json', 'utf8')) : null;
+if (store) for (const g of games.filter((x) => x.board && x.status === 'live')) {
+  const f = `${DIST}/${g.slug}/play/index.html`, html = readFileSync(f, 'utf8'), out = html.replace('<head>', `<head>\n<script src="${v('board.js')}" data-project="${esc(store.project)}" data-key="${esc(store.key)}"></script>`);
+  if (out === html) throw new Error(`${f} has no <head> to add the leaderboard to`);
+  writeFileSync(f, out);
+}
 
 const page = ({ title, description, path, noindex, cls = '', og = '/og-games.jpg', viewport = ', viewport-fit=cover', head = '', icon = '/apple-touch-icon.png', count = '', body }) => `<!doctype html>
 <html lang="en">

@@ -1,0 +1,38 @@
+rules_version = '2';
+// Longshadow's leaderboard (see site/board.js). Paste into Firebase > Firestore Database > Rules, then Publish.
+service cloud.firestore {
+  match /databases/{db}/documents {
+    function isDay(k) { return k.matches('^d20[0-9]{6}$'); }
+    function day(k) { return timestamp.date(int(k[1:5]), int(k[5:7]), int(k[7:9])); }
+    // a day takes times from when it starts in the first time zone until it has ended in the last one
+    function open(k) { return k == 'inf_all' || (isDay(k) && request.time >= day(k) - duration.value(14, 'h') && request.time < day(k) + duration.value(36, 'h')); }
+    function sane(k, v) { return v is int && (k == 'inf_all' ? (v > 0 && v < 1000000) : (v > 60000 && v < 600000)); }
+    function named(d) { return d.name is string && d.name.size() > 0 && d.name.size() <= 16 && d.t == request.time; }
+
+    // your own score, and only to beat it (or to change your name on it)
+    match /boards/{k}/rows/{uid} {
+      allow get: if true;
+      allow list: if request.query.limit <= 50;
+      allow create, update: if request.auth != null && request.auth.uid == uid && open(k)
+        && request.resource.data.keys().hasOnly(['name', 'v', 't']) && named(request.resource.data) && sane(k, request.resource.data.v)
+        && (resource == null || (k == 'inf_all' ? request.resource.data.v >= resource.data.v : request.resource.data.v <= resource.data.v));
+    }
+    // the day's fastest: must match the writer's own score and beat the one there
+    match /best/{k} {
+      allow get: if true;
+      allow list: if request.query.limit <= 300;
+      allow create, update: if request.auth != null && isDay(k) && open(k)
+        && request.resource.data.keys().hasOnly(['uid', 'name', 'v', 't']) && named(request.resource.data)
+        && request.resource.data.uid == request.auth.uid
+        && getAfter(/databases/$(db)/documents/boards/$(k)/rows/$(request.auth.uid)).data.v == request.resource.data.v
+        && getAfter(/databases/$(db)/documents/boards/$(k)/rows/$(request.auth.uid)).data.name == request.resource.data.name
+        && (resource == null || request.resource.data.v < resource.data.v || (request.resource.data.v == resource.data.v && resource.data.uid == request.auth.uid));
+    }
+    match /ghosts/{uid} {
+      allow get: if true;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['key', 'v', 'g']) && request.resource.data.key is string && isDay(request.resource.data.key) && open(request.resource.data.key)
+        && sane(request.resource.data.key, request.resource.data.v) && request.resource.data.g is string && request.resource.data.g.size() < 40000;
+    }
+  }
+}
